@@ -1,7 +1,10 @@
 export type GameScreen = 'title' | 'preview' | 'playing' | 'gameover' | 'victory';
-export type StageId = 'snow_bastion' | 'mirror_lake' | 'plum_pass';
-export type TowerId = 'arrow' | 'frost' | 'thunder' | 'blade' | 'bell';
-export type EnemyRole = 'scout' | 'shield' | 'mirror_shield' | 'swarm' | 'mist_beast' | 'boss';
+export type BaseStageId = 'snow_bastion' | 'mirror_lake' | 'plum_pass';
+export type NewStageId = 'jade_bamboo' | 'iron_forge' | 'cloud_temple' | 'salt_marsh' | 'sunken_ruins' | 'scarlet_city' | 'storm_citadel';
+export type StageId = BaseStageId | NewStageId;
+export type TowerId = 'arrow' | 'frost' | 'thunder' | 'blade' | 'bell' | 'mortar' | 'venom' | 'solar' | 'wind' | 'arcane';
+export type EnemyRole = 'scout' | 'shield' | 'mirror_shield' | 'swarm' | 'mist_beast' | 'boss' | 'vanguard' | 'burrower' | 'medic' | 'glider' | 'splitter' | 'war_drum';
+export type BossAbility = 'armor' | 'swarm' | 'haste';
 export type BossPhase = 'march' | 'telegraph' | 'shield' | 'vulnerable';
 export type LaneId = 0 | 1;
 
@@ -38,6 +41,13 @@ export interface TowerTierSpec {
   armorBreakDuration?: number;
   buffRatePct?: number;
   buffDuration?: number;
+  splashRadius?: number;
+  poisonDps?: number;
+  poisonSeconds?: number;
+  eliteMult?: number;
+  knockback?: number;
+  targetLimit?: number;
+  silenceSeconds?: number;
 }
 
 export interface TowerSpec {
@@ -102,6 +112,8 @@ export interface StageConfig {
   cameraOffset: Vec3;
   corePos: Vec3;
   bossName?: string;
+  bossAbility?: BossAbility;
+  bossAccent?: number;
   readyHint: string;
   openingTip?: string;
   victoryTitle: string;
@@ -142,6 +154,7 @@ export interface HudSnapshot {
     hp: number;
     maxHp: number;
     phase: BossPhase;
+    ability?: BossAbility;
   } | null;
 }
 
@@ -164,6 +177,10 @@ export interface DebugEnemyInfo {
   slowTimer: number;
   shieldState: string;
   sprintState: string;
+  silenced: boolean;
+  underground: boolean;
+  bossPhase?: BossPhase;
+  poisoned: boolean;
 }
 
 export interface GameHandle {

@@ -158,3 +158,20 @@ button:focus-visible{outline:2px solid #fff0c7;outline-offset:4px}
   .hud-bottom-hint{font-size:.69rem;padding:4px 10px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* Expanded battle atlas: scroll only the stage grid; deployment remains on screen. */
+.stage-grid{grid-template-columns:repeat(5,minmax(0,1fr));max-height:43dvh;overflow:auto;padding:4px;scrollbar-width:thin;scrollbar-color:#9d784b #16232c;overscroll-behavior:contain}
+.stage-card{height:clamp(112px,18vh,170px)}
+.stage-card-title{font-size:clamp(16px,1.88vw,23px)}
+.stage-card[data-stage-id="jade_bamboo"]{background:#203c34}
+.stage-card[data-stage-id="iron_forge"]{background:#522e2d}
+.stage-card[data-stage-id="cloud_temple"]{background:#43546a}
+.stage-card[data-stage-id="salt_marsh"]{background:#484832}
+.stage-card[data-stage-id="sunken_ruins"]{background:#302a48}
+.stage-card[data-stage-id="scarlet_city"]{background:#562c30}
+.stage-card[data-stage-id="storm_citadel"]{background:#28334c}
+.tower-name.mortar{color:#ffad79}.tower-name.venom{color:#c1ef8c}.tower-name.solar{color:#ffe7ae}.tower-name.wind{color:#baf5f2}.tower-name.arcane{color:#e4c3ff}
+@media(max-width:740px){.stage-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:45dvh}.stage-card{height:clamp(105px,16.8dvh,151px)}}
+@media(max-width:420px){.stage-grid{gap:6px;padding:3px}.stage-card-title{font-size:.89rem}.stage-card-copy{inset:auto 5px 8px}.stage-card-meta{font-size:.59rem}}
+@media(max-height:470px) and (orientation:landscape){.stage-grid{grid-template-columns:repeat(5,minmax(0,1fr));max-height:40dvh}.stage-card{height:clamp(88px,26dvh,104px)}}
+.preview-footer .preview-boss{color:#ffe0b0;font-size:.78rem;opacity:.96}

@@ -1,11 +1,13 @@
+import { EXTRA_ENEMIES, EXTRA_ENEMY_ORDER, EXTRA_TOWERS, EXTRA_TOWER_ORDER } from './campaignUnits';
+import { CAMPAIGN_STAGE_ORDER, CAMPAIGN_STAGES } from './campaignConfig';
 import { EnemyRole, EnemySpec, SocketDef, StageConfig, StageId, TowerId, TowerSpec, Vec3, WaveDef } from './types';
 
 export const MAX_CORE_HP = 20;
 export const STARTING_GOLD = 180;
 export const SELL_REFUND_RATE = 0.7;
 
-export const TOWER_ORDER: TowerId[] = ['arrow', 'frost', 'thunder', 'blade', 'bell'];
-export const ENEMY_ORDER: EnemyRole[] = ['scout', 'shield', 'mirror_shield', 'swarm', 'mist_beast', 'boss'];
+export const TOWER_ORDER: TowerId[] = ['arrow', 'frost', 'thunder', 'blade', 'bell', ...EXTRA_TOWER_ORDER];
+export const ENEMY_ORDER: EnemyRole[] = ['scout', 'shield', 'mirror_shield', 'swarm', 'mist_beast', ...EXTRA_ENEMY_ORDER, 'boss'];
 
 export const PATH_WAYPOINTS: Vec3[] = [
   { x: -10.5, y: 1.4, z: -7.8 },
@@ -31,6 +33,7 @@ export const BUILD_SOCKETS: SocketDef[] = [
 ];
 
 export const TOWERS: Record<TowerId, TowerSpec> = {
+  ...EXTRA_TOWERS,
   arrow: {
     id: 'arrow',
     title: '穿雲箭樓',
@@ -245,6 +248,7 @@ export const TOWERS: Record<TowerId, TowerSpec> = {
 };
 
 export const ENEMIES: Record<EnemyRole, EnemySpec> = {
+  ...EXTRA_ENEMIES,
   scout: {
     role: 'scout',
     name: '疾影斥候',
@@ -705,9 +709,10 @@ export const PASS_WAVES: WaveDef[] = [
   },
 ];
 
-export const STAGE_ORDER: StageId[] = ['snow_bastion', 'mirror_lake', 'plum_pass'];
+export const STAGE_ORDER: StageId[] = ['snow_bastion', 'mirror_lake', 'plum_pass', ...CAMPAIGN_STAGE_ORDER];
 
 export const STAGES: Record<StageId, StageConfig> = {
+  ...CAMPAIGN_STAGES,
   snow_bastion: {
     id: 'snow_bastion',
     title: '雪山燈城',

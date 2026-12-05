@@ -2239,7 +2239,7 @@ var require_howler = __commonJS({
 });
 
 // src/main.ts
-import * as THREE7 from "three";
+import * as THREE9 from "three";
 
 // src/assets.ts
 import * as THREE from "three";
@@ -2612,7 +2612,7 @@ var AudioSystem = class {
 };
 
 // src/game.ts
-import * as THREE5 from "three";
+import * as THREE7 from "three";
 
 // src/waveClock.ts
 var FIRST_WAVE_SECONDS = 14;
@@ -2635,12 +2635,227 @@ var WaveClock = class {
   }
 };
 
+// src/campaignUnits.ts
+var tiers = (rows) => rows.map(([name, cost, range, cooldown, damage, desc, options], i) => ({ level: i + 1, name, cost, range, cooldown, damage, desc, ...options }));
+var EXTRA_TOWER_ORDER = ["mortar", "venom", "solar", "wind", "arcane"];
+var EXTRA_TOWERS = {
+  mortar: { id: "mortar", title: "\u9707\u5C71\u7832", shortRole: "\u9060\u7A0B\u5EF6\u6642\u7206\u7834", counterTag: "\u7FA4\u6575\u30FB\u5206\u88C2", accentColor: "#ff9c58", tiers: tiers([
+    ["\u9707\u5C71\u9676\u7832", 94, 7.8, 2.15, 64, "\u7832\u5F48\u5EF6\u6642\u843D\u5730\uFF0C\u70B8\u50B7\u5708\u5167\u5730\u9762\u6575\u8ECD\uFF1B\u98DB\u884C\u6575\u8ECD\u53EA\u53D7\u5C11\u91CF\u50B7\u5BB3\u3002", { splashRadius: 1.75 }],
+    ["\u8D64\u7210\u81FC\u70AE", 108, 8.45, 1.98, 96, "\u88DD\u85E5\u5347\u7D1A\uFF0C\u7206\u70B8\u76F4\u5F91\u52A0\u5927\uFF0C\u5C0D\u5217\u968A\u91CD\u7532\u6709\u6548\u3002", { splashRadius: 2.05 }],
+    ["\u5D29\u5DBD\u5DE8\u70AE", 166, 9.35, 1.72, 142, "\u539A\u58C1\u91CD\u70AE\u58D3\u5236\u5927\u7FA4\u6575\u8ECD\uFF0C\u7206\u5FC3\u50B7\u5BB3\u6700\u9AD8\u3002", { splashRadius: 2.35 }]
+  ]) },
+  venom: { id: "venom", title: "\u9752\u7634\u7F48", shortRole: "\u6301\u7E8C\u6BD2\u50B7\u30FB\u7981\u7642", counterTag: "\u85E5\u5E2B\u30FB\u91CD\u7532", accentColor: "#a9ef72", tiers: tiers([
+    ["\u9752\u7634\u8349\u7F48", 76, 5.5, 1.36, 17, "\u6BD2\u6C23\u8513\u5EF6\u5230\u76EE\u6A19\u8EAB\u65C1\uFF0C\u6301\u7E8C\u6263\u8840\uFF1B\u53D7\u6BD2\u8005\u7372\u5F97\u5605\u6CBB\u7642\u6E1B\u5C11\u4E03\u6210\u3002", { splashRadius: 1.3, poisonDps: 15, poisonSeconds: 3 }],
+    ["\u767E\u8349\u6BD2\u9F0E", 90, 6.15, 1.24, 25, "\u66F4\u5927\u6BD2\u9727\uFF0C\u6301\u7E8C\u6642\u9593\u589E\u52A0\uFF1B\u540C\u985E\u4E2D\u6BD2\u5237\u65B0\u800C\u5514\u758A\u52A0\u3002", { splashRadius: 1.53, poisonDps: 25, poisonSeconds: 3.5 }],
+    ["\u842C\u8831\u9752\u9F0E", 140, 6.8, 1.08, 35, "\u6BD2\u6C23\u53EF\u8986\u84CB\u9577\u968A\uFF0C\u5F37\u529B\u524A\u5F31\u91AB\u7642\u652F\u63F4\u3002", { splashRadius: 1.75, poisonDps: 39, poisonSeconds: 3.8 }]
+  ]) },
+  solar: { id: "solar", title: "\u66DC\u967D\u93E1", shortRole: "\u9577\u5C04\u7A0B\u5149\u675F\u30FB\u7834\u9663", counterTag: "\u98DB\u884C\u30FB\u91CD\u7532\u9996\u9818", accentColor: "#ffe5a0", tiers: tiers([
+    ["\u66DC\u967D\u9285\u9451", 105, 7.5, 1.1, 54, "\u805A\u7126\u7167\u5C04\u55AE\u4E00\u76EE\u6A19\uFF0C\u512A\u5148\u653B\u64CA\u98DB\u6575\u3001\u91CD\u7532\u540C\u9996\u9818\u3002", { eliteMult: 1.3 }],
+    ["\u6D41\u91D1\u7167\u9B44\u93E1", 120, 8.3, 0.96, 76, "\u51DD\u7DF4\u5149\u675F\uFF0C\u5C0D\u9996\u9818\u8B77\u7532\u9663\u66F4\u6709\u6548\u3002", { eliteMult: 1.34 }],
+    ["\u4E5D\u65E5\u795E\u93E1", 172, 9.1, 0.83, 108, "\u9060\u7A0B\u9AD8\u50B7\uFF0C\u6349\u7DCA\u9996\u9818\u7834\u9632\u6642\u96C6\u706B\u3002", { eliteMult: 1.39 }]
+  ]) },
+  wind: { id: "wind", title: "\u5FA1\u98A8\u5E61", shortRole: "\u77ED\u8DDD\u63A7\u5834\u30FB\u64CA\u9000", counterTag: "\u98DB\u884C\u30FB\u885D\u92D2", accentColor: "#93f3f2", tiers: tiers([
+    ["\u5FA1\u98A8\u9748\u5E61", 75, 4.3, 2.05, 25, "\u9663\u98A8\u63A8\u9000\u8FD1\u6575\uFF0C\u984D\u5916\u50B7\u5BB3\u98DB\u6575\uFF1B\u9996\u9818\u5514\u6703\u88AB\u63A8\u9000\u3002", { knockback: 1.25, slowPct: 0.17, slowDuration: 0.8, targetLimit: 4 }],
+    ["\u7834\u6D6A\u65CB\u5E61", 91, 4.9, 1.82, 38, "\u4E00\u53E3\u6C23\u63A8\u9000\u66F4\u591A\u6575\u4EBA\uFF0C\u7DE9\u901F\u66F4\u5F37\u3002", { knockback: 1.48, slowPct: 0.21, slowDuration: 1, targetLimit: 5 }],
+    ["\u8FF4\u5929\u98DB\u5E61", 140, 5.45, 1.62, 59, "\u70C8\u98A8\u6253\u6563\u8ECD\u9663\uFF1B\u547D\u4E2D\u96F7\u9663\u9996\u9818\u53EF\u524A\u5F31\u885D\u92D2\u3002", { knockback: 1.7, slowPct: 0.25, slowDuration: 1.15, targetLimit: 6 }]
+  ]) },
+  arcane: { id: "arcane", title: "\u93AE\u9B42\u7B26\u53F0", shortRole: "\u9A45\u6563\u30FB\u63ED\u96B1", counterTag: "\u6F5B\u884C\u30FB\u6230\u9F13", accentColor: "#dcb0ff", tiers: tiers([
+    ["\u93AE\u9B42\u77F3\u53F0", 92, 5.75, 1.2, 41, "\u512A\u5148\u6253\u6F5B\u884C\u8005\u6216\u6230\u9F13\u5175\uFF1B\u63ED\u9732\u3001\u5C01\u4F4F\u6575\u8ECD\u7279\u6B8A\u80FD\u529B\u4E00\u6BB5\u6642\u9593\u3002", { silenceSeconds: 2.4 }],
+    ["\u93AE\u9B42\u6CD5\u8F2A", 110, 6.25, 1.03, 63, "\u63ED\u9732\u6642\u9593\u5EF6\u9577\uFF0C\u7834\u9664\u53EC\u7FA4\u9996\u9818\u8B77\u5492\u3002", { silenceSeconds: 2.8 }],
+    ["\u93AE\u9B42\u5929\u58C7", 162, 7, 0.94, 92, "\u9060\u7A0B\u9A45\u6563\uFF0C\u514B\u5236\u6F5B\u884C\u3001\u91AB\u7642\u3001\u6230\u9F13\u540C\u53EC\u7FA4\u9996\u9818\u3002", { silenceSeconds: 3.05 }]
+  ]) }
+};
+var foe = (role, name, shortTag, guideDesc, baseHp, speed, gold2, coreDamage, arrowMult = 1, thunderMult = 1, bladeMult = 1) => ({ role, name, shortTag, guideDesc, baseHp, speed, gold: gold2, coreDamage, arrowMult, thunderMult, bladeMult });
+var EXTRA_ENEMY_ORDER = ["vanguard", "burrower", "medic", "glider", "splitter", "war_drum"];
+var EXTRA_ENEMIES = {
+  vanguard: foe("vanguard", "\u71FC\u7532\u5148\u92D2", "\u91CD\u7532\u885D\u92D2 \xB7 \u5F31\u9EDE\uFF1A\u66DC\u967D\u93E1", "\u524D\u6BB5\u9010\u6B65\u52A0\u901F\uFF1B\u91CD\u7532\u53EF\u64CB\u7BAD\u540C\u65AC\u64CA\uFF0C\u66DC\u967D\u5149\u675F\u6216\u65CB\u5203\u7834\u7532\u53EF\u4EE5\u5C0D\u4ED8\u3002", 235, 1.88, 22, 3, 0.57, 1.15, 0.86),
+  burrower: foe("burrower", "\u947D\u5730\u5F71\u730A", "\u9593\u6B47\u6F5B\u884C \xB7 \u5F31\u9EDE\uFF1A\u93AE\u9B42\u7B26\u53F0", "\u6D88\u5931\u55BA\u6CE5\u9762\u4E4B\u4E0B\uFF0C\u5927\u90E8\u5206\u5854\u66AB\u6642\u7121\u6CD5\u9396\u5B9A\uFF1B\u7B26\u53F0\u53EF\u76F4\u63A5\u63ED\u9732\uFF0C\u7832\u64CA\u8207\u6BD2\u6C23\u53EF\u6CE2\u53CA\u3002", 94, 2.52, 15, 2),
+  medic: foe("medic", "\u56DE\u751F\u85E5\u5E2B", "\u8FD1\u8DDD\u6CBB\u7642 \xB7 \u5F31\u9EDE\uFF1A\u9752\u7634\u7F48", "\u5B9A\u671F\u6CBB\u7642\u9644\u8FD1\u53D7\u50B7\u540C\u4F34\uFF1B\u9752\u7634\u6E1B\u5C11\u7372\u5F97\u5605\u6CBB\u7642\uFF0C\u93AE\u9B42\u53EF\u4EE4\u85E5\u5E2B\u66AB\u505C\u65BD\u6CD5\u3002", 112, 2.18, 17, 1),
+  glider: foe("glider", "\u98DB\u7FCE\u7FFC\u6C11", "\u4F4E\u7A7A\u6ED1\u7FD4 \xB7 \u5F31\u9EDE\uFF1A\u5FA1\u98A8\u5E61\uFF0F\u66DC\u967D\u93E1", "\u98DB\u904E\u5730\u9762\u7832\u706B\u540C\u5200\u9663\uFF0C\u4F7F\u7528\u5FA1\u98A8\u5E61\u64CA\u9000\uFF0C\u6216\u8005\u805A\u5149\u540C\u843D\u96F7\u64CA\u843D\u3002", 116, 3.17, 17, 2, 1, 1.17, 0.2),
+  splitter: foe("splitter", "\u88C2\u6676\u7532\u87F2", "\u5012\u4E0B\u5206\u88C2 \xB7 \u5F31\u9EDE\uFF1A\u9707\u5C71\u7832", "\u88AB\u64CA\u7834\u5F8C\u5206\u6210\u5169\u96BB\u5C0F\u578B\u7FA4\u87F2\uFF0C\u7BC4\u570D\u653B\u64CA\u53EF\u4E00\u6B21\u6E05\u8D70\uFF1B\u5DF2\u5C01\u5492\u5C31\u5514\u6703\u5206\u88C2\u3002", 147, 1.95, 15, 2, 0.9, 1.1, 1),
+  war_drum: foe("war_drum", "\u8E0F\u9663\u9F13\u624B", "\u8ECD\u9F13\u52A0\u901F \xB7 \u5F31\u9EDE\uFF1A\u93AE\u9B42\u7B26\u53F0", "\u9644\u8FD1\u6575\u8ECD\u7372\u5F97\u52A0\u901F\uFF0C\u96E2\u958B\u7BC4\u570D\u6548\u679C\u6D88\u5931\u3002\u7B26\u53F0\u6703\u5C01\u4F4F\u9F13\u624B\u80FD\u529B\u3002", 145, 1.92, 22, 2)
+};
+
+// src/campaignConfig.ts
+var CAMPAIGN_STAGE_ORDER = [
+  "jade_bamboo",
+  "iron_forge",
+  "cloud_temple",
+  "salt_marsh",
+  "sunken_ruins",
+  "scarlet_city",
+  "storm_citadel"
+];
+var vec = ([x, y, z]) => ({ x, y, z });
+var lanes = (...routes) => ({ lanes: routes.map((route) => route.map(vec)) });
+var slots = (p) => p.map(([x, y, z, label], id) => ({ x, y, z, label, id }));
+var CAMPAIGN_LAYOUTS = {
+  jade_bamboo: lanes(
+    [[-13, 0.32, -7], [-8, 0.4, -7], [-4, 0.48, -4], [-5, 0.48, 0], [-8, 0.45, 4], [-4, 0.47, 6], [2, 0.58, 4], [6, 0.72, 2], [12, 0.83, 2]]
+  ),
+  iron_forge: lanes(
+    [[-13, 0.65, 5], [-8, 0.78, 5], [-4, 0.93, 2], [-3, 1.18, -3], [2, 1.38, -4], [7, 1.61, -1], [12, 1.71, -1]],
+    [[-12, 0.62, -8], [-6, 0.73, -8], [-1, 1.04, -6], [2, 1.38, -4], [7, 1.61, -1], [12, 1.71, -1]]
+  ),
+  cloud_temple: lanes(
+    [[-13, 0.88, 7], [-8, 1.12, 6], [-6, 1.39, 1], [-2, 1.63, -2], [2, 1.67, -2], [7, 1.89, 1], [12, 2.2, 1]],
+    [[-13, 1.1, -7], [-8, 1.29, -7], [-4, 1.51, -6], [-2, 1.63, -2], [2, 1.67, -2], [7, 1.89, 1], [12, 2.2, 1]]
+  ),
+  salt_marsh: lanes(
+    [[-13, 0.41, -7], [-8, 0.46, -7], [-5, 0.51, -3], [0.4, 0.55, -3], [4, 0.66, -1], [8, 0.7, 0], [12, 0.77, 0]],
+    [[-13, 0.42, 7], [-10, 0.44, 7], [-7, 0.49, 4], [-2, 0.54, 5], [2, 0.62, 3], [5, 0.67, 2], [8, 0.7, 0], [12, 0.77, 0]]
+  ),
+  sunken_ruins: lanes(
+    [[-12, 1.5, 8], [-12, 1.31, 4], [-7, 1.16, 4], [-7, 0.93, -1], [-2, 0.76, -3], [2, 0.67, -3], [5, 0.6, 0], [11, 0.6, 0]],
+    [[-12, 1.47, -8], [-7, 1.3, -8], [-4, 1.05, -6], [-2, 0.76, -3], [2, 0.67, -3], [5, 0.6, 0], [11, 0.6, 0]]
+  ),
+  scarlet_city: lanes(
+    [[-13, 0.48, -7], [-9, 0.52, -7], [-6, 0.64, -5], [-6, 0.78, 2], [-1, 0.87, 2], [3, 1.04, -1], [7, 1.26, -1], [12, 1.48, -1]],
+    [[-13, 0.49, 7], [-8, 0.63, 7], [-3, 0.75, 6], [1, 0.94, 5], [5, 1.12, 3], [7, 1.26, -1], [12, 1.48, -1]]
+  ),
+  storm_citadel: lanes(
+    [[-13, 0.61, -8], [-8, 0.83, -8], [-5, 0.96, -5], [-4, 1.22, 0], [-1, 1.38, 2], [3, 1.53, 1], [6, 1.89, -3], [11, 2.39, -3]],
+    [[-13, 0.69, 8], [-9, 0.85, 8], [-7, 1.15, 4], [-4, 1.34, 5], [-1, 1.38, 2], [3, 1.53, 1], [6, 1.89, -3], [11, 2.39, -3]]
+  )
+};
+var SOCKETS = {
+  jade_bamboo: slots([[-9, 0.42, -4.5, "\u9752\u7AF9\u5916\u54E8"], [-6.58, 0.48, -1.83, "\u5C71\u5F91\u65E9\u9632"], [-2.3, 0.38, -6.5, "\u5317\u9A5B\u77F3\u58A9"], [-10.7, 0.35, 1, "\u77F3\u968E\u5148\u92D2"], [-3.2, 0.43, 2.1, "\u56DE\u98A8\u53F0"], [-6.4, 0.38, 8.8, "\u66F2\u5F91\u8F49\u89D2"], [0.4, 0.53, 6.9, "\u7AF9\u5F71\u5F8C\u885B"], [5.3, 0.65, 5.4, "\u95DC\u9580\u5357\u7FFC"], [8.4, 0.7, -0.4, "\u53E4\u9053\u77AD\u81FA"]]),
+  iron_forge: slots([[-9, 0.66, 2.7, "\u5357\u7210\u5916\u67B6"], [-6, 0.82, 5.9, "\u7194\u9435\u68E7\u53F0"], [-7.8, 0.66, -5.9, "\u5317\u7926\u521D\u54E8"], [-0.6, 1.2, -8.6, "\u5317\u5CA9\u9AD8\u53F0"], [-1.1, 1.04, 0, "\u7210\u908A\u77AD\u53F0"], [1.2, 1.31, -1.1, "\u9435\u6A4B\u4E2D\u6A1E"], [3.8, 1.36, -6.2, "\u96D9\u8DEF\u706B\u53E3"], [6.1, 1.42, 2.6, "\u8D64\u7210\u5B88\u53F0"], [9.6, 1.62, -3.8, "\u7926\u9580\u5074\u5854"]]),
+  cloud_temple: slots([[-9.3, 1.04, 3.4, "\u5357\u68E7\u521D\u671B"], [-4.7, 1.38, 4.3, "\u96F2\u6E21\u7D22\u6A4B"], [-9.4, 1.15, -4.65, "\u5317\u5D16\u807D\u98A8"], [-5.4, 1.33, -8.1, "\u5317\u98A8\u5DD6\u81FA"], [-4.8, 1.52, -3.45, "\u5169\u6A4B\u6CD5\u58C7"], [0.3, 1.46, 0.75, "\u61F8\u7A7A\u6CD5\u5EA7"], [3.8, 1.64, -4.5, "\u89C0\u661F\u5074\u81FA"], [7, 1.81, 3.75, "\u9053\u89C0\u524D\u57D5"], [9.5, 1.91, -1.95, "\u6BBF\u9580\u5916\u885B"]]),
+  salt_marsh: slots([[-10, 0.42, -4.7, "\u5317\u6FA4\u671B\u81FA"], [-5.07, 0.42, -6.41, "\u8606\u8569\u5317\u5EA7"], [-9.9, 0.46, 4.35, "\u5357\u6FA4\u671B\u81FA"], [-5.5, 0.42, 7.35, "\u6728\u6A4B\u5357\u5EA7"], [-3.7, 0.51, -0.65, "\u8606\u9593\u4E2D\u81FA"], [0.25, 0.53, 0.15, "\u6FA4\u5FC3\u70AE\u4F4D"], [2.2, 0.5, -5.75, "\u6C34\u5BE8\u5317\u5074"], [5.3, 0.57, 4.63, "\u6C34\u9598\u5357\u5074"], [8.85, 0.61, -2.6, "\u5BE8\u9580\u5F29\u4F4D"], [10.6, 0.66, 2.5, "\u672B\u6BB5\u77AD\u81FA"]]),
+  sunken_ruins: slots([[-9.2, 1.23, 6.15, "\u77F3\u6901\u524D\u5BA4"], [-9.2, 1.17, 1.17, "\u6C89\u9675\u6A6B\u5ECA"], [-9.1, 1.25, -5.85, "\u51B7\u71C8\u5165\u53E3"], [-5.6, 1.11, -9.6, "\u5BD2\u77F3\u5893\u5ECA"], [-4.24, 0.89, 0.04, "\u4E2D\u6BBF\u77F3\u67F1"], [0.6, 0.67, -5.59, "\u51A5\u71ED\u81FA\u5EA7"], [1.5, 0.66, 0.2, "\u53E4\u9675\u6298\u8FD4"], [5.8, 0.64, 2.61, "\u77F3\u885B\u9577\u58A9"], [8.25, 0.62, -2.74, "\u5C01\u9675\u5F8C\u5EA7"], [10.1, 0.6, 3.15, "\u7D42\u9580\u5916\u53F0"]]),
+  scarlet_city: slots([[-9, 0.52, -4.34, "\u5317\u8857\u524D\u6A13"], [-3.65, 0.6, -4.4, "\u6731\u96C0\u8857\u53E3"], [-9.4, 0.48, 4.6, "\u5357\u5DF7\u524D\u6A13"], [-5.5, 0.57, 4.45, "\u5357\u8857\u5F29\u9663"], [-3.2, 0.7, 0.25, "\u9418\u6A13\u4EA4\u53C9\u53E3"], [0, 0.85, -1.24, "\u5FA1\u8857\u5074\u574A"], [0.5, 0.93, 2.9, "\u7D2B\u91D1\u5DF7\u5916"], [5.35, 1.06, -3.65, "\u7687\u9580\u4E0B\u81FA"], [7.95, 1.23, 2.1, "\u5167\u57CE\u71C8\u5EA7"], [10, 1.35, -4, "\u7687\u57CE\u672B\u81FA"]]),
+  storm_citadel: slots([[-10.3, 0.72, -5.32, "\u96F7\u5D16\u5317\u9996"], [-7.65, 0.88, -3.35, "\u88C2\u98A8\u6A4B\u81FA"], [-10.6, 0.79, 5.55, "\u5357\u5DBA\u524D\u92D2"], [-6.39, 1.01, 7.18, "\u61F8\u5D16\u5357\u5EA7"], [-1.77, 1.24, 5.56, "\u96D9\u5CF0\u5019\u98A8"], [-1.5, 1.22, -1.37, "\u5929\u9580\u4E2D\u6A1E"], [2.56, 1.62, -2.36, "\u96F7\u81FA\u61F8\u58C1"], [4.05, 1.49, 3.23, "\u6298\u8C37\u5F8C\u81FA"], [7.85, 1.98, 0.31, "\u672B\u57CE\u80CC\u98A8"], [8.6, 2.05, -5.86, "\u5929\u9580\u5916\u810A"]])
+};
+var waveBook = {
+  jade_bamboo: [
+    ["\u7AF9\u5F91\u75BE\u5F71\u65A5\u5019", "arrow", "\u7BAD\u6A13\u6CBF\u5F4E\u4F4D\u91CD\u8907\u96C6\u706B", ["scout", 8, 0]],
+    ["\u7FE0\u7532\u5148\u92D2\u8B77\u8DEF", "mortar", "\u9707\u5C71\u7832\u53EF\u6253\u6210\u968A\u5148\u92D2\uFF0C\u66DC\u967D\u93E1\u524B\u91CD\u7532", ["vanguard", 3, 0, 0, 2.3], ["scout", 7, 2.5]],
+    ["\u5730\u87EC\u7A74\u4F0F\u7A81\u8972", "arcane", "\u93AE\u9B42\u7B26\u53F0\u53EF\u63ED\u9732\u6F5B\u5730\u4F0F\u5175", ["burrower", 4, 0, 0, 1.9], ["swarm", 10, 4, 0, 0.48], ["scout", 5, 7]],
+    ["\u7FE0\u7532\u593E\u5E36\u88C2\u5B62", "thunder", "\u7B49\u5B62\u9AD4\u88C2\u958B\u518D\u4EE5\u843D\u96F7\u6E05\u5834", ["vanguard", 4, 0, 0, 1.92], ["splitter", 4, 2.8], ["scout", 8, 6]],
+    ["\u7AF9\u9B41\u91CD\u7532\u7834\u95DC", "solar", "\u66DC\u967D\u93E1\u5C0D\u4ED8\u7AF9\u9B41\u91CD\u7532\uFF1B\u7834\u9632\u671F\u96C6\u4E2D\u8F38\u51FA", ["vanguard", 3, 0, 0, 1.85], ["boss", 1, 3, 0, 1, 0.58], ["splitter", 4, 5.9], ["swarm", 12, 10, 0, 0.42]]
+  ],
+  iron_forge: [
+    ["\u5357\u7210\u65A5\u5019\uFF0C\u5317\u7926\u5148\u92D2", "arrow", "\u5357\u5317\u53E3\u5404\u6709\u4E00\u968A\uFF0C\u5169\u7DDA\u90FD\u7559\u706B\u529B", ["scout", 8, 0, 0], ["vanguard", 2, 3.1, 1, 2.3]],
+    ["\u5317\u7DDA\u539A\u7532\uFF0C\u5357\u7DDA\u88C2\u5B62", "mortar", "\u7832\u5F48\u53EF\u540C\u6642\u58D3\u5236\u7D50\u968A\u7926\u5175", ["shield", 4, 0, 1, 1.94], ["splitter", 4, 2, 0, 1.65], ["scout", 6, 7, 0]],
+    ["\u7210\u5320\u6148\u91AB\u8DDF\u968A", "venom", "\u6BD2\u50B7\u6291\u5236\u540C\u968A\u6CBB\u7642\uFF0C\u5148\u524A\u91AB\u5175", ["vanguard", 5, 0, 0, 1.6], ["medic", 3, 2, 0, 2.1], ["scout", 10, 4.2, 1, 0.71]],
+    ["\u6398\u571F\u8755\u706B\uFF0C\u9727\u7FBD\u593E\u653B", "arcane", "\u7B26\u53F0\u63ED\u9732\u5730\u5E95\u4F0F\u5175\uFF1B\u971C\u71C8\u7559\u6162\u706B\u7DDA", ["burrower", 6, 0, 0, 1.42], ["mist_beast", 4, 1.8, 1, 1.62], ["shield", 4, 8.2, 0, 1.5]],
+    ["\u7194\u9444\u5DE8\u76E3\uFF0C\u5317\u7926\u589E\u63F4", "arcane", "\u7B26\u53F0\u5C01\u4F4F\u9996\u9818\u53EC\u7FA4\uFF0C\u9707\u5C71\u7832\u540C\u843D\u96F7\u6E05\u589E\u63F4", ["shield", 3, 0, 1, 1.9], ["boss", 1, 2.3, 0, 1, 0.65], ["splitter", 5, 5, 1, 1.2], ["swarm", 12, 8.8, 0, 0.45]]
+  ],
+  cloud_temple: [
+    ["\u98A8\u68E7\u5169\u53E3\u65A5\u5019", "arrow", "\u77F3\u53F0\u540C\u6642\u671B\u4F4F\u5317\u5357\u6728\u6A4B", ["scout", 8, 0, 0], ["scout", 6, 3.2, 1, 0.82]],
+    ["\u96F2\u7FD4\u98DB\u7FFC\u51FA\u73FE", "wind", "\u5FA1\u98A8\u5E61\u514B\u5236\u7A7A\u4E2D\u76EE\u6A19", ["glider", 6, 0, 0, 1.35], ["vanguard", 4, 2, 1, 1.55]],
+    ["\u5FEB\u7FFC\u8B77\u9001\u5F15\u98A8\u9F13", "wind", "\u5FA1\u98A8\u5E61\u6514\u98DB\u7FFC\uFF0C\u7B26\u53F0\u53EF\u5C01\u4F4F\u9F13\u624B", ["glider", 8, 0, 1, 1.03], ["war_drum", 3, 2, 1, 2.1], ["scout", 8, 3, 0, 0.72]],
+    ["\u5169\u6A4B\u9023\u885D\uFF0C\u9F13\u8072\u8D81\u52E2", "frost", "\u971C\u71C8\u5854\u5C07\u63D0\u901F\u968A\u4F0D\u91CD\u65B0\u62C9\u958B", ["mist_beast", 5, 0, 0, 1.44], ["war_drum", 4, 2, 1, 2], ["vanguard", 5, 4, 1, 1.65], ["glider", 6, 9, 0, 0.98]],
+    ["\u5B64\u9DB4\u4F7F\u9060\u5F81", "wind", "\u5FA1\u98A8\u5E61\u514B\u9996\u9818\u75BE\u9663\uFF0C\u7B26\u53F0\u53EF\u5C01\u4F4F\u9F13\u98A8", ["glider", 6, 0, 0, 1.1], ["boss", 1, 2.8, 1, 1, 0.68], ["war_drum", 4, 4.8, 1, 2], ["mist_beast", 5, 8, 0, 1.2]]
+  ],
+  salt_marsh: [
+    ["\u5317\u5824\u65A5\u5019\uFF0C\u5357\u6FA4\u88C2\u5B62", "thunder", "\u5169\u8DEF\u5165\u9598\uFF0C\u512A\u5148\u5728\u532F\u6D41\u53E3\u7E8C\u529B", ["scout", 8, 0, 0, 0.87], ["splitter", 3, 1.8, 1, 1.85]],
+    ["\u8606\u5F71\u4F0F\u5175\u63DB\u7DDA", "arcane", "\u5169\u500B\u8606\u8DEF\u53E3\u90FD\u6709\u6F5B\u5730\u4F0F\u5175\uFF1B\u7B26\u53F0\u53EF\u63ED\u9732", ["burrower", 5, 0, 1, 1.44], ["scout", 10, 1.8, 0, 0.68], ["vanguard", 2, 7, 1, 2]],
+    ["\u6FA4\u5FC3\u85E5\u5E2B\u96C6\u7D50", "venom", "\u5206\u5169\u7DDA\u7528\u6BD2\u50B7\u58D3\u4F4E\u6CBB\u7642", ["medic", 3, 0, 0, 2.2], ["shield", 4, 0.7, 0, 1.65], ["splitter", 5, 4.4, 1, 1.24]],
+    ["\u534A\u9014\u98DB\u7FFC\u7A7F\u6FA4", "wind", "\u5916\u5824\u914D\u7F6E\u5FA1\u98A8\u5E61\uFF1B\u7B26\u53F0\u63ED\u9732\u5730\u9762\u4F0F\u5175", ["glider", 8, 0, 0, 1.12], ["burrower", 5, 2.5, 1, 1.45], ["swarm", 12, 6, 1, 0.45]],
+    ["\u6CE5\u6FA4\u64C2\u9F13\u7A81\u570D", "mortar", "\u5BC6\u96C6\u90E8\u968A\u6015\u7832\uFF1B\u6BD2\u5854\u7559\u7D66\u91AB\u5175", ["war_drum", 4, 0, 1, 2.02], ["vanguard", 6, 1.8, 1, 1.31], ["medic", 3, 6, 1, 2.16], ["mist_beast", 5, 3.2, 0, 1.39]],
+    ["\u8606\u738B\u62AC\u6F6E\uFF0C\u88C2\u5B62\u518D\u8D77", "arcane", "\u7B26\u53F0\u5C01\u53EC\u63F4\uFF1B\u843D\u96F7\u6E05\u5C0F\u602A\uFF0C\u9996\u9818\u7834\u7DBB\u518D\u96C6\u706B", ["splitter", 4, 0, 0, 1.4], ["boss", 1, 3.7, 1, 1, 0.73], ["medic", 3, 5, 1, 2.2], ["swarm", 14, 7, 0, 0.4], ["scout", 7, 12, 0, 0.78]]
+  ],
+  sunken_ruins: [
+    ["\u77F3\u6901\u88C2\u5B62\u548C\u65A5\u5019", "thunder", "\u88C2\u5B62\u4EA1\u5F8C\u518D\u5206\u88C2\uFF0C\u5B88\u597D\u8F49\u89D2", ["splitter", 5, 0, 0, 1.4], ["scout", 8, 1.8, 1, 0.75]],
+    ["\u51A5\u5ECA\u6F5B\u5730\u63DB\u7DDA", "arcane", "\u5169\u5074\u9577\u5ECA\u7528\u7B26\u53F0\u63ED\u9732\u4F0F\u5175", ["burrower", 6, 0, 1, 1.25], ["scout", 10, 2.4, 0, 0.72], ["mirror_shield", 2, 7.4, 1, 2.2]],
+    ["\u93E1\u76FE\u63A9\u8B77\u51A5\u91AB", "venom", "\u6BD2\u5854\u58D3\u6CBB\u7642\uFF0C\u7834\u7532\u5854\u7559\u5C0D\u93E1\u76FE", ["mirror_shield", 5, 0, 0, 1.45], ["medic", 4, 2.2, 0, 1.78], ["splitter", 5, 5, 1, 1.2]],
+    ["\u53E4\u9F13\u62C9\u5FEB\u51B7\u71C8\u4F0F\u7DDA", "mortar", "\u7832\u53F0\u6D88\u6EC5\u5BC6\u96C6\u7A81\u64CA\u968A", ["war_drum", 4, 0, 0, 1.9], ["vanguard", 6, 1.6, 0, 1.2], ["burrower", 5, 3.2, 1], ["glider", 6, 8, 1, 1.1]],
+    ["\u4E03\u91CD\u77F3\u9580\u91CD\u7532", "solar", "\u66DC\u967D\u93E1\u5C0D\u9AD8\u8840\u91CF\u5B88\u885B\uFF1B\u5FA1\u98A8\u5E61\u5B88\u98DB\u7FFC", ["shield", 7, 0, 1, 1.42], ["mirror_shield", 4, 4.5, 0, 1.8], ["glider", 6, 6, 1, 0.97], ["medic", 3, 7.4, 0, 2.2]],
+    ["\u93AE\u9675\u77F3\u885B\u9589\u7532", "solar", "\u66DC\u967D\u93E1\u5C0D\u4ED8\u9589\u7532\uFF0C\u77F3\u885B\u9732\u6838\u6642\u518D\u96C6\u706B", ["mirror_shield", 4, 0, 1, 1.55], ["boss", 1, 3, 0, 1, 0.79], ["splitter", 6, 5, 1, 1.13], ["medic", 4, 7.5, 0, 1.9], ["swarm", 13, 10, 1, 0.42]]
+  ],
+  scarlet_city: [
+    ["\u96D9\u574A\u5DE1\u8072", "arrow", "\u5148\u7A69\u4F4F\u5169\u689D\u9032\u57CE\u8DEF", ["scout", 9, 0, 0, 0.79], ["vanguard", 4, 1.5, 1, 1.48]],
+    ["\u5357\u5DF7\u88C2\u5B62\uFF0C\u5317\u8857\u93E1\u76FE", "thunder", "\u9023\u96F7\u6536\u5B62\u5B50\uFF0C\u65CB\u5203\u62C6\u93E1\u7532", ["splitter", 6, 0, 1, 1.21], ["mirror_shield", 4, 1.7, 0, 1.56], ["scout", 8, 6, 1, 0.66]],
+    ["\u98DB\u7FFC\u968A\u7A7F\u71C8\u9663", "wind", "\u5169\u8DEF\u7528\u5FA1\u98A8\u5E61\u5C0D\u7A7A", ["glider", 8, 0, 0, 1.02], ["glider", 6, 4, 1, 1.18], ["war_drum", 3, 1.7, 1, 2.25]],
+    ["\u5BAE\u9580\u539A\u7532\u91AB\u968A", "venom", "\u6291\u5236\u91AB\u5175\u6CBB\u7642\uFF0C\u518D\u7528\u66DC\u967D\u93E1\u653B\u539A\u7532", ["vanguard", 8, 0, 1, 1.21], ["medic", 4, 0.9, 1, 1.95], ["shield", 6, 3.8, 0, 1.44], ["scout", 7, 10, 0, 0.68]],
+    ["\u5317\u8857\u4E09\u5C64\u4F0F\u64CA", "arcane", "\u7B26\u53F0\u63ED\u9732\u6F5B\u5730\uFF0C\u7832\u5854\u6253\u6210\u5718\u968A\u4F0D", ["burrower", 7, 0, 0, 1.08], ["war_drum", 4, 3.8, 0, 1.91], ["swarm", 13, 5, 1, 0.4], ["mist_beast", 5, 9, 1, 1.13]],
+    ["\u5FA1\u8857\u98DB\u7532\u7E3D\u653B", "wind", "\u5FA1\u98A8\u5E61\u653B\u98DB\u7FFC\uFF0C\u7B26\u53F0\u53EF\u5C01\u4F4F\u9F13\u540C\u91AB", ["glider", 9, 0, 1, 1.02], ["mirror_shield", 6, 1.4, 0, 1.35], ["medic", 4, 4.7, 0, 1.82], ["splitter", 6, 9, 1, 1.2]],
+    ["\u7981\u8ECD\u7763\u738B\u6230\u9F13", "wind", "\u5FA1\u98A8\u5E61\u524B\u9996\u9818\u75BE\u9663\uFF0C\u7B26\u53F0\u5C01\u4F4F\u9F13\u98A8", ["war_drum", 4, 0, 1, 1.56], ["boss", 1, 3, 0, 1, 0.86], ["vanguard", 6, 2, 0, 1.28], ["glider", 9, 7, 1, 1.01], ["medic", 4, 10, 0, 1.95]]
+  ],
+  storm_citadel: [
+    ["\u5169\u9053\u5148\u92D2\u5171\u9032", "mortar", "\u8FD1\u53E3\u5148\u901F\u5C04\uFF0C\u7832\u9663\u8B77\u5169\u7FFC\u4E2D\u6BB5", ["scout", 9, 0, 0, 0.83], ["vanguard", 5, 1.8, 1, 1.54]],
+    ["\u96F7\u9053\u7834\u77F3\u8207\u88C2\u5B62", "thunder", "\u843D\u96F7\u6355\u6349\u5206\u88C2\u5F8C\u7684\u5C0F\u7FA4", ["splitter", 6, 0, 0, 1.33], ["shield", 5, 2.1, 1, 1.48], ["swarm", 11, 6, 1, 0.41]],
+    ["\u4F0F\u5175\u8207\u9060\u7FFC\u540C\u95D6", "arcane", "\u7B26\u53F0\u63ED\u9732\u6F5B\u5730\uFF0C\u5FA1\u98A8\u5E61\u5B88\u7A7A", ["burrower", 7, 0, 0, 1.18], ["glider", 8, 1.5, 1, 1.1], ["scout", 6, 8, 0, 0.72]],
+    ["\u98A8\u9698\u64C2\u9F13\uFF0C\u91AB\u5175\u58D3\u9663", "venom", "\u7528\u6E1B\u7642\u6291\u5236\u88DC\u7D66\uFF0C\u52FF\u8B93\u9F13\u624B\u904E\u4E2D\u6A4B", ["war_drum", 4, 0, 0, 1.88], ["vanguard", 7, 2, 0, 1.19], ["medic", 4, 1.6, 1, 2.02], ["mist_beast", 6, 5.2, 1, 1.27]],
+    ["\u5C71\u53E3\u88C2\u5B62\u8207\u98DB\u7FFC", "wind", "\u5C0D\u7A7A\u540C\u7BC4\u570D\u5854\u4EA4\u53C9\u5C01\u9396\u532F\u6D41", ["glider", 10, 0, 1, 0.98], ["splitter", 7, 1.4, 0, 1.15], ["burrower", 6, 7, 0, 1.12], ["scout", 8, 10, 1, 0.68]],
+    ["\u96D9\u8DEF\u91CD\u76FE\u9589\u9396", "solar", "\u7834\u7532\u548C\u66DC\u967D\u9060\u5C04\u5148\u6253\u539A\u76FE", ["mirror_shield", 7, 0, 1, 1.35], ["shield", 8, 2, 0, 1.25], ["medic", 4, 5, 1, 1.8], ["war_drum", 4, 9, 0, 1.9]],
+    ["\u96F7\u5EAD\u7E3D\u653B", "mortar", "\u7832\u706B\u58D3\u7FA4\uFF1B\u7B26\u53F0\u63ED\u9732\u3001\u5FA1\u98A8\u5E61\u5C0D\u7A7A", ["swarm", 16, 0, 0, 0.38], ["vanguard", 7, 0.9, 1, 1.18], ["glider", 10, 5, 1, 0.97], ["burrower", 7, 6.8, 0, 1.04], ["medic", 4, 9, 0, 1.92]],
+    ["\u96F7\u7344\u93AE\u738B\u64F2\u4EE4", "solar", "\u66DC\u967D\u93E1\u514B\u96F7\u7532\uFF1B\u6838\u5FC3\u7834\u9632\u6642\u5168\u529B\u96C6\u706B", ["vanguard", 5, 0, 0, 1.39], ["boss", 1, 3.2, 0, 1, 0.94], ["war_drum", 4, 3, 1, 1.75], ["glider", 8, 6.4, 1, 1.08], ["medic", 4, 10.2, 0, 2], ["splitter", 7, 11.6, 1, 1.14]]
+  ]
+};
+var THEMES = {
+  jade_bamboo: { title: "\u7FE0\u7AF9\u53E4\u9053", subtitle: "JADE BAMBOO TRAIL", summary: "\u7AF9\u6D77\u6668\u9727\u63A9\u4F4F\u86C7\u5F62\u77F3\u5F91\u3002\u7528\u8FF4\u5F4E\u7BC9\u53F0\u8B93\u7BAD\u6A13\u91CD\u8907\u6514\u622A\uFF0C\u518D\u5B88\u4F4F\u9580\u524D\u6700\u5F8C\u4E00\u500B\u8F49\u89D2\u3002", label: "\u8FF4\u5F4E\u55AE\u7DDA", boss: "\u7FE0\u7532\u7AF9\u9B41", accent: 9558636, ability: "armor", gold: 235, approach: ["\u7AF9\u5F91"], hint: "\u958B\u5C40\u5148\u5B88\u897F\u9762\u5169\u500B\u8FF4\u5F4E\uFF0C\u7559\u93AE\u9B42\u7B26\u53F0\u61C9\u4ED8\u5F8C\u7E8C\u6F5B\u5730\u4F0F\u5175\u3002", camera: { x: 2, y: 24, z: 27.8 } },
+  iron_forge: { title: "\u8D64\u7210\u7926\u95DC", subtitle: "CINNABAR FORGE", summary: "\u7210\u706B\u6620\u7167\u9ED1\u77F3\u68E7\u6A4B\uFF1B\u5357\u7926\u9053\u8207\u5317\u7210\u68E7\u532F\u5165\u4E00\u689D\u9435\u6A4B\u3002\u706B\u7832\u53EF\u4EE5\u540C\u6642\u6E05\u7406\u5728\u6A4B\u4E0A\u64E0\u6210\u4E00\u7DDA\u7684\u6575\u7FA4\u3002", label: "\u7194\u7210\u96D9\u68E7", boss: "\u7194\u9444\u5DE8\u76E3", accent: 16747593, ability: "swarm", gold: 270, approach: ["\u5357\u7926\u9053", "\u5317\u7210\u68E7"], hint: "\u5317\u7210\u5148\u92D2\u8207\u5357\u9053\u65A5\u5019\u8D70\u4E0D\u540C\u8DEF\uFF0C\u9996\u6CE2\u8981\u7559\u5169\u7DDA\u706B\u529B\u3002", camera: { x: 2.2, y: 25, z: 28.5 } },
+  cloud_temple: { title: "\u61F8\u96F2\u9053\u89C0", subtitle: "TEMPLE ABOVE CLOUDS", summary: "\u5357\u5317\u5169\u689D\u61F8\u68E7\u7A7F\u904E\u96F2\u6D77\uFF0C\u4E0A\u5230\u4E2D\u592E\u9AD8\u81FA\u5F8C\u532F\u5165\u9053\u89C0\u3002\u98DB\u7FFC\u968A\u903C\u4F60\u5728\u8996\u91CE\u597D\u7684\u77F3\u5EA7\u5B89\u6392\u5C0D\u7A7A\u3002", label: "\u61F8\u7A7A\u68E7\u6A4B", boss: "\u5B64\u9DB4\u5F15\u98A8\u4F7F", accent: 10217215, ability: "haste", gold: 280, approach: ["\u5357\u96F2\u68E7", "\u5317\u77F3\u6A4B"], hint: "\u5169\u68E7\u7686\u6709\u98DB\u7FFC\uFF0C\u7B2C\u4E8C\u6CE2\u958B\u59CB\u8981\u6E96\u5099\u5FA1\u98A8\u5E61\u3002", camera: { x: 4, y: 25.6, z: 29.4 } },
+  salt_marsh: { title: "\u9E7D\u6FA4\u6C34\u5BE8", subtitle: "SALTMARSH STOCKADE", summary: "\u8606\u8466\u6DFA\u7058\u5207\u51FA\u5357\u5317\u5169\u689D\u6728\u9053\uFF0C\u6700\u5F8C\u540C\u62B5\u5BE8\u9580\u6C34\u9598\u3002\u88DD\u597D\u96D9\u7DDA\u9632\u79A6\uFF0C\u6BD4\u5B88\u4F4F\u4E00\u500B\u5165\u53E3\u91CD\u8981\u3002", label: "\u6C34\u9598\u96D9\u8DEF", boss: "\u62AC\u6F6E\u8606\u738B", accent: 12829815, ability: "swarm", gold: 305, approach: ["\u5317\u8606\u7058", "\u5357\u6728\u78BC\u982D"], hint: "\u6FA4\u5FC3\u7684\u70AE\u4F4D\u80FD\u652F\u63F4\u5169\u8DEF\u3002\u6B21\u6CE2\u7684\u4F0F\u5175\u6703\u7531\u5357\u6FA4\u5148\u51FA\u3002", camera: { x: 2, y: 26.6, z: 29.5 } },
+  sunken_ruins: { title: "\u5E7D\u6DF5\u53E4\u9675", subtitle: "THE SUNKEN NECROPOLIS", summary: "\u51B7\u7D2B\u51A5\u71C8\u7167\u51FA\u5C64\u5C64\u4E0B\u6C89\u7684\u77F3\u5ECA\u3002\u5357\u5317\u5206\u9053\u8F49\u5165\u4E3B\u6BBF\uFF0C\u72F9\u7A84\u7684\u5408\u6D41\u53E3\u9069\u5408\u7832\u64CA\u8207\u9023\u96F7\u3002", label: "\u96D9\u8DEF\u4E0B\u6C89\u77F3\u5ECA", boss: "\u93AE\u9675\u77F3\u885B", accent: 11569914, ability: "armor", gold: 310, approach: ["\u5357\u69E8\u5ECA", "\u5317\u51B7\u71C8\u9580"], hint: "\u5169\u7FFC\u7BC9\u53F0\u90FD\u53EF\u6514\u622A\u5206\u88C2\u5B62\u9AD4\uFF1B\u7B2C\u4E8C\u6CE2\u518D\u5B89\u6392\u7167\u5730\u7684\u65E5\u8F2A\u5854\u3002", camera: { x: 1.4, y: 25.2, z: 28.2 } },
+  scarlet_city: { title: "\u8D64\u71C8\u7687\u57CE", subtitle: "SCARLET LANTERN CITY", summary: "\u98DB\u6A90\u3001\u7D05\u7246\u8207\u6210\u6392\u6731\u71C8\u628A\u7687\u57CE\u5206\u6210\u5317\u8857\u53CA\u5357\u574A\u3002\u6575\u8ECD\u6CBF\u5169\u689D\u8857\u9053\u4EA4\u932F\u9032\u57CE\uFF0C\u6700\u7D42\u903C\u5411\u5167\u5BAE\u3002", label: "\u5357\u5317\u574A\u5DF7", boss: "\u8D64\u65CC\u7981\u8ECD\u7763\u738B", accent: 16735328, ability: "haste", gold: 335, approach: ["\u5317\u5E02\u8857", "\u5357\u5BAE\u574A"], hint: "\u5317\u65E9\u53E3\u5148\u9020\u7BAD\u6A13\uFF1B\u7B2C\u4E8C\u5EA7\u5B88\u5357\u574A\uFF0C\u96A8\u5F8C\u9810\u7559\u8CC7\u91D1\u6DFB\u5FA1\u98A8\u5E61\u5C0D\u7A7A\u3002", camera: { x: 2.1, y: 26.2, z: 29.2 } },
+  storm_citadel: { title: "\u96F7\u9706\u5929\u9580", subtitle: "THUNDERGATE CITADEL", summary: "\u96EA\u6697\u7FA4\u5D16\u6258\u8D77\u5357\u5317\u5169\u689D\u6298\u8C37\u68E7\u9053\u3002\u96F7\u524D\u96F2\u53F0\u662F\u806F\u9632\u95DC\u9375\uFF0C\u672B\u6BB5\u5761\u8DEF\u5247\u662F\u93AE\u738B\u9732\u6838\u6642\u7684\u6700\u5F8C\u5C04\u754C\u3002", label: "\u5C94\u8C37\u7D42\u6230", boss: "\u96F7\u7344\u93AE\u738B", accent: 8887039, ability: "armor", gold: 360, approach: ["\u5317\u96F7\u9698", "\u5357\u96F2\u88C2"], hint: "\u5148\u8B93\u5169\u8DEF\u5404\u6709\u8F38\u51FA\uFF0C\u518D\u5C07\u7832\u706B\u3001\u63A7\u5236\u53CA\u7834\u7532\u96C6\u4E2D\u5728\u96F7\u53F0\u3002", camera: { x: 3.5, y: 27, z: 30.2 } }
+};
+var HP_SCALE = [0.93, 0.96, 0.99, 1.01, 1.015, 1.02, 1.04];
+function buildStage(id, chapter) {
+  const t = THEMES[id];
+  const routes = CAMPAIGN_LAYOUTS[id].lanes;
+  const end = routes[0][routes[0].length - 1];
+  const plan = waveBook[id];
+  const waves = plan.map(([previewText, counterTower, counterLabel, ...spawns], wave) => {
+    const badgeLanes = [...new Set(spawns.map((g) => g[3] ?? 0))].sort();
+    return {
+      wave: wave + 1,
+      previewText,
+      counterTower,
+      counterLabel,
+      laneBadges: badgeLanes.map((lane) => ({ kind: routes.length === 1 ? "main" : lane === 0 ? "east" : "west", label: t.approach[lane] ?? t.approach[0] })),
+      clearBonus: wave === plan.length - 1 ? 0 : 48 + chapter * 6 + wave * 9,
+      groups: spawns.map(([role, count, startAt, lane = 0, interval = 0.99, hpMult]) => ({
+        role,
+        count,
+        startAt,
+        lane,
+        interval,
+        delayBefore: 0,
+        hpMult: hpMult ?? HP_SCALE[chapter] * (1 + Math.min(0.16, wave * 0.026))
+      }))
+    };
+  });
+  return {
+    id,
+    title: t.title,
+    subtitle: t.subtitle,
+    summary: t.summary,
+    tag: `${t.label} \xB7 ${t.boss}`,
+    startingGold: t.gold,
+    maxCoreHp: 20,
+    sockets: SOCKETS[id],
+    waves,
+    cameraTarget: { x: 0, y: 0.87, z: 0 },
+    cameraOffset: t.camera,
+    corePos: end,
+    bossName: t.boss,
+    bossAbility: t.ability,
+    bossAccent: t.accent,
+    readyHint: t.hint,
+    openingTip: t.hint,
+    victoryTitle: `${t.title} \xB7 \u91CD\u660E`,
+    victorySubtitle: "BASTION DEFENDED",
+    victoryDesc: `${t.boss}\u5DF2\u6557\uFF0C${t.title}\u5605\u71C8\u706B\u518D\u5EA6\u4EAE\u8D77\u3002`,
+    defeatTitle: `${t.title} \xB7 \u5931\u5B88`,
+    defeatSubtitle: "GATE FALLEN",
+    defeatDesc: `\u91CD\u6574\u7BC9\u53F0\u5E03\u5C40\uFF0C\u518D\u8FD4\u56DE\u95DC\u53E3\u3002\u958B\u5C40\u63D0\u793A\uFF1A${t.hint}`
+  };
+}
+var CAMPAIGN_STAGES = Object.fromEntries(
+  CAMPAIGN_STAGE_ORDER.map((id, i) => [id, buildStage(id, i)])
+);
+
 // src/config.ts
 var MAX_CORE_HP = 20;
 var STARTING_GOLD = 180;
 var SELL_REFUND_RATE = 0.7;
-var TOWER_ORDER = ["arrow", "frost", "thunder", "blade", "bell"];
-var ENEMY_ORDER = ["scout", "shield", "mirror_shield", "swarm", "mist_beast", "boss"];
+var TOWER_ORDER = ["arrow", "frost", "thunder", "blade", "bell", ...EXTRA_TOWER_ORDER];
+var ENEMY_ORDER = ["scout", "shield", "mirror_shield", "swarm", "mist_beast", ...EXTRA_ENEMY_ORDER, "boss"];
 var PATH_WAYPOINTS = [
   { x: -10.5, y: 1.4, z: -7.8 },
   { x: -3, y: 1.4, z: -7.8 },
@@ -2663,6 +2878,7 @@ var BUILD_SOCKETS = [
   { id: 8, x: -1.2, y: 0, z: 7.1, label: "\u5357\u57A3\u671B\u53F0" }
 ];
 var TOWERS = {
+  ...EXTRA_TOWERS,
   arrow: {
     id: "arrow",
     title: "\u7A7F\u96F2\u7BAD\u6A13",
@@ -2876,6 +3092,7 @@ var TOWERS = {
   }
 };
 var ENEMIES = {
+  ...EXTRA_ENEMIES,
   scout: {
     role: "scout",
     name: "\u75BE\u5F71\u65A5\u5019",
@@ -3317,8 +3534,9 @@ var PASS_WAVES = [
     ]
   }
 ];
-var STAGE_ORDER = ["snow_bastion", "mirror_lake", "plum_pass"];
+var STAGE_ORDER = ["snow_bastion", "mirror_lake", "plum_pass", ...CAMPAIGN_STAGE_ORDER];
 var STAGES = {
+  ...CAMPAIGN_STAGES,
   snow_bastion: {
     id: "snow_bastion",
     title: "\u96EA\u5C71\u71C8\u57CE",
@@ -3473,10 +3691,10 @@ function buildTerrainAndCliffs(assets, curve) {
   }
   const geo = new THREE2.PlaneGeometry(width, depth, segX, segZ);
   geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
+  const pos2 = geo.attributes.position;
+  for (let i = 0; i < pos2.count; i++) {
+    const x = pos2.getX(i);
+    const z = pos2.getZ(i);
     let y = sampleTerrainHeight(x, z);
     let minD2 = 999;
     for (const p of pathSamples) {
@@ -3494,7 +3712,7 @@ function buildTerrainAndCliffs(assets, curve) {
     if (edgeDist > 0.88) {
       y -= (edgeDist - 0.88) * 1.4;
     }
-    pos.setY(i, y);
+    pos2.setY(i, y);
   }
   geo.computeVertexNormals();
   const snowMat = new THREE2.MeshStandardMaterial({
@@ -3902,8 +4120,8 @@ function createDioramaWorld(scene, assets) {
     snowGeo.setDrawRange(0, activeSnowCount);
     sun.castShadow = !enabled;
   }
-  function setActiveLanes(lanes) {
-    activeMain = lanes.length === 0 || lanes.includes(0);
+  function setActiveLanes(lanes2) {
+    activeMain = lanes2.length === 0 || lanes2.includes(0);
   }
   function getPathLength(_lane) {
     return pathLength;
@@ -3915,20 +4133,20 @@ function createDioramaWorld(scene, assets) {
     outPos.y = sampleTerrainHeight(outPos.x, outPos.z) + 0.05;
   }
   function update(dt, elapsed) {
-    const pos = snowGeo.attributes.position;
+    const pos2 = snowGeo.attributes.position;
     for (let i = 0; i < activeSnowCount; i++) {
-      let x = pos.getX(i) + Math.sin(elapsed * 0.8 + snowSeeds[i]) * dt * 0.55 + dt * 0.25;
-      let y = pos.getY(i) - dt * (1.2 + snowSeeds[i] % 0.7);
-      let z = pos.getZ(i) + Math.cos(elapsed * 0.65 + snowSeeds[i]) * dt * 0.35;
+      let x = pos2.getX(i) + Math.sin(elapsed * 0.8 + snowSeeds[i]) * dt * 0.55 + dt * 0.25;
+      let y = pos2.getY(i) - dt * (1.2 + snowSeeds[i] % 0.7);
+      let z = pos2.getZ(i) + Math.cos(elapsed * 0.65 + snowSeeds[i]) * dt * 0.35;
       if (y < -0.5) {
         y = 16;
         x = (Math.random() - 0.5) * 34;
         z = (Math.random() - 0.5) * 28;
       }
       if (x > 17) x = -17;
-      pos.setXYZ(i, x, y, z);
+      pos2.setXYZ(i, x, y, z);
     }
-    pos.needsUpdate = true;
+    pos2.needsUpdate = true;
     const mPulse = 0.5 + 0.5 * Math.sin(elapsed * 3.8);
     mainLaneMat.opacity = activeMain ? 0.36 + mPulse * 0.34 : 0.16;
     for (let i = 0; i < mainMarkers.length; i++) {
@@ -4061,26 +4279,26 @@ function buildLakeBasinAndShores(assets) {
   const depth = 23.4;
   const geo = new THREE3.PlaneGeometry(width, depth, 72, 56);
   geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
+  const pos2 = geo.attributes.position;
+  for (let i = 0; i < pos2.count; i++) {
+    const x = pos2.getX(i);
+    const z = pos2.getZ(i);
     let y = sampleShoreHeight(x, z);
-    const edge = Math.max(Math.abs(x) / (width * 0.5), Math.abs(z) / (depth * 0.5));
-    if (edge > 0.94 && y < -0.15) {
-      y = Math.max(y, -0.12 + (edge - 0.94) * 3.2);
+    const edge2 = Math.max(Math.abs(x) / (width * 0.5), Math.abs(z) / (depth * 0.5));
+    if (edge2 > 0.94 && y < -0.15) {
+      y = Math.max(y, -0.12 + (edge2 - 0.94) * 3.2);
     }
-    pos.setY(i, y);
+    pos2.setY(i, y);
   }
   geo.computeVertexNormals();
   const norm = geo.attributes.normal;
-  const colors = new Float32Array(pos.count * 3);
+  const colors = new Float32Array(pos2.count * 3);
   const cBed = new THREE3.Color(726820);
   const cJade = new THREE3.Color(4622477);
   const cSnow = new THREE3.Color(14018036);
   const tmpCol = new THREE3.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const y = pos.getY(i);
+  for (let i = 0; i < pos2.count; i++) {
+    const y = pos2.getY(i);
     const ny = norm.getY(i);
     if (y < -0.45) {
       tmpCol.copy(cBed);
@@ -4123,8 +4341,8 @@ function buildLakeBasinAndShores(assets) {
     const y = sPos.getY(i);
     const z = sPos.getZ(i);
     if (y > 0) {
-      const edge = Math.max(Math.abs(x) / (width * 0.5), Math.abs(z) / (depth * 0.5));
-      const rimH = edge > 0.95 ? -0.14 : -1.35;
+      const edge2 = Math.max(Math.abs(x) / (width * 0.5), Math.abs(z) / (depth * 0.5));
+      const rimH = edge2 > 0.95 ? -0.14 : -1.35;
       sPos.setY(i, Math.max(rimH, sampleShoreHeight(x, z) - 0.18));
     } else {
       sPos.setY(i, -3.55);
@@ -4152,11 +4370,11 @@ function createMirrorLakeWater(assets, amberLanterns, jadeBeacons) {
   const d = 22.2;
   const geo = new THREE3.PlaneGeometry(w, d, 72, 56);
   geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position;
-  const depthAttr = new Float32Array(pos.count);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
+  const pos2 = geo.attributes.position;
+  const depthAttr = new Float32Array(pos2.count);
+  for (let i = 0; i < pos2.count; i++) {
+    const x = pos2.getX(i);
+    const z = pos2.getZ(i);
     const shoreY = sampleShoreHeight(x, z);
     depthAttr[i] = THREE3.MathUtils.clamp(-0.35 - shoreY, 0, 1.2);
   }
@@ -4823,9 +5041,9 @@ function createMirrorLakeWorld(scene, assets) {
     snowGeo.setDrawRange(0, activeSnowCount);
     sun.castShadow = !enabled;
   }
-  function setActiveLanes(lanes) {
-    activeNorth = lanes.includes(0);
-    activeSouth = lanes.includes(1);
+  function setActiveLanes(lanes2) {
+    activeNorth = lanes2.includes(0);
+    activeSouth = lanes2.includes(1);
   }
   function getPathLength(lane) {
     return lane === 1 ? laneLengths[1] : laneLengths[0];
@@ -4849,20 +5067,20 @@ function createMirrorLakeWorld(scene, assets) {
   }
   function update(dt, elapsed) {
     waterUniforms.uTime.value = elapsed;
-    const pos = snowGeo.attributes.position;
+    const pos2 = snowGeo.attributes.position;
     for (let i = 0; i < activeSnowCount; i++) {
-      let x = pos.getX(i) + Math.sin(elapsed * 0.75 + snowSeeds[i]) * dt * 0.45 + dt * 0.2;
-      let y = pos.getY(i) - dt * (1.1 + snowSeeds[i] % 0.6);
-      let z = pos.getZ(i) + Math.cos(elapsed * 0.6 + snowSeeds[i]) * dt * 0.3;
+      let x = pos2.getX(i) + Math.sin(elapsed * 0.75 + snowSeeds[i]) * dt * 0.45 + dt * 0.2;
+      let y = pos2.getY(i) - dt * (1.1 + snowSeeds[i] % 0.6);
+      let z = pos2.getZ(i) + Math.cos(elapsed * 0.6 + snowSeeds[i]) * dt * 0.3;
       if (y < -0.4) {
         y = 16;
         x = (Math.random() - 0.5) * 34;
         z = (Math.random() - 0.5) * 28;
       }
       if (x > 17) x = -17;
-      pos.setXYZ(i, x, y, z);
+      pos2.setXYZ(i, x, y, z);
     }
-    pos.needsUpdate = true;
+    pos2.needsUpdate = true;
     const mistScale = lowFxEnabled ? 0.5 : 1;
     for (const m of mistPuffs) {
       const span = 26;
@@ -5076,10 +5294,10 @@ function buildPassTerrainAndCliffs(assets, curves, lanternCoords) {
   }
   const geo = new THREE4.PlaneGeometry(width, depth, segX, segZ);
   geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
+  const pos2 = geo.attributes.position;
+  for (let i = 0; i < pos2.count; i++) {
+    const x = pos2.getX(i);
+    const z = pos2.getZ(i);
     let y = samplePassHeight(x, z);
     let minD2 = 999;
     let nearestY = y;
@@ -5109,18 +5327,18 @@ function buildPassTerrainAndCliffs(assets, curves, lanternCoords) {
     if (edgeDist > 0.89) {
       y -= (edgeDist - 0.89) * 1.45;
     }
-    pos.setY(i, y);
+    pos2.setY(i, y);
   }
   geo.computeVertexNormals();
   const norm = geo.attributes.normal;
-  const colors = new Float32Array(pos.count * 3);
+  const colors = new Float32Array(pos2.count * 3);
   const cSlateShadow = new THREE4.Color(8165304);
   const cApricotSnow = new THREE4.Color(16178888);
   const cDryStone = new THREE4.Color(5398128);
   const tmpCol = new THREE4.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
+  for (let i = 0; i < pos2.count; i++) {
+    const x = pos2.getX(i);
+    const z = pos2.getZ(i);
     const ny = norm.getY(i);
     let warmFactor = 0;
     for (const lp of lanternCoords) {
@@ -5752,9 +5970,9 @@ function createPlumPassWorld(scene, assets) {
     petalGeo.setDrawRange(0, activePetalCount);
     sun.castShadow = !enabled;
   }
-  function setActiveLanes(lanes) {
-    activeEast = lanes.includes(0);
-    activeWest = lanes.includes(1);
+  function setActiveLanes(lanes2) {
+    activeEast = lanes2.includes(0);
+    activeWest = lanes2.includes(1);
   }
   function setFlankWarningState(mode) {
     flankMode = mode;
@@ -5877,6 +6095,1218 @@ function createPlumPassWorld(scene, assets) {
   };
 }
 
+// src/campaignWorld.ts
+import * as THREE5 from "three";
+var THEMES2 = {
+  jade_bamboo: { sky: 2505787, air: 4810072, light: 16768681, soil: 4019778, ridge: 3491902, road: 9146489, edge: 6388568, beam: 5519658, roof: 2243892, accent: 12048778, particle: 14016672, ground: 0.1, basin: 0.72, water: 3171412 },
+  iron_forge: { sky: 2431008, air: 5976617, light: 16755045, soil: 4010810, ridge: 2697522, road: 7820870, edge: 5978412, beam: 4336421, roof: 3420218, accent: 16742453, particle: 16750672, ground: 0.25, basin: 0.95, water: 13914662 },
+  cloud_temple: { sky: 8689580, air: 9608883, light: 16767673, soil: 8750480, ridge: 5527921, road: 12235169, edge: 9272169, beam: 6306624, roof: 3884392, accent: 16172930, particle: 16181214, ground: 0.55, basin: 1.4, water: null },
+  salt_marsh: { sky: 2374978, air: 6521197, light: 15847832, soil: 5136721, ridge: 4479048, road: 9073491, edge: 6773057, beam: 4929321, roof: 3558470, accent: 16370810, particle: 16245668, ground: 0.14, basin: 0.64, water: 3496797 },
+  sunken_ruins: { sky: 1644325, air: 4602205, light: 13023231, soil: 4671066, ridge: 3485260, road: 8682901, edge: 5786478, beam: 6578297, roof: 3683663, accent: 7986140, particle: 13209843, ground: 0.05, basin: 0.45, water: 3221587 },
+  scarlet_city: { sky: 3417139, air: 6636878, light: 16765351, soil: 6443855, ridge: 4669264, road: 11307382, edge: 7821644, beam: 8010046, roof: 2636616, accent: 16756578, particle: 16761468, ground: 0.05, basin: 0.25, water: null },
+  storm_citadel: { sky: 1515834, air: 4675705, light: 11852031, soil: 4609643, ridge: 3162456, road: 9607063, edge: 6715275, beam: 5720663, roof: 2372680, accent: 8045823, particle: 12967423, ground: 0.32, basin: 1.15, water: null }
+};
+function rng(seed) {
+  return () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return (seed >>> 0) / 4294967296;
+  };
+}
+function createCampaignWorld(scene, assets, stage) {
+  const id = stage.id, theme = THEMES2[id], layout = CAMPAIGN_LAYOUTS[id];
+  const group = new THREE5.Group();
+  group.name = "campaign-" + id;
+  const rand = rng(Array.from(id).reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0), 217));
+  scene.background = new THREE5.Color(theme.sky);
+  scene.fog = new THREE5.FogExp2(theme.air, id === "cloud_temple" ? 0.014 : 0.01);
+  scene.add(group);
+  const ambient = new THREE5.HemisphereLight(theme.light, theme.ridge, id === "sunken_ruins" ? 1.72 : 2.01);
+  const sun = new THREE5.DirectionalLight(theme.light, 2.1);
+  sun.position.set(-14, 23, -11);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 19, bottom: -19, near: 0.5, far: 66 });
+  sun.shadow.normalBias = 0.03;
+  sun.shadow.bias = -17e-5;
+  group.add(ambient, sun);
+  const corePointLight = new THREE5.PointLight(theme.accent, 34, 9, 2);
+  corePointLight.position.set(stage.corePos.x, stage.corePos.y + 1.8, stage.corePos.z);
+  group.add(corePointLight);
+  const rim = new THREE5.DirectionalLight(theme.accent, 0.74);
+  rim.position.set(8, 12, 14);
+  group.add(rim);
+  const instancedMeshes = [];
+  const privateResources = /* @__PURE__ */ new Set();
+  const nextTex = (source, x, y) => {
+    const t = source.clone();
+    t.wrapS = t.wrapT = THREE5.RepeatWrapping;
+    t.repeat.set(x, y);
+    t.needsUpdate = true;
+    privateResources.add(t);
+    return t;
+  };
+  const track = (obj2) => {
+    group.add(obj2);
+    privateResources.add(obj2.geometry);
+    if (Array.isArray(obj2.material)) obj2.material.forEach((m) => privateResources.add(m));
+    else privateResources.add(obj2.material);
+    return obj2;
+  };
+  const box = new THREE5.BoxGeometry(1, 1, 1);
+  const rock = new THREE5.DodecahedronGeometry(1, 0);
+  const log = new THREE5.CylinderGeometry(0.42, 0.52, 1, 7);
+  const cone = new THREE5.ConeGeometry(0.65, 1, 7);
+  const drop = new THREE5.CylinderGeometry(0.46, 0.63, 1, 8);
+  const leaf = new THREE5.BufferGeometry();
+  leaf.setAttribute("position", new THREE5.Float32BufferAttribute([
+    0,
+    0,
+    0,
+    -0.17,
+    0.22,
+    0.08,
+    0,
+    0.31,
+    0.14,
+    0,
+    0,
+    0,
+    0,
+    0.31,
+    0.14,
+    0.17,
+    0.22,
+    0.08,
+    -0.17,
+    0.22,
+    0.08,
+    -0.12,
+    0.53,
+    0.03,
+    0,
+    0.31,
+    0.14,
+    0,
+    0.31,
+    0.14,
+    0.12,
+    0.53,
+    0.03,
+    0.17,
+    0.22,
+    0.08,
+    -0.12,
+    0.53,
+    0.03,
+    0,
+    0.78,
+    -0.09,
+    0,
+    0.31,
+    0.14,
+    0,
+    0.31,
+    0.14,
+    0,
+    0.78,
+    -0.09,
+    0.12,
+    0.53,
+    0.03
+  ], 3));
+  leaf.computeVertexNormals();
+  const obj = new THREE5.Object3D();
+  const color2 = new THREE5.Color();
+  const batch = /* @__PURE__ */ new Map();
+  const calibrated = /* @__PURE__ */ new Map();
+  function neutralAlbedo(source, scaleX, scaleY) {
+    const previous = calibrated.get(source);
+    const useful = typeof document !== "undefined" && !previous;
+    let master = previous;
+    if (useful) {
+      const img = source.image;
+      const canvas = document.createElement("canvas");
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (ctx && img) {
+        ctx.drawImage(img, 0, 0, 128, 128);
+        const patch = ctx.getImageData(0, 0, 128, 128);
+        for (let k = 0; k < patch.data.length; k += 4) {
+          const lum = 0.2126 * patch.data[k] + 0.7152 * patch.data[k + 1] + 0.0722 * patch.data[k + 2];
+          const channel = Math.max(135, Math.min(255, 128 + lum * 0.79));
+          patch.data[k] = patch.data[k + 1] = patch.data[k + 2] = channel;
+          patch.data[k + 3] = 255;
+        }
+        ctx.putImageData(patch, 0, 0);
+        master = new THREE5.CanvasTexture(canvas);
+        master.colorSpace = THREE5.SRGBColorSpace;
+        calibrated.set(source, master);
+        privateResources.add(master);
+      }
+    }
+    return nextTex(master ?? source, scaleX, scaleY);
+  }
+  function coatWith(b, rx, ry, power, roughness, metalness = 0) {
+    return new THREE5.MeshStandardMaterial({
+      map: neutralAlbedo(b.map, rx, ry),
+      normalMap: nextTex(b.normalMap, rx, ry),
+      roughnessMap: nextTex(b.roughnessMap, rx, ry),
+      normalScale: new THREE5.Vector2(power, power),
+      roughness,
+      metalness
+    });
+  }
+  const rockSet = id === "storm_citadel" ? assets.cliffTex : assets.passGraniteTex;
+  const matWall = coatWith(rockSet, 1.45, 1.2, 0.54, 0.89, 0.03);
+  const matWood = coatWith(assets.darkTimberTex, 1.02, 1.53, 0.65, 0.73, 0.025);
+  const matRoof = coatWith(assets.charcoalTileTex, 2.35, 2.12, 0.93, 0.64, 0.08);
+  const matRoad = coatWith(bridgeTextures(), 1.06, 1.18, 0.8, 0.72, 0.04);
+  function bridgeTextures() {
+    return id === "salt_marsh" || id === "cloud_temple" ? assets.darkTimberTex : assets.roadTex;
+  }
+  const matMetal = coatWith(assets.cinnabarLacquerTex, 1.08, 1.08, 0.34, 0.44, 0.28);
+  const matGem = new THREE5.MeshStandardMaterial({ roughness: 0.31, emissive: theme.accent, emissiveIntensity: id === "iron_forge" ? 0.86 : 0.44 });
+  const matLeaf = new THREE5.MeshStandardMaterial({ roughness: 0.86, side: THREE5.DoubleSide });
+  function use(shape, p, s, c, r = [0, 0, 0], surface = "wall") {
+    const key = shape + surface;
+    let b = batch.get(key);
+    if (!b) {
+      const geo = { box, rock, log, cone, drop, leaf }[shape], mat = surface === "gem" ? matGem : surface === "leaf" ? matLeaf : surface === "wood" ? matWood : surface === "metal" ? matMetal : surface === "roof" ? matRoof : surface === "road" ? matRoad : matWall;
+      b = { geo, mat, items: [] };
+      batch.set(key, b);
+    }
+    b.items.push({ p, s, r, c });
+  }
+  const B = (x, y, z, w, h, d, c, yaw = 0, surface = "wall") => use("box", [x, y, z], [w, h, d], c, [0, yaw, 0], surface);
+  const C = (x, y, z, w, h, d, c, yaw = 0, surface = "wall") => use("log", [x, y, z], [w, h, d], c, [0, yaw, 0], surface);
+  const R = (x, y, z, w, h, d, c = theme.ridge) => use("rock", [x, y, z], [w, h, d], c, [rand() * 0.7, rand() * Math.PI, rand() * 0.55]);
+  const unit = (v) => Math.max(0, Math.min(1, v));
+  const curves = layout.lanes.map((path) => new THREE5.CatmullRomCurve3(path.map((p) => new THREE5.Vector3(p.x, p.y, p.z)), false, "centripetal"));
+  const lengths = curves.map((c) => c.getLength());
+  const sampleSets = curves.map((c) => c.getSpacedPoints(100));
+  const samples = sampleSets.flat();
+  const all = [...samples, ...stage.sockets.map((s) => new THREE5.Vector3(s.x, s.y, s.z))];
+  const boardX = Math.max(14, ...all.map((p) => Math.abs(p.x) + 2.4));
+  const boardZ = Math.max(10.5, ...all.map((p) => Math.abs(p.z) + 2.4));
+  function distanceToPath(x, z) {
+    let best = Infinity;
+    for (const p of samples) best = Math.min(best, (p.x - x) ** 2 + (p.z - z) ** 2);
+    return Math.sqrt(best);
+  }
+  function floorY(x, z) {
+    let near = Infinity, y = theme.ground;
+    for (const p of samples) {
+      const d = (p.x - x) ** 2 + (p.z - z) ** 2;
+      if (d < near) {
+        near = d;
+        y = p.y;
+      }
+    }
+    const q = Math.sqrt(near);
+    const sx = Math.max(Math.abs(x) / boardX, Math.abs(z) / boardZ);
+    const undulate = 0.23 * Math.sin(x * 0.72 + z * 0.58) * Math.cos(z * 0.37) + 0.12 * Math.cos(x * 0.19 - z * 0.51);
+    let border = theme.ground - theme.basin * 0.44 + undulate;
+    if (id === "cloud_temple") border -= 0.74;
+    if (id === "salt_marsh") border -= 0.13 + Math.max(0, 0.34 * Math.sin(x * 0.39) * Math.sin(z * 0.39));
+    if (id === "jade_bamboo") border = 0.12 + undulate - 0.32 * Math.exp(-((z - 7.7 * Math.sin(x * 0.13) - 1.3) ** 2) / 5.8);
+    if (id === "iron_forge") {
+      const lavaChannel = z - Math.sin(x * 0.267) * 3.7;
+      border = 0.43 + undulate * 0.77 - 0.58 * Math.exp(-(lavaChannel ** 2) / 6.9) - 0.47 * Math.exp(-((z + 7.3) ** 2) / 3.3);
+    }
+    if (id === "sunken_ruins") border = 0.45 + undulate * 0.12 - 0.44 * Math.exp(-((x - 2) ** 2 + (z - 6) ** 2) / 21) - 0.56 * Math.exp(-((x + 1) ** 2 + (z + 7) ** 2) / 14);
+    if (id === "scarlet_city") border = 0.33 + undulate * 0.14;
+    const road = y - 0.13 - (id === "salt_marsh" ? 0.17 : 0);
+    const k = unit((q - 1.05) / 2);
+    let base = THREE5.MathUtils.lerp(road, border, k * k * (3 - 2 * k)) - 0.27 * Math.max(0, (sx - 0.86) / 0.14);
+    for (const s of stage.sockets) {
+      const d = Math.hypot(s.x - x, s.z - z);
+      if (d < 1.63) base = THREE5.MathUtils.lerp(base, s.y - 0.16, unit((1.63 - d) / 0.95));
+    }
+    return base;
+  }
+  const groundGeo = new THREE5.PlaneGeometry(boardX * 2, boardZ * 2, 58, 46);
+  groundGeo.rotateX(-Math.PI / 2);
+  const attr = groundGeo.attributes.position;
+  const colours = new Float32Array(attr.count * 3);
+  const groundC = new THREE5.Color(theme.soil), edgeC = new THREE5.Color(theme.ridge), snowC = new THREE5.Color(10267586);
+  for (let i = 0; i < attr.count; i++) {
+    const x = attr.getX(i), z = attr.getZ(i), h = floorY(x, z);
+    attr.setY(i, h);
+    const fleck = unit(0.19 + 0.38 * Math.sin(x * 0.39 + z * 0.18) * Math.sin(z * 0.71) + rand() * 0.36);
+    color2.copy(groundC).lerp(edgeC, fleck * 0.75).multiplyScalar(0.88 + rand() * 0.2);
+    if (id === "storm_citadel" && fleck > 0.43) color2.lerp(snowC, fleck * 0.67);
+    colours.set([color2.r, color2.g, color2.b], i * 3);
+  }
+  groundGeo.setAttribute("color", new THREE5.BufferAttribute(colours, 3));
+  if (id === "cloud_temple" && groundGeo.index) {
+    const islands = [
+      [-12, 6.8, 2.8],
+      [-11, -7, 2.45],
+      [-5.5, -6.1, 2.02],
+      [-7.7, 2.4, 2.45],
+      [1, -1.1, 3.3],
+      [7.4, 0.3, 2.8],
+      [11.1, 1.2, 3.29],
+      [-0.7, 8.1, 2.03],
+      [4.2, -7.4, 2.32]
+    ];
+    const faces = [];
+    for (let i = 0; i < groundGeo.index.count; i += 3) {
+      const a = groundGeo.index.getX(i), b = groundGeo.index.getX(i + 1), c = groundGeo.index.getX(i + 2);
+      const px = (attr.getX(a) + attr.getX(b) + attr.getX(c)) / 3, pz = (attr.getZ(a) + attr.getZ(b) + attr.getZ(c)) / 3;
+      const wiggle = 0.19 * Math.cos(px * 2.2 + pz * 0.92) + 0.22 * Math.sin(pz * 2.8);
+      if (islands.some(([x, z, r]) => Math.hypot(px - x, (pz - z) * 0.93) < r + wiggle) || stage.sockets.some((target) => Math.hypot(px - target.x, pz - target.z) < 0.91)) {
+        faces.push(a, b, c);
+      }
+    }
+    groundGeo.setIndex(faces);
+    for (const [x, z, r] of islands) {
+      const y = floorY(x, z);
+      use("rock", [x, y - 0.88, z], [r * 0.93, 1.65, r * 0.9], theme.ridge, [0.14, rand() * 6, 0.19]);
+      use("cone", [x, y - 2.42, z], [r * 1.14, 2.41, r * 0.87], theme.ridge, [Math.PI, rand(), 0.1]);
+    }
+  }
+  groundGeo.computeVertexNormals();
+  const terrainMat = coatWith(
+    id === "storm_citadel" ? assets.snowTex : id === "scarlet_city" ? assets.passGraniteTex : assets.cliffTex,
+    id === "scarlet_city" ? 6.3 : 7.3,
+    id === "scarlet_city" ? 4.7 : 5.4,
+    0.68,
+    0.91
+  );
+  terrainMat.vertexColors = true;
+  const terrain = track(new THREE5.Mesh(groundGeo, terrainMat));
+  terrain.receiveShadow = true;
+  if (id !== "cloud_temple") {
+    const cliff = track(new THREE5.Mesh(new THREE5.BoxGeometry(boardX * 2, 1.45, boardZ * 2), new THREE5.MeshStandardMaterial({ color: theme.ridge, roughness: 0.96, map: assets.cliffTex.map })));
+    const min = Math.min(...Array.from({ length: 60 }, (_, i) => floorY((i % 2 ? 1 : -1) * boardX, (i / 30 - 1) * boardZ)));
+    cliff.position.y = min - 0.71;
+  }
+  let liquid;
+  let liquidMat;
+  let fluidNormal;
+  if (theme.water !== null) {
+    fluidNormal = assets.waterNormalTex.clone();
+    fluidNormal.wrapS = fluidNormal.wrapT = THREE5.RepeatWrapping;
+    fluidNormal.repeat.set(3.8, 2.8);
+    fluidNormal.needsUpdate = true;
+    liquidMat = new THREE5.MeshStandardMaterial({
+      color: theme.water,
+      normalMap: fluidNormal,
+      normalScale: new THREE5.Vector2(0.32, 0.32),
+      roughness: id === "iron_forge" ? 0.57 : 0.32,
+      metalness: id === "iron_forge" ? 0 : 0.23,
+      emissive: id === "iron_forge" ? 16726032 : theme.water,
+      emissiveIntensity: id === "iron_forge" ? 0.44 : 0.07
+    });
+    liquid = track(new THREE5.Mesh(new THREE5.PlaneGeometry(boardX * 1.97, boardZ * 1.97, 1, 1), liquidMat));
+    liquid.rotation.x = -Math.PI / 2;
+    liquid.position.y = Math.min(...samples.map((p) => p.y)) - (id === "salt_marsh" ? 0.35 : id === "jade_bamboo" ? 0.41 : id === "iron_forge" ? 0.44 : 0.3);
+    liquid.receiveShadow = true;
+  }
+  const bridgeDeck = id === "salt_marsh" || id === "cloud_temple";
+  const laneDecals = [];
+  for (let lane = 0; lane < curves.length; lane++) {
+    const flags = new THREE5.MeshBasicMaterial({ color: lane ? 16299109 : theme.accent, transparent: true, opacity: 0.42, depthWrite: false, side: THREE5.DoubleSide });
+    privateResources.add(flags);
+    laneDecals.push(flags);
+    const c = curves[lane], count2 = Math.ceil(lengths[lane] / 0.56);
+    const arrowGeo = new THREE5.BufferGeometry();
+    const arrowVerts = [];
+    for (let i = 0; i <= count2; i++) {
+      const u = i / count2, p = c.getPointAt(u), t = c.getTangentAt(u);
+      const yaw = Math.atan2(t.x, t.z), coverage = 1.67;
+      if (lane === 0 || !sampleSets[0].some((q) => q.distanceToSquared(p) < 0.27 * 0.27)) {
+        const jitter = 0.93 + rand() * 0.14, stoneColor = new THREE5.Color(theme.road).multiplyScalar(jitter).getHex();
+        B(p.x, p.y - 0.105, p.z, coverage, 0.19, 0.68, stoneColor, yaw, "road");
+        for (const side of [-1, 1]) {
+          const dx = side * Math.cos(yaw) * 0.87, dz = -side * Math.sin(yaw) * 0.87;
+          if (i % 3 === 0) B(p.x + dx, p.y + 0.015, p.z + dz, 0.1, 0.11, 0.72, theme.edge, yaw, bridgeDeck ? "wood" : "wall");
+          if (bridgeDeck && i % 6 === 0) {
+            C(p.x + dx, p.y - 0.43, p.z + dz, 0.19, 1.05, 0.19, theme.beam, yaw, "wood");
+            B(p.x + dx, p.y + 0.24, p.z + dz, 0.09, 0.49, 0.1, theme.beam, yaw, "wood");
+            B(p.x + dx, p.y + 0.43, p.z + dz, 0.11, 0.09, 3.19, theme.edge, yaw, "wood");
+          }
+          if (i % 10 === 2 && side === (lane ? 1 : -1) && u > 0.13 && u < 0.88) lantern(p.x + dx * 1.37, p.y, p.z + dz * 1.37, false);
+        }
+      }
+      if (i % 7 === 3 && u < 0.86 && (lane === 0 || !sampleSets[0].some((q) => q.distanceToSquared(p) < 0.44 * 0.44))) {
+        const h = p.y + 0.019, tx = t.x, tz = t.z, nx = tz, nz = -tx;
+        const v = (a, b) => [p.x + tx * a + nx * b, h, p.z + tz * a + nz * b];
+        for (const side of [-1, 1]) arrowVerts.push(...v(0.18, 0), ...v(-0.16, 0.24 * side), ...v(-0.07, 0.24 * side), ...v(0.18, 0), ...v(-0.07, 0.24 * side), ...v(0.28, 0));
+      }
+    }
+    arrowGeo.setAttribute("position", new THREE5.Float32BufferAttribute(arrowVerts, 3));
+    track(new THREE5.Mesh(arrowGeo, flags));
+  }
+  function lantern(x, y, z, tall) {
+    const h = tall ? 1.55 : 0.82;
+    C(x, y + h * 0.5, z, 0.11, h, 0.11, theme.beam, 0, "wood");
+    use("drop", [x, y + h, z], [0.32, 0.29, 0.31], theme.accent, [0, 0, 0], "gem");
+    B(x, y + h + 0.18, z, 0.38, 0.075, 0.36, theme.roof, 0, "metal");
+    B(x, y + 0.06, z, 0.26, 0.12, 0.27, theme.ridge);
+  }
+  function eaves(x, y, z, w, d, yaw, c = theme.roof) {
+    const sin = Math.sin(yaw), cos = Math.cos(yaw);
+    const pos2 = (u, v) => [x + u * cos + v * sin, z - u * sin + v * cos];
+    const roofHeight = 0.44 + d * 0.16;
+    for (let j = 0; j < 7; j++) {
+      const u = -w / 2 + w * j / 6;
+      for (const side of [-1, 1]) {
+        const [px, pz] = pos2(u, side * d * 0.27);
+        const localH = y + roofHeight * 0.53 + 0.16 * Math.pow(Math.abs(u) / (w * 0.52), 2);
+        use("box", [px, localH, pz], [w / 6 + 0.04, 0.154, d * 0.6], j % 2 ? c : new THREE5.Color(c).multiplyScalar(0.86).getHex(), [side * -0.39, yaw, 0], "roof");
+      }
+    }
+    B(x, y + roofHeight, z, w * 1.09, 0.12, 0.16, theme.edge, yaw, "metal");
+    for (const side of [-1, 1]) {
+      const [px, pz] = pos2(side * w * 0.53, 0);
+      use("cone", [px, y + roofHeight + 0.13, pz], [0.23, 0.42, 0.21], theme.accent, [0, yaw, 0], "metal");
+    }
+  }
+  function gate(x, y, z, yaw, span, major) {
+    const ca = Math.cos(yaw), sn = Math.sin(yaw);
+    const height = major ? 2.65 : 1.86;
+    for (const side of [-1, 1]) {
+      const dx = side * span * 0.43;
+      const gx = x + dx * ca, gz = z - dx * sn;
+      B(gx, y + 0.13, gz, 0.61, 0.26, 0.66, theme.edge, yaw);
+      C(gx, y + height * 0.51, gz, 0.37, height, 0.37, theme.beam, yaw, "wood");
+      B(gx, y + height * 0.8, gz, 0.48, 0.2, 0.46, theme.edge, yaw, "wood");
+      if (major) lantern(gx + side * ca * 0.59, y, gz - side * sn * 0.59, true);
+    }
+    B(x, y + height * 0.88, z, span * 1.04, 0.18, 0.42, theme.beam, yaw, "wood");
+    B(x, y + height * 0.78, z, span * 0.46, 0.36, 0.24, theme.edge, yaw, "metal");
+    B(x, y + height * 0.78, z, span * 0.33, 0.22, 0.27, theme.accent, yaw, "gem");
+    eaves(x, y + height, z, span * 1.37, major ? 1.76 : 1.09, yaw);
+    if (major) {
+      const [p, q] = [x + 0.11 * sn, z + 0.11 * ca];
+      eaves(p, y + height + 0.49, q, span * 0.98, 1.26, yaw);
+      for (const d of [-0.73, -0.36, 0.36, 0.73]) {
+        const bx = x + d * span * 0.47 * ca, bz = z - d * span * 0.47 * sn;
+        B(bx, y + height * 0.95, bz, 0.16, 0.21, 0.82, theme.beam, yaw, "wood");
+      }
+    }
+  }
+  for (let i = 0; i < curves.length; i++) {
+    const p = curves[i].getPointAt(0), t = curves[i].getTangentAt(0);
+    gate(p.x, p.y - 0.03, p.z, Math.atan2(t.x, t.z), 1.91, false);
+  }
+  const end = curves[0].getTangentAt(1);
+  const goalYaw = Math.atan2(end.x, end.z), goal = stage.corePos;
+  gate(goal.x, goal.y - 0.028, goal.z, goalYaw, 3.38, true);
+  const focalModel = { jade_bamboo: "lake_core_gate", cloud_temple: "lake_pavilion", scarlet_city: "pass_cinnabar_gate", storm_citadel: "lantern_gate" };
+  if (focalModel[id]) {
+    const focal = instantiateModel(assets, focalModel[id], id === "cloud_temple" ? 1.1 : 1.21);
+    focal.position.set(goal.x + end.x * 1.93, goal.y - 0.04, goal.z + end.z * 1.93);
+    focal.rotation.y = goalYaw;
+    group.add(focal);
+  }
+  if (id === "sunken_ruins" || id === "iron_forge" || id === "salt_marsh") {
+    for (const side of [-1, 1]) {
+      const x = goal.x + Math.sin(goalYaw) * 0.44 + side * Math.cos(goalYaw) * 2.65;
+      const z = goal.z + Math.cos(goalYaw) * 0.44 - side * Math.sin(goalYaw) * 2.65;
+      const y = goal.y;
+      if (id === "salt_marsh") {
+        for (let i = 0; i < 7; i++) {
+          const k = (i - 3) * 0.14;
+          B(x + Math.cos(goalYaw) * k, y + 0.67, z - Math.sin(goalYaw) * k, 0.12, 1.39, 0.26, theme.beam, goalYaw, "wood");
+        }
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI * 0.25;
+          use(
+            "box",
+            [x + Math.cos(goalYaw) * Math.cos(a) * 0.51, y + 0.8 + Math.sin(a) * 0.51, z - Math.sin(goalYaw) * Math.cos(a) * 0.51],
+            [0.43, 0.1, 0.1],
+            theme.edge,
+            [0, goalYaw, a],
+            "wood"
+          );
+        }
+      } else if (id === "sunken_ruins") {
+        C(x, y + 0.81, z, 0.69, 1.78, 0.67, theme.beam, goalYaw);
+        B(x, y + 0.16, z, 1.1, 0.31, 0.94, theme.edge, goalYaw);
+        B(x, y + 1.72, z, 0.86, 0.17, 0.83, theme.edge, goalYaw);
+        use("rock", [x, y + 2.01, z], [0.22, 0.49, 0.22], theme.accent, [0.1, goalYaw, 0.12], "gem");
+      } else {
+        C(x, y + 0.65, z, 0.65, 1.42, 0.67, theme.ridge, goalYaw, "metal");
+        C(x, y + 1.36, z, 0.85, 0.32, 0.86, 11566931, goalYaw, "metal");
+        use("drop", [x, y + 1.53, z], [0.38, 0.27, 0.38], theme.accent, [0, goalYaw, 0], "gem");
+      }
+    }
+  }
+  function safe(x, z, padding = 1.65) {
+    return distanceToPath(x, z) > padding && stage.sockets.every((s) => Math.hypot(x - s.x, z - s.z) > 1.53);
+  }
+  const minFloor = Math.min(...samples.map((p) => p.y));
+  const prop = (cx, cz, key, density) => {
+    if (!safe(cx, cz)) return;
+    const gy = floorY(cx, cz);
+    switch (key) {
+      case "jade_bamboo": {
+        for (let n = 0; n < 5; n++) {
+          const dx = (rand() - 0.5) * 1.07, dz = (rand() - 0.5) * 0.89, x = cx + dx, z = cz + dz, y = floorY(x, z), h = 1.55 + rand() * 1.8;
+          use("log", [x, y + h * 0.48, z], [0.12, h, 0.12], n % 2 ? 7310425 : 4089678, [(rand() - 0.5) * 0.2, 0, (rand() - 0.5) * 0.25], "wood");
+          for (let k = 1; k < 5; k++) C(x, y + k * h / 5, z, 0.142, 0.046, 0.142, 9085547);
+          for (let k = 0; k < 5; k++) {
+            const ry = (k + 1) * 1.84 + n;
+            const limb = 0.2 + 0.04 * k, bx = x + limb * Math.sin(ry), bz = z + limb * Math.cos(ry), by = y + h * (0.55 + k * 0.085);
+            for (let j = 0; j < 4; j++) {
+              const a = ry + (j - 1.5) * 0.57;
+              use(
+                "leaf",
+                [bx + 0.11 * Math.sin(a), by + j % 2 * 0.08, bz + 0.11 * Math.cos(a)],
+                [0.56 + rand() * 0.19, 0.58 + rand() * 0.42, 0.74],
+                (j + n) % 3 === 0 ? 9546090 : (j + n) % 2 ? 7311952 : 4880716,
+                [0.91, a, (j - 1.5) * 0.29],
+                "leaf"
+              );
+            }
+          }
+        }
+        R(cx, gy - 0.09, cz, 0.55, 0.38, 0.51, 6781283);
+        break;
+      }
+      case "iron_forge": {
+        if (density % 4 === 0) {
+          const rot2 = 0.25 * Math.sin(cx);
+          for (const d of [-0.49, 0.49]) {
+            B(cx + d, gy + 0.53, cz, 0.16, 1.12, 0.19, theme.beam, rot2, "wood");
+            B(cx + d, gy + 0.04, cz, 0.43, 0.12, 0.51, theme.edge, rot2);
+          }
+          B(cx, gy + 1.11, cz, 1.31, 0.21, 0.36, theme.beam, rot2, "wood");
+          B(cx, gy + 0.26, cz, 0.73, 0.28, 0.56, 4930619, rot2, "metal");
+          B(cx, gy + 0.43, cz, 0.61, 0.073, 0.49, theme.accent, rot2, "gem");
+          if (density % 8 === 0) eaves(cx, gy + 1.31, cz, 1.62, 1.09, rot2);
+        } else {
+          for (let n = 0; n < 3; n++) R(cx + (rand() - 0.5) * 0.85, gy + 0.26 + rand() * 0.19, cz + (rand() - 0.5) * 0.86, 0.28 + rand() * 0.37, 0.55 + rand() * 0.5, 0.37, 4603978);
+          use("cone", [cx, gy + 0.21, cz], [0.11, 0.42, 0.24], theme.accent, [0.19, rand(), 0.23], "gem");
+        }
+        break;
+      }
+      case "cloud_temple": {
+        R(cx, gy - 0.32, cz, 0.85, 0.7, 0.66);
+        use("cone", [cx, gy - 0.84, cz], [1.06, 1.45, 0.76], theme.ridge, [Math.PI, rand() * 6, 0]);
+        if (density % 3 === 0) {
+          B(cx, gy + 0.17, cz, 0.64, 0.22, 0.61, theme.edge);
+          C(cx, gy + 0.55, cz, 0.34, 0.75, 0.37, 8026251);
+          eaves(cx, gy + 0.94, cz, 0.99, 0.8, 0.3);
+        } else {
+          C(cx, gy + 0.31, cz, 0.13, 0.68, 0.13, theme.beam, 0, "wood");
+          use("rock", [cx, gy + 0.78, cz], [0.71, 0.22, 0.54], 6716784, [0.08, rand(), 0.09]);
+          use("rock", [cx + 0.16, gy + 1.02, cz + 0.13], [0.47, 0.24, 0.4], 7438194, [0, rand(), 0]);
+        }
+        break;
+      }
+      case "salt_marsh": {
+        if (density % 6 === 0) {
+          for (const d of [-0.23, 0.24]) C(cx + d, gy + 0.52, cz, 0.2, 1.12, 0.2, theme.beam, 0, "wood");
+          B(cx, gy + 0.57, cz, 0.83, 0.17, 0.21, 9338198, 0, "wood");
+          B(cx, gy + 0.77, cz, 0.75, 0.17, 0.21, 10192473, 0, "wood");
+          lantern(cx + 0.55, gy, cz, false);
+        } else for (let j = 0; j < 6; j++) {
+          const x = cx + (rand() - 0.5) * 0.75, z = cz + (rand() - 0.5) * 0.75, h = 0.43 + rand() * 0.55, y = Math.max(floorY(x, z), minFloor - 0.43);
+          use("log", [x, y + h * 0.42, z], [0.026, h, 0.029], j % 2 ? 8950877 : 7434052, [0.14, 0, 0.13], "wood");
+          use("drop", [x - 0.07, y + h * 0.88, z + 0.06], [0.082, 0.19, 0.065], 11176534, [0.13, 0, 0.13]);
+        }
+        break;
+      }
+      case "sunken_ruins": {
+        if (density % 3 !== 0) {
+          const h = 0.67 + rand() * 1.56;
+          B(cx, gy + 0.1, cz, 0.73, 0.21, 0.75, theme.edge);
+          C(cx, gy + h * 0.52 + 0.1, cz, 0.43, h, 0.46, 7103356);
+          B(cx, gy + h + 0.13, cz, 0.62, 0.17, 0.64, theme.beam);
+          if (density % 2 === 0) use("rock", [cx, gy + h + 0.39, cz], [0.14, 0.36, 0.15], theme.accent, [0.12, rand(), 0.15], "gem");
+        } else {
+          for (let j = 0; j < 4; j++) R(cx + (rand() - 0.5) * 1.11, gy + 0.1, cz + (rand() - 0.5) * 0.96, 0.13 + rand() * 0.25, 0.17 + rand() * 0.24, 0.28);
+          for (let j = 0; j < 3; j++) use("rock", [cx + (0.32 * j - 0.31), gy + 0.37, cz + 0.13 * j], [0.13, 0.46, 0.15], j % 2 ? 9204386 : theme.accent, [0.17, j, 0.29], "gem");
+        }
+        break;
+      }
+      case "scarlet_city": {
+        if (density % 3 === 0) gate(cx, gy, cz, Math.PI * 0.5, 1.44, false);
+        else {
+          for (let k = 0; k < 4; k++) {
+            B(cx - 0.57 + k * 0.38, gy + 0.29, cz, 0.39, 0.56, 0.36, k % 2 ? 7887196 : 6902618);
+            B(cx - 0.57 + k * 0.38, gy + 0.62, cz, 0.42, 0.105, 0.41, theme.edge, 0, "metal");
+          }
+          C(cx, gy + 0.75, cz + 0.37, 0.34, 0.38, 0.34, 8801607, 0, "wood");
+          lantern(cx + 0.81, gy, cz, true);
+        }
+        break;
+      }
+      case "storm_citadel": {
+        const slate = 5267579, frost = 9346742;
+        const h = 0.4 + rand() * 1.32;
+        R(cx, gy + 0.32 * h, cz, 0.54, h, 0.62, slate);
+        R(cx + 0.1, gy + 0.84 * h, cz - 0.05, 0.39, h * 0.47, 0.39, frost);
+        if (density % 4 === 0) {
+          B(cx, gy + 0.14, cz, 1.11, 0.27, 0.77, theme.edge);
+          B(cx, gy + 0.59, cz, 0.52, 0.89, 0.49, theme.ridge, 0, "metal");
+          use("drop", [cx, gy + 1.21, cz], [0.31, 0.63, 0.32], theme.accent, [0.2, rand(), 0.22], "gem");
+        } else if (density % 3 === 0) {
+          C(cx, gy + 0.69, cz, 0.16, 1.42, 0.16, theme.beam, 0, "wood");
+          for (let k = 0; k < 3; k++) use("cone", [cx, gy + 0.71 + k * 0.33, cz], [0.78 - k * 0.14, 0.65, 0.71 - k * 0.12], k === 2 ? frost : 4216168, [0, k, 0]);
+        }
+        break;
+      }
+    }
+  };
+  function scenicHall(x, z, w, d, roofY, levels) {
+    if (!safe(x, z, 2.5)) return;
+    const y = floorY(x, z);
+    B(x, y + 0.1, z, w * 1.17, 0.25, d * 1.25, theme.edge);
+    B(x, y + 0.39, z, w * 0.92, 0.35, d * 0.98, theme.ridge);
+    B(x, y + 0.7 + roofY * 0.32, z, w * 0.84, roofY * 0.68, d * 0.8, theme.beam, 0, "wood");
+    for (let i = 0; i < 5; i++) {
+      const xx = x + (-0.38 + 0.19 * i) * w;
+      C(xx, y + 0.67 + roofY * 0.32, z + d * 0.46, 0.2, roofY * 0.85, 0.2, theme.beam, 0, "wood");
+      if (i % 2 === 1) B(xx, y + 0.98 + roofY * 0.25, z + d * 0.435, 0.2, 0.45, 0.055, theme.accent, 0, "gem");
+    }
+    eaves(x, y + 0.66 + roofY, z, w * 1.22, d * 1.12, 0);
+    if (levels > 1) {
+      B(x, y + roofY + 1.16, z, w * 0.6, 0.72, d * 0.65, theme.beam, 0, "wood");
+      eaves(x, y + roofY + 1.54, z, w * 0.83, d * 0.83, 0);
+    }
+    lantern(x - w * 0.61, y, z + d * 0.59, true);
+    lantern(x + w * 0.61, y, z + d * 0.59, true);
+  }
+  if (id === "scarlet_city") {
+    scenicHall(-8.9, -10, 3.55, 1.65, 1.1, 2);
+    scenicHall(-1.8, -8.7, 3.81, 2.36, 1.59, 2);
+    scenicHall(6.4, -8.3, 4.45, 2.42, 1.31, 2);
+    for (const x of [-12, -8, -4, 0, 4, 8, 12]) {
+      const z = -10.2, y = floorY(x, z);
+      B(x, y + 0.64, z, 3.92, 1.28, 0.41, 7885651);
+      B(x, y + 1.34, z, 3.98, 0.18, 0.67, theme.roof, 0, "metal");
+      for (const dx of [-1.3, 0, 1.3]) B(x + dx, y + 0.84, z + 0.25, 0.075, 0.67, 0.13, 11044204);
+    }
+  } else if (id === "iron_forge") {
+    scenicHall(-0.1, -9.6, 3.16, 1.78, 1.05, 1);
+    scenicHall(6.7, 5.5, 3.16, 1.55, 1.05, 1);
+    for (const [x, z] of [[-8.7, -4.3], [-0.4, 6], [5.6, -8.8]]) {
+      if (!safe(x, z, 2.1)) continue;
+      const y = floorY(x, z);
+      C(x, y + 0.47, z, 0.73, 1.06, 0.74, 5458253);
+      C(x, y + 1.03, z, 0.91, 0.19, 0.93, 10181190, 0, "metal");
+      C(x, y + 1.14, z, 0.57, 0.09, 0.59, theme.accent, 0, "gem");
+      C(x + 0.36, y + 1.52, z - 0.24, 0.23, 1.15, 0.26, 4735307, 0, "metal");
+      C(x + 0.36, y + 2.07, z - 0.24, 0.29, 0.12, 0.29, 7950406, 0, "metal");
+    }
+  } else if (id === "sunken_ruins") {
+    for (const x of [-8, -4, 0, 4, 8, 12]) {
+      const z = -9.8, y = floorY(x, z);
+      if (!safe(x, z)) continue;
+      B(x, y + 0.32, z, 3.16, 0.61, 0.71, theme.ridge);
+      B(x, y + 0.78, z, 0.72, 1.32, 0.95, theme.beam);
+      B(x, y + 1.46, z, 0.87, 0.16, 1.09, theme.edge);
+      B(x, y + 0.92, z + 0.49, 0.32, 0.48, 0.11, theme.accent, 0, "gem");
+    }
+  } else if (id === "storm_citadel") {
+    scenicHall(1.8, -8.8, 3.12, 1.71, 1.34, 2);
+    scenicHall(8.9, 5.9, 2.71, 1.46, 1.16, 1);
+    for (const [x, z] of [[-3.1, -8], [-0.4, 6.4], [4.7, -6.8]]) {
+      if (!safe(x, z, 2)) continue;
+      const y = floorY(x, z);
+      R(x, y + 0.38, z, 0.59, 0.72, 0.54, theme.ridge);
+      for (const n of [0, 1, 2]) use("rock", [x + (0.3 * n - 0.29), y + 0.86, z + (n % 2 ? 0.16 : -0.09)], [0.17, 0.77 - n * 0.12, 0.19], theme.accent, [0.12, n * 0.56, 0.24], "gem");
+    }
+  } else if (id === "salt_marsh") {
+    scenicHall(-2.8, -7.4, 2.85, 1.62, 1.3, 1);
+    scenicHall(7.4, 5.7, 2.53, 1.62, 1.07, 1);
+  } else if (id === "jade_bamboo") {
+    scenicHall(3.1, -7.1, 2.72, 1.39, 1.16, 1);
+  }
+  const count = id === "scarlet_city" ? 23 : id === "cloud_temple" ? 29 : 51;
+  for (let i = 0; i < count; i++) {
+    const x = (rand() - 0.5) * boardX * 1.85, z = (rand() - 0.5) * boardZ * 1.81;
+    prop(x, z, id, i);
+  }
+  for (let n = 0; n < 30; n++) {
+    const a = n / 30 * Math.PI * 2;
+    if (Math.sin(a) > 0.62 && id !== "cloud_temple") continue;
+    const x = Math.cos(a) * (boardX + 0.6 + rand() * 2.2), z = Math.sin(a) * (boardZ + 0.8 + rand() * 1.5);
+    const h = 0.75 + rand() * 1.6;
+    if (id === "scarlet_city" && n % 2 === 0) {
+      B(x, h * 0.59, z, 1.6, h, 1.15, 6968155);
+      eaves(x, h * 1.1, z, 1.88, 1.41, -a + 0.2);
+    } else if (id === "cloud_temple") {
+      const y = minFloor - 1.1 - rand() * 1.2;
+      R(x, y - 0.45, z, 1.43 + rand() * 0.91, 1.4, 1.29, theme.ridge);
+      use("cone", [x, y - 2.4, z], [2.1, 3.8, 2], theme.ridge, [Math.PI, rand(), 0.1]);
+      for (let k = 0; k < 3; k++) use("rock", [x + rand() * 1.8 - 0.9, y - 2.75 - k * 0.36, z + rand() * 1.7 - 0.75], [0.86 + rand() * 1.3, 0.27, 0.77 + rand() * 1.1], 10002610, [0, rand(), 0]);
+    } else if (id === "salt_marsh") {
+      if (n % 3 !== 0) R(x, minFloor - 0.4, z, 1.28, 0.28, 0.98, 4416855);
+    } else if (id === "sunken_ruins") {
+      const hill = h * 1.31;
+      C(x, theme.ground + hill * 0.45, z, 1.7, hill, 1.53, theme.ridge);
+      R(x, theme.ground + hill, z, 1.12, 0.41, 1.01, theme.edge);
+    } else {
+      R(x, theme.ground + h * 0.15 - 0.36, z, 1.05 + rand() * 0.65, h, 0.9 + rand() * 0.61);
+      if (id === "storm_citadel") R(x + 0.2, theme.ground + h * 0.75, z, 0.89, 0.39, 0.6, 8491945);
+    }
+  }
+  const sockets = [];
+  for (const s of stage.sockets) {
+    const root = new THREE5.Group();
+    root.position.set(s.x, s.y, s.z);
+    group.add(root);
+    C(s.x, s.y - 0.23, s.z, 1.52, 0.47, 1.52, theme.edge, 0, "metal");
+    C(s.x, s.y - 0.04, s.z, 1.24, 0.22, 1.24, theme.ridge, 0, "wall");
+    const runeMat = new THREE5.MeshBasicMaterial({ color: 7725805, transparent: true, opacity: 0.78, side: THREE5.DoubleSide });
+    const runeRing = new THREE5.Mesh(new THREE5.RingGeometry(0.52, 0.67, 10), runeMat);
+    runeRing.rotation.x = -Math.PI / 2;
+    runeRing.position.y = 0.082;
+    root.add(runeRing);
+    const hitMesh = new THREE5.Mesh(new THREE5.CylinderGeometry(0.9, 0.9, 1.07, 9), new THREE5.MeshBasicMaterial({ visible: false }));
+    hitMesh.position.y = 0.49;
+    hitMesh.userData.socketId = s.id;
+    root.add(hitMesh);
+    for (const owned of [runeRing, hitMesh]) {
+      privateResources.add(owned.geometry);
+      privateResources.add(owned.material);
+    }
+    sockets.push({ id: s.id, root, hitMesh, runeRing, runeMat, towerGroup: null, deckY: s.y, towerMountY: 0.079, rangePreviewY: s.y + 0.088 });
+  }
+  for (const { geo, mat, items } of batch.values()) {
+    const mesh = track(new THREE5.InstancedMesh(geo, mat, items.length));
+    instancedMeshes.push(mesh);
+    for (let k = 0; k < items.length; k++) {
+      const { s, p, r, c } = items[k];
+      obj.position.set(...p);
+      obj.scale.set(...s);
+      obj.rotation.set(...r);
+      obj.updateMatrix();
+      mesh.setMatrixAt(k, obj.matrix);
+      mesh.setColorAt(k, color2.setHex(c));
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingSphere();
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+  }
+  const clouds = [];
+  if (id === "cloud_temple") {
+    const hazeMat = new THREE5.SpriteMaterial({ map: assets.mistPuffTex, color: 13357548, opacity: 0.36, depthWrite: false, transparent: true, fog: false });
+    privateResources.add(hazeMat);
+    for (let i = 0; i < 16; i++) {
+      const sprite = new THREE5.Sprite(hazeMat);
+      sprite.scale.set(6.2 + rand() * 7.3, 1.3 + rand() * 1.07, 1);
+      sprite.position.set((rand() - 0.5) * 31, minFloor - 2.8 + rand() * 0.69, (rand() - 0.5) * 25);
+      sprite.userData.anchor = sprite.position.x;
+      group.add(sprite);
+      clouds.push(sprite);
+    }
+  }
+  const particleCount = id === "scarlet_city" ? 89 : 129;
+  const pointPos = new Float32Array(particleCount * 3), basePos = new Float32Array(pointPos.length);
+  for (let i = 0; i < particleCount; i++) {
+    basePos[i * 3] = (rand() - 0.5) * boardX * 2.3;
+    basePos[i * 3 + 1] = rand() * 6;
+    basePos[i * 3 + 2] = (rand() - 0.5) * boardZ * 2.2;
+  }
+  pointPos.set(basePos);
+  const particleGeo = new THREE5.BufferGeometry();
+  particleGeo.setAttribute("position", new THREE5.BufferAttribute(pointPos, 3));
+  const particleMat = new THREE5.PointsMaterial({ color: theme.particle, size: id === "sunken_ruins" ? 0.091 : 0.056, transparent: true, opacity: id === "cloud_temple" ? 0.29 : 0.66, depthWrite: false });
+  const particles = track(new THREE5.Points(particleGeo, particleMat));
+  particles.frustumCulled = false;
+  let bolt;
+  if (id === "storm_citadel") {
+    const pts = [];
+    for (let i = 0; i < 8; i++) pts.push(new THREE5.Vector3(-boardX * 0.83 + (rand() - 0.5) * 1.3 - i * 0.29, 9 - i * 1.36, -boardZ * 0.89 + (rand() - 0.5) * 1.18));
+    const boltGeo = new THREE5.BufferGeometry().setFromPoints(pts);
+    bolt = track(new THREE5.Line(boltGeo, new THREE5.LineBasicMaterial({ color: 10670079, transparent: true, opacity: 0.89 })));
+    bolt.visible = false;
+  }
+  let low = false;
+  let lanesActive = [0];
+  function update(_dt, t) {
+    if (!low && fluidNormal) fluidNormal.offset.set(t * 0.021, t * 0.016);
+    if (liquidMat && id === "iron_forge") liquidMat.emissiveIntensity = 0.42 + 0.14 * Math.sin(t * 1.9);
+    const pc = low ? Math.floor(particleCount * 0.25) : particleCount;
+    for (let i = 0; i < pc; i++) {
+      const j = i * 3, u = basePos[j + 1];
+      pointPos[j] = basePos[j] + Math.sin(t * 0.58 + i * 3.17) * 0.39 + t * 0.04 % 1;
+      pointPos[j + 1] = minFloor - 0.22 + (u + t * (id === "iron_forge" ? 0.46 : 0.22)) % 6;
+      pointPos[j + 2] = basePos[j + 2] + Math.cos(t * 0.47 + i * 2.44) * 0.45;
+    }
+    particleGeo.attributes.position.needsUpdate = true;
+    for (let i = 0; i < clouds.length; i++) clouds[i].position.x = clouds[i].userData.anchor + Math.sin(t * 0.17 + i * 2.1) * 0.83;
+    if (bolt) bolt.visible = !low && (t % 12.7 < 0.067 || (t + 11.27) % 12.7 < 0.041);
+    for (let i = 0; i < laneDecals.length; i++) laneDecals[i].opacity = lanesActive.includes(i) ? 0.66 + Math.sin(t * 2.7) * 0.11 : 0.27;
+    for (const socket of sockets) socket.runeMat.opacity = 0.75 + (low ? 0 : Math.sin(t * 2.1 + socket.id) * 0.12);
+  }
+  return {
+    group,
+    sockets,
+    socketHitMeshes: sockets.map((s) => s.hitMesh),
+    corePointLight,
+    update,
+    setLowFx(enabled) {
+      low = enabled;
+      sun.castShadow = !enabled;
+      particleGeo.setDrawRange(0, enabled ? Math.floor(particleCount * 0.25) : particleCount);
+    },
+    setActiveLanes(ids) {
+      lanesActive = ids;
+    },
+    getPathLength(lane) {
+      return lengths[lane] ?? lengths[0];
+    },
+    samplePath(t, lane, outPos, outTan) {
+      const curve = curves[lane] ?? curves[0];
+      curve.getPointAt(unit(t), outPos);
+      curve.getTangentAt(unit(t), outTan);
+    },
+    getSocketBaseY(socketId) {
+      return sockets[socketId]?.deckY ?? 0;
+    },
+    dispose() {
+      scene.remove(group);
+      for (const mesh of instancedMeshes) mesh.dispose();
+      for (const resource of privateResources) resource.dispose();
+      sun.shadow.map?.dispose();
+      fluidNormal?.dispose();
+      scene.background = new THREE5.Color(923435);
+      scene.fog = null;
+    }
+  };
+}
+
+// src/campaignModels.ts
+import * as THREE6 from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+var stone = 2701888;
+var edge = 6517879;
+var dark = 2437177;
+var gold = 13277008;
+var brass = 9986103;
+var ink = 1253412;
+var wood = 6766898;
+var pearl = 16769697;
+var solid = new THREE6.MeshStandardMaterial({ vertexColors: true, metalness: 0.24, roughness: 0.69 });
+var gleam = new THREE6.MeshStandardMaterial({ vertexColors: true, metalness: 0.38, roughness: 0.45 });
+var lumen = new THREE6.MeshBasicMaterial({ vertexColors: true });
+var prefabs = /* @__PURE__ */ new Map();
+var color = new THREE6.Color();
+var pos = new THREE6.Vector3();
+var size = new THREE6.Vector3();
+var rot = new THREE6.Quaternion();
+var euler = new THREE6.Euler();
+var transform = new THREE6.Matrix4();
+var Sculpture = class {
+  constructor(group) {
+    this.group = group;
+    __publicField(this, "batches", [[], [], []]);
+  }
+  put(geometry, at, scale, rotation, tone, layer = 0) {
+    const shape = geometry.index ? geometry.toNonIndexed() : geometry;
+    if (geometry !== shape) geometry.dispose();
+    const tint = new Float32Array(shape.attributes.position.count * 3);
+    color.setHex(tone);
+    for (let i = 0; i < tint.length; i += 3) {
+      tint[i] = color.r;
+      tint[i + 1] = color.g;
+      tint[i + 2] = color.b;
+    }
+    shape.setAttribute("color", new THREE6.BufferAttribute(tint, 3));
+    shape.deleteAttribute("uv");
+    pos.set(...at);
+    size.set(...scale);
+    rot.setFromEuler(euler.set(...rotation));
+    shape.applyMatrix4(transform.compose(pos, rot, size));
+    this.batches[layer].push(shape);
+  }
+  // A tapered plate has actual chamfered edges rather than a painted border.
+  box(at, scale, tone, rotation = [0, 0, 0], layer = 0) {
+    const shape = new THREE6.Shape();
+    shape.moveTo(-0.42, -0.5);
+    shape.lineTo(0.42, -0.5);
+    shape.lineTo(0.5, -0.42);
+    shape.lineTo(0.5, 0.42);
+    shape.lineTo(0.42, 0.5);
+    shape.lineTo(-0.42, 0.5);
+    shape.lineTo(-0.5, 0.42);
+    shape.lineTo(-0.5, -0.42);
+    shape.closePath();
+    const g = new THREE6.ExtrudeGeometry(shape, { depth: 0.9, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.043, bevelSegments: 1, curveSegments: 1 });
+    g.translate(0, 0, -0.45);
+    this.put(g, at, scale, rotation, tone, layer);
+  }
+  cyl(at, top, bottom, height, tone, sides = 10, rotation = [0, 0, 0], layer = 0) {
+    this.put(new THREE6.CylinderGeometry(top, bottom, height, sides), at, [1, 1, 1], rotation, tone, layer);
+  }
+  gem(at, scale, tone, rotation = [0, 0, 0], layer = 0) {
+    this.put(new THREE6.OctahedronGeometry(1, 0), at, scale, rotation, tone, layer);
+  }
+  egg(at, scale, tone, rotation = [0, 0, 0], layer = 0) {
+    this.put(new THREE6.SphereGeometry(1, 10, 7), at, scale, rotation, tone, layer);
+  }
+  ring(at, radius, tube, tone, rotation = [0, 0, 0], layer = 1) {
+    this.put(new THREE6.TorusGeometry(radius, tube, 6, 21), at, [1, 1, 1], rotation, tone, layer);
+  }
+  line(from, to, radius, tone, layer = 0) {
+    const a = new THREE6.Vector3(...from), b = new THREE6.Vector3(...to);
+    const delta = b.clone().sub(a);
+    rot.setFromUnitVectors(new THREE6.Vector3(0, 1, 0), delta.clone().normalize());
+    euler.setFromQuaternion(rot);
+    this.cyl(a.add(b).multiplyScalar(0.5).toArray(), radius * 0.91, radius, delta.length(), tone, 7, [euler.x, euler.y, euler.z], layer);
+  }
+  finish() {
+    this.batches.forEach((batch, i) => {
+      if (!batch.length) return;
+      const mesh = new THREE6.Mesh(mergeGeometries(batch), [solid, gleam, lumen][i]);
+      mesh.castShadow = i !== 2;
+      mesh.receiveShadow = i !== 2;
+      this.group.add(mesh);
+      batch.forEach((g) => g.dispose());
+    });
+  }
+};
+function segment(parent, name, at) {
+  const g = new THREE6.Group();
+  g.name = name;
+  g.position.set(...at);
+  parent.add(g);
+  return g;
+}
+function foot(s, lv, hue, kind) {
+  const radius = kind === "mortar" ? 0.7 : 0.59;
+  s.cyl([0, 0.08, 0], radius * 0.94, radius * 1.12, 0.16, stone, 8, [0, Math.PI / 8, 0]);
+  s.cyl([0, 0.19, 0], radius * 0.86, radius * 0.94, 0.075, edge, 8, [0, Math.PI / 8, 0]);
+  s.cyl([0, 0.25, 0], radius * 0.63, radius * 0.86, 0.067, ink, 8, [0, Math.PI / 8, 0]);
+  for (let j = 0; j < lv; j++) {
+    const x = (j - (lv - 1) * 0.5) * 0.134;
+    s.gem([x, 0.17, 0.62], [0.052, 0.044, 0.023], hue, [0, 0, 0], 2);
+  }
+}
+function towerDesign(id, lv) {
+  const colors = { mortar: 16751186, venom: 9432974, solar: 16770944, wind: 8975866, arcane: 13210111 };
+  if (!(id in colors)) return null;
+  const hue = colors[id], g = new THREE6.Group(), s = new Sculpture(g), upgrade = lv - 1;
+  foot(s, lv, hue, id);
+  const height = id === "mortar" ? 0.52 : id === "venom" ? 0.74 : 1.04;
+  const spin = new Sculpture(segment(g, "CampaignRotor", [0, height, 0]));
+  if (id === "mortar") {
+    s.cyl([0, 0.36, 0], 0.38, 0.48, 0.18, brass, 8);
+    s.cyl([0, 0.49, 0], 0.34, 0.4, 0.084, shadowOxide(), 10, [0, 0, 0], 1);
+    for (const x of [-0.41, 0.41]) {
+      s.box([x, 0.53, 0], [0.14, 0.55, 0.66], wood, [0.63, 0, 0]);
+      s.cyl([x, 0.6, 0.02], 0.13, 0.13, 0.092, gold, 9, [0, 0, Math.PI / 2], 1);
+    }
+    const pitch = -0.75, muzzle = [0, 0.47, 0.45];
+    spin.line([0, 0.05, -0.39], muzzle, 0.21 + upgrade * 0.026, dark, 1);
+    spin.cyl([0, 0.39, 0.35], 0.24 + upgrade * 0.025, 0.23 + upgrade * 0.025, 0.15, brass, 12, [Math.PI / 2 + pitch, 0, 0], 1);
+    spin.cyl(muzzle, 0.194 + upgrade * 0.025, 0.25 + upgrade * 0.025, 0.11, gold, 12, [Math.PI / 2 + pitch, 0, 0], 1);
+    spin.cyl([0, 0.506, 0.48], 0.15, 0.15, 0.025, ink, 12, [Math.PI / 2 + pitch, 0, 0]);
+    spin.cyl([0, 0.515, 0.49], 0.092, 0.092, 0.032, hue, 10, [Math.PI / 2 + pitch, 0, 0], 2);
+    if (lv > 1) for (const x of [-0.49, 0.49]) {
+      s.ring([x, 0.38, 0], 0.25, 0.029, gold, [0, Math.PI / 2, 0]);
+      for (let j = 0; j < 6; j++) {
+        const a = j * Math.PI / 3;
+        s.line([x, 0.38, 0], [x, 0.38 + 0.235 * Math.sin(a), 0.235 * Math.cos(a)], 0.025, brass, 1);
+      }
+    }
+    if (lv === 3) for (const x of [-0.33, 0.33]) {
+      s.line([x, 0.35, -0.28], [x, 0.82, -0.32], 0.065, edge);
+      s.gem([x, 0.85, -0.32], [0.104, 0.124, 0.103], hue, [0, 0, 0], 2);
+    }
+  } else if (id === "venom") {
+    s.cyl([0, 0.42, 0], 0.34, 0.3, 0.31, wood, 8);
+    s.cyl([0, 0.6, 0], 0.36, 0.31, 0.085, brass, 12, [0, 0, 0], 1);
+    spin.egg([0, 0.08, 0], [0.31, 0.36, 0.31], 2578743);
+    spin.gem([0, 0.13, 0.268], [0.157, 0.226, 0.071], hue, [0, 0, 0.3], 2);
+    spin.cyl([0, 0.42, 0], 0.15, 0.19, 0.087, brass, 9, [0, 0, 0], 1);
+    spin.gem([0, 0.5, 0], [0.11, 0.11, 0.11], 6642317);
+    for (let i = 0; i < 3 + upgrade * 2; i++) {
+      const a = i * Math.PI * 2 / (3 + upgrade * 2);
+      const x = Math.sin(a), z = Math.cos(a);
+      s.line([x * 0.275, 0.31, z * 0.275], [x * 0.48, 0.79, z * 0.48], 0.052, wood);
+      s.line([x * 0.48, 0.79, z * 0.48], [x * 0.3, 1.11, z * 0.3], 0.035, gold, 1);
+      if (lv > 1) s.gem([x * 0.48, 0.81, z * 0.48], [0.067, 0.113, 0.066], hue, [0, a, 0], 2);
+    }
+  } else if (id === "solar") {
+    s.cyl([0, 0.46, 0], 0.26, 0.37, 0.36, 14532753, 6);
+    s.cyl([0, 0.69, 0], 0.32, 0.25, 0.13, gold, 8, [0, 0, 0], 1);
+    s.cyl([0, 0.83, 0], 0.18, 0.27, 0.21, 14064218, 8);
+    spin.cyl([0, 0.055, 0], 0.32 + upgrade * 0.04, 0.33 + upgrade * 0.04, 0.087, gold, 15, [Math.PI / 2, 0, 0], 1);
+    spin.cyl([0, 0.055, 0.049], 0.23 + upgrade * 0.04, 0.24 + upgrade * 0.04, 0.027, 16758606, 15, [Math.PI / 2, 0, 0], 1);
+    spin.gem([0, 0.055, 0.087], [0.168, 0.168, 0.038], hue, [0, 0, 0], 2);
+    for (let j = 0; j < 8 + upgrade * 2; j++) {
+      const a = j * Math.PI * 2 / (8 + upgrade * 2), r = 0.39 + upgrade * 0.047;
+      spin.gem([Math.cos(a) * r, 0.055 + Math.sin(a) * r, 0], [0.086, 0.045, 0.043], gold, [0, 0, a], 1);
+    }
+    if (lv > 1) {
+      spin.ring([0, 0.055, 0], 0.5 + upgrade * 0.027, 0.019, hue, [0, 0, 0], 2);
+      for (const x of [-1, 1]) s.cyl([x * 0.41, 0.43, 0], 0.105, 0.132, 0.31, 15254152, 6);
+    }
+    if (lv === 3) for (const side of [-1, 1]) s.gem([side * 0.44, 0.69, 0], [0.088, 0.23, 0.083], hue, [0, 0, side * 0.18], 2);
+  } else if (id === "wind") {
+    s.cyl([0, 0.51, 0], 0.129, 0.29, 0.53, 5593944, 8);
+    s.cyl([0, 0.8, 0], 0.225, 0.19, 0.124, gold, 10, [0, 0, 0], 1);
+    s.cyl([0, 0.94, 0], 0.09, 0.138, 0.2, wood, 8);
+    spin.cyl([0, 0.07, 0], 0.122, 0.138, 0.09, gold, 9);
+    for (let j = 0; j < 3 + upgrade; j++) {
+      const a = j * Math.PI * 2 / (3 + upgrade), x = Math.sin(a), z = Math.cos(a), r = 0.45 + upgrade * 0.064;
+      spin.line([0, 0.063, 0], [x * r, 0.042, z * r], 0.031, gold, 1);
+      spin.box([x * r * 0.74, 0.085, z * r * 0.74], [0.265 + upgrade * 0.022, 0.15, 0.09], 6271164, [0, a + 0.62, 0]);
+      spin.gem([x * r, 0.09, z * r], [0.074, 0.093, 0.074], hue, [0, a, 0], 2);
+      spin.box([x * r * 0.68, 0.088, z * r * 0.68], [0.25 + 0.027 * upgrade, 0.032, 0.096], 13496024, [0, a + 0.65, 0.19]);
+    }
+    if (lv > 1) s.ring([0, 0.82, 0], 0.39 + upgrade * 0.04, 0.019, 11070943, [Math.PI / 2, 0, 0], 2);
+    if (lv === 3) for (const x of [-0.34, 0.34]) s.line([x, 0.34, 0], [x * 0.51, 0.9, 0], 0.045, brass, 1);
+  } else {
+    s.cyl([0, 0.43, 0], 0.235, 0.34, 0.32, 4799078, 6);
+    s.cyl([0, 0.62, 0], 0.3, 0.245, 0.105, brass, 6, [0, Math.PI / 6, 0], 1);
+    for (let j = 0; j < 3 + upgrade; j++) {
+      const a = j * Math.PI * 2 / (3 + upgrade), x = Math.sin(a), z = Math.cos(a);
+      s.line([x * 0.26, 0.59, z * 0.26], [x * 0.43, 0.96, z * 0.43], 0.041, 5585776);
+      s.line([x * 0.43, 0.96, z * 0.43], [x * 0.29, 1.22, z * 0.29], 0.039, gold, 1);
+      s.gem([x * 0.29, 1.24, z * 0.29], [0.05, 0.08, 0.05], hue, [0, 0, 0], 2);
+    }
+    spin.gem([0, 0.08, 0], [0.21 + upgrade * 0.023, 0.35 + upgrade * 0.038, 0.21 + upgrade * 0.023], hue, [0, 0.3, 0.18], 2);
+    spin.ring([0, 0.04, 0], 0.286 + upgrade * 0.04, 0.022, gold, [Math.PI * 0.32, 0, 0.47]);
+    if (lv > 1) spin.ring([0, 0.04, 0], 0.321 + upgrade * 0.04, 0.015, hue, [Math.PI * 0.68, 0, -0.49], 2);
+    if (lv === 3) spin.ring([0, 0.04, 0], 0.39, 0.018, gold, [Math.PI * 0.48, 0, 0.07]);
+  }
+  s.finish();
+  spin.finish();
+  return g;
+}
+function shadowOxide() {
+  return 6504507;
+}
+function makeCampaignTower(id, level) {
+  const key = `tower:${id}:${level}`;
+  if (!prefabs.has(key)) {
+    const item = towerDesign(id, level);
+    if (!item) return null;
+    prefabs.set(key, item);
+  }
+  return prefabs.get(key).clone(true);
+}
+var hues = {
+  vanguard: [3822682, 12042658, 16169572],
+  burrower: [7952203, 10586465, 15379035],
+  medic: [3697242, 13355681, 11075523],
+  glider: [4481916, 9552075, 11595004],
+  splitter: [6636144, 9924513, 16036859],
+  war_drum: [8471617, 12879957, 16742493]
+};
+function enemyDesign(role) {
+  const tones = hues[role];
+  if (!tones) return null;
+  const [main, trim, lit] = tones;
+  const g = new THREE6.Group();
+  const spine = segment(g, "Torso", [0, 0.48, 0]);
+  const s = new Sculpture(spine);
+  if (role === "burrower") {
+    s.egg([0, -0.11, -0.04], [0.3, 0.28, 0.53], 5718074);
+    for (let j = 0; j < 6; j++) {
+      const z = 0.34 - j * 0.151, r = 0.11 + 0.14 * Math.sin((j + 0.4) / 6 * Math.PI);
+      s.gem([0, 0.08 - 0.03 * Math.abs(j - 2), z], [r, 0.181, r * 0.8], j % 2 ? main : trim, [0.37, 0, 0]);
+      for (const d of [-1, 1]) s.gem([d * (r - 0.035), 5e-3, z - 0.024], [0.14, 0.14, 0.123], main, [0.32, 0, d * 0.25]);
+    }
+    s.gem([0, -0.12, 0.455], [0.245, 0.17, 0.24], main, [0.15, 0, 0]);
+    for (const d of [-1, 1]) {
+      s.gem([d * 0.16, -0.08, 0.553], [0.045, 0.037, 0.035], lit, [0, 0, 0], 2);
+      s.gem([d * 0.22, -0.24, 0.43], [0.08, 0.06, 0.22], trim, [0, d * 0.1, 0]);
+    }
+  } else if (role === "glider") {
+    s.gem([0, 0.43, 0.04], [0.18, 0.32, 0.205], main, [Math.PI * 0.26, 0, 0]);
+    s.gem([0, 0.47, 0.33], [0.118, 0.128, 0.152], trim, [Math.PI * 0.3, 0, 0]);
+    s.gem([0, 0.432, 0.45], [0.037, 0.041, 0.099], gold, [0, 0, 0], 1);
+    s.gem([0, 0.35, -0.29], [0.1, 0.057, 0.4], trim, [0.19, 0, 0]);
+    for (const side of [-1, 1]) {
+      const p = segment(spine, side < 0 ? "LeftWing" : "RightWing", [side * 0.09, 0.42, 0.01]);
+      const wing = new Sculpture(p);
+      for (let j = 0; j < 5; j++) {
+        wing.box([side * (0.155 + j * 0.106), -7e-3 - j * 0.035, -0.035 - j * 0.074], [0.14, 0.045, 0.41 - j * 0.037], j % 2 ? main : trim, [0, side * 0.42, side * -0.14]);
+        wing.line([side * 0.02, -0.013, 0.1], [side * (0.2 + j * 0.098), -0.025 - j * 0.017, 0.12 - j * 0.095], 0.017, lit, 2);
+      }
+      wing.finish();
+    }
+    for (const side of [-1, 1]) {
+      s.gem([side * 0.059, 0.497, 0.414], [0.022, 0.019, 0.021], lit, [0, 0, 0], 2);
+    }
+    s.ring([0, -0.24, 0], 0.29, 0.016, main, [Math.PI / 2, 0, 0]);
+  } else if (role === "splitter") {
+    s.egg([0, 0.16, 0], [0.35, 0.27, 0.33], main);
+    s.gem([0, 0.28, 0.26], [0.127, 0.259, 0.113], lit, [0, 0, 0.18], 2);
+    for (const side of [-1, 1]) {
+      s.gem([side * 0.27, 0.35, 0.03], [0.23, 0.39, 0.16], trim, [0, 0, side * -0.42]);
+      s.gem([side * 0.26, 0.29, -0.19], [0.17, 0.32, 0.14], main, [0.2, 0, side * -0.33]);
+      s.gem([side * 0.23, 0.3, 0.186], [0.087, 0.255, 0.068], lit, [0, 0, side * -0.35], 2);
+      s.line([side * 0.14, 0.15, 0.01], [side * 0.42, -0.205, 0.26], 0.053, dark);
+      s.gem([side * 0.43, -0.23, 0.32], [0.115, 0.069, 0.159], trim);
+    }
+    s.gem([0, 0.44, -0.08], [0.11, 0.27, 0.13], main, [0.22, 0, 0.07]);
+  } else {
+    const helm = role === "vanguard", drum = role === "war_drum";
+    s.cyl([0, 0.17, 0], helm ? 0.27 : 0.22, 0.27, 0.38, main, 8);
+    s.box([0, 0.36, 0.038], [helm ? 0.49 : 0.4, 0.31, 0.28], main);
+    s.line([-0.186, 0.298, 0.202], [0.189, 0.111, 0.19], 0.047, trim);
+    s.gem([0, 0.125, 0.175], [0.072, 0.055, 0.044], gold, [0, 0, 0], 1);
+    if (helm) {
+      for (const d of [-1, 1]) {
+        s.box([d * 0.268, 0.382, 0.015], [0.22, 0.176, 0.29], trim, [0, 0, -d * 0.21]);
+        s.box([d * 0.155, 0.099, 0.119], [0.2, 0.3, 0.083], 5335652, [0.12, 0, d * 0.18]);
+      }
+    } else {
+      s.box([0, 0.15, -0.165], [0.38, 0.54, 0.061], drum ? 6505032 : 5405287, [0.18, 0, 0]);
+    }
+    const head = new Sculpture(segment(spine, "HeadPivot", [0, 0.63, 0]));
+    head.egg([0, 0, 0], [0.15, 0.151, 0.134], helm ? 4280148 : 11705215);
+    if (role === "medic") {
+      head.cyl([0, 0.082, 0], 0.135, 0.29, 0.106, trim, 10);
+      head.cyl([0, 0.149, 0], 0.075, 0.13, 0.093, main, 8);
+      head.ring([0, 0.032, 0], 0.26, 0.011, gold, [Math.PI / 2, 0, 0]);
+      head.gem([0, -0.045, 0.12], [0.097, 0.075, 0.036], pearl);
+    } else if (helm) {
+      head.cyl([0, 0.102, 0], 0.105, 0.171, 0.121, main, 7);
+      head.box([0, -0.019, 0.133], [0.232, 0.089, 0.061], trim);
+      head.gem([0, 0.017, 0.159], [0.108, 0.027, 0.035], lit, [0, 0, 0], 2);
+      head.gem([0, 0.206, -0.017], [0.054, 0.13, 0.076], 11355709, [0.17, 0, 0]);
+    } else {
+      head.box([0, 0.045, 0.07], [0.28, 0.054, 0.192], main, [0.06, 0, 0]);
+      head.gem([0, 0.171, -0.047], [0.09, 0.105, 0.135], lit, [0.15, 0, 0], 2);
+    }
+    head.finish();
+    for (const d of [-1, 1]) {
+      const leg = new Sculpture(segment(g, d < 0 ? "LeftLeg" : "RightLeg", [d * 0.125, 0.43, 0]));
+      leg.cyl([0, -0.165, 0], 0.099, 0.078, 0.29, drum ? dark : main, 7);
+      leg.box([0, -0.345, 0.041], [0.16, 0.117, 0.226], trim, [0.07, 0, 0]);
+      if (helm) leg.box([0, -0.16, 0.055], [0.16, 0.182, 0.073], trim, [0.13, 0, 0]);
+      leg.finish();
+      const arm = new Sculpture(segment(spine, d < 0 ? "LeftArm" : "RightArm", [d * 0.263, 0.359, 0]));
+      arm.cyl([d * 0.02, -0.14, 0.013], 0.095, 0.064, 0.293, main, 7, [0, 0, d * 0.12]);
+      arm.egg([d * 0.037, -0.287, 0.048], [0.072, 0.068, 0.066], trim);
+      if (helm && d > 0) {
+        arm.line([0.038, -0.51, 0.096], [0.038, 0.43, 0.096], 0.033, wood);
+        arm.gem([0.038, 0.49, 0.094], [0.077, 0.155, 0.035], trim, [0, 0, 0], 1);
+      } else if (role === "medic" && d > 0) {
+        arm.line([0.06, -0.47, 0.07], [0.06, 0.41, 0.07], 0.031, wood);
+        arm.ring([0.06, 0.47, 0.07], 0.11, 0.022, trim);
+        arm.gem([0.06, 0.46, 0.072], [0.058, 0.088, 0.05], lit, [0, 0, 0], 2);
+      } else if (drum) {
+        arm.line([d * 0.037, -0.287, 0.048], [d * 0.012, -0.25, 0.25], 0.023, trim);
+      }
+      arm.finish();
+    }
+    if (drum) {
+      s.cyl([0, 0.2, 0.283], 0.244, 0.249, 0.142, 10374707, 12, [Math.PI / 2, 0, 0]);
+      s.cyl([0, 0.2, 0.359], 0.232, 0.249, 0.065, trim, 12, [Math.PI / 2, 0, 0]);
+      s.ring([0, 0.2, 0.4], 0.206, 0.028, lit, [0, 0, 0], 2);
+      s.gem([0, 0.21, 0.407], [0.093, 0.084, 0.027], 9325640, [0, 0, 0], 1);
+    } else if (role === "medic") {
+      s.box([0, 0.147, -0.241], [0.25, 0.297, 0.195], 9139533);
+      s.gem([0, 0.18, 0.167], [0.046, 0.066, 0.035], lit, [0, 0, 0], 2);
+    } else {
+      s.gem([0, 0.335, 0.187], [0.185, 0.174, 0.073], trim, [0.16, 0, 0], 1);
+      s.gem([0, 0.322, 0.238], [0.061, 0.099, 0.026], lit, [0, 0, 0], 2);
+    }
+  }
+  s.finish();
+  return g;
+}
+function makeCampaignEnemy(role) {
+  const key = `enemy:${role}`;
+  if (!prefabs.has(key)) {
+    const item = enemyDesign(role);
+    if (!item) return null;
+    prefabs.set(key, item);
+  }
+  return prefabs.get(key).clone(true);
+}
+function bossDesign(ability, lit) {
+  const g = new THREE6.Group();
+  const armor = ability === "armor", brood = ability === "swarm";
+  const main = armor ? 5523785 : brood ? 4209245 : 4938351;
+  const trim = armor ? 11633234 : brood ? 10974597 : 11573616;
+  const torso = segment(g, "Torso", [0, 0.72, 0]), s = new Sculpture(torso);
+  s.cyl([0, 0.37, 0], armor ? 0.48 : 0.34, armor ? 0.39 : 0.29, 0.64, main, 8);
+  s.box([0, 0.75, -0.031], [armor ? 0.94 : 0.7, 0.54, brood ? 0.55 : 0.51], main, [0.05, 0, 0]);
+  s.cyl([0, 0.24, 0], 0.39, 0.42, 0.091, trim, 9, [0, 0, 0], 1);
+  s.gem([0, 0.74, 0.284], [armor ? 0.37 : 0.28, 0.29, 0.122], trim, [0.14, 0, 0], 1);
+  s.gem([0, 0.75, 0.39], [0.136, 0.168, 0.072], lit, [0, 0, 0], 2);
+  for (const d of [-1, 1]) {
+    s.box([d * 0.22, 0.126, 0.181], [0.28, 0.49, 0.14], main, [0.11, 0, d * 0.24]);
+    s.gem([d * 0.23, 0.19, 0.231], [0.11, 0.25, 0.078], trim, [0.06, 0, d * 0.15]);
+    s.box([d * 0.45, 0.83, 0], [armor ? 0.43 : 0.31, 0.25, 0.44], trim, [0, 0, d * 0.23], 1);
+    if (armor) {
+      s.gem([d * 0.56, 1.06, 0.03], [0.22, 0.32, 0.23], main, [0.24, 0, d * 0.2]);
+      s.gem([d * 0.61, 1.2, 0.05], [0.08, 0.16, 0.07], lit, [0.1, 0, d * 0.16], 2);
+    } else if (brood) {
+      for (let i = 0; i < 3; i++) {
+        const y = 0.89 + i * 0.263, x = d * (0.53 + i * 0.1);
+        s.gem([x, y, -0.29 - i * 0.08], [0.137, 0.46, 0.15], i % 2 ? main : trim, [0.23, 0, d * 0.55]);
+        s.gem([x + d * 0.093, y + 0.18, -0.27 - i * 0.08], [0.051, 0.187, 0.055], lit, [0.23, 0, d * 0.55], 2);
+      }
+    } else {
+      s.box([d * 0.38, 0.76, -0.23], [0.13, 0.76, 0.084], 4345968, [0.32, 0, d * 0.33]);
+      s.gem([d * 0.58, 1.02, -0.19], [0.2, 0.22, 0.11], trim, [0.23, 0, d * 0.31]);
+    }
+    const l = new Sculpture(segment(g, d < 0 ? "LeftLeg" : "RightLeg", [d * 0.217, 0.67, 0]));
+    l.cyl([0, -0.235, 0], 0.187, 0.13, 0.45, main, 8);
+    l.box([0, -0.54, 0.109], [0.26, 0.2, 0.38], trim, [0.12, 0, 0]);
+    l.gem([0, -0.264, 0.109], [0.131, 0.19, 0.1], trim, [0.06, 0, 0], 1);
+    l.finish();
+    const a = new Sculpture(segment(torso, d < 0 ? "LeftArm" : "RightArm", [d * 0.466, 0.777, 0]));
+    a.cyl([d * 0.025, -0.225, 0.016], 0.148, 0.112, 0.38, main, 8, [0, 0, d * 0.102]);
+    a.box([d * 0.043, -0.322, 0.082], [0.209, 0.216, 0.188], trim, [0.09, 0, 0], 1);
+    a.egg([d * 0.045, -0.449, 0.045], [0.122, 0.104, 0.123], main);
+    a.finish();
+  }
+  const helmet = new Sculpture(segment(torso, "HeadPivot", [0, 1.1, 0]));
+  helmet.cyl([0, 0.08, 0], 0.155, 0.246, 0.268, main, 8);
+  helmet.gem([0, 0.04, 0.191], [0.204, 0.173, 0.12], trim, [0, 0, 0], 1);
+  for (const d of [-1, 1]) helmet.gem([d * 0.086, 0.111, 0.293], [0.049, 0.027, 0.012], lit, [0, 0, d * 0.25], 2);
+  helmet.finish();
+  const crown = new Sculpture(segment(torso, "PlumePivot", [0, 1.31, 0]));
+  if (armor) {
+    crown.cyl([0, 0.04, 0], 0.169, 0.229, 0.1, trim, 8, [0, 0, 0], 1);
+    for (const d of [-1, 1]) {
+      crown.gem([d * 0.201, 0.134, -0.03], [0.071, 0.26, 0.082], trim, [0.23, 0, d * -0.3], 1);
+    }
+  } else if (brood) {
+    crown.gem([0, 0.16, 0.01], [0.135, 0.35, 0.11], lit, [0.17, 0, 0], 2);
+    crown.gem([0, 0.12, -0.17], [0.115, 0.245, 0.15], main, [0.13, 0, 0]);
+  } else {
+    for (const d of [-1, 1]) crown.gem([d * 0.113, 0.256, -0.11], [0.082, 0.57, 0.081], main, [0.44, 0, d * -0.26]);
+    crown.gem([0, 0.354, -0.04], [0.064, 0.405, 0.059], lit, [0.45, 0, 0.07], 2);
+  }
+  crown.finish();
+  const weapon = new Sculpture(segment(torso, "WeaponPivot", [0.47, 0.39, 0.072]));
+  if (armor) {
+    weapon.line([0.066, -0.31, 0.018], [0.088, 0.5, 0.025], 0.057, wood);
+    weapon.gem([0.073, 0.55, 0.03], [0.27, 0.197, 0.21], trim, [0.08, 0, 0.13], 1);
+    weapon.gem([0.073, 0.67, 0.03], [0.158, 0.085, 0.134], lit, [0, 0, 0], 2);
+  } else if (brood) {
+    weapon.line([0.111, -0.33, 0.01], [0.102, 0.61, 0.01], 0.037, trim, 1);
+    weapon.ring([0.102, 0.66, 0.02], 0.195, 0.035, trim, [0.13, 0, 0.05]);
+    weapon.gem([0.102, 0.66, 0.041], [0.084, 0.132, 0.077], lit, [0, 0.12, 0], 2);
+  } else {
+    weapon.line([0.112, -0.48, 0.05], [0.112, 0.65, 0.05], 0.037, wood);
+    weapon.gem([0.11, 0.75, 0.05], [0.177, 0.285, 0.052], trim, [0, 0, -0.22], 1);
+    weapon.gem([0.156, 0.773, 0.076], [0.071, 0.171, 0.013], lit, [0, 0, -0.19], 2);
+  }
+  weapon.finish();
+  s.finish();
+  return g;
+}
+function makeCampaignBoss(ability, accent) {
+  const lit = accent ?? { armor: 16756069, swarm: 15308779, haste: 10213119 }[ability];
+  const key = `boss:${ability}:${lit}`;
+  if (!prefabs.has(key)) prefabs.set(key, bossDesign(ability, lit));
+  return prefabs.get(key).clone(true);
+}
+
 // src/game.ts
 var GameController = class {
   constructor(scene, camera, assets, audio, initialStageId, initialCompleted, initialLowFx, onHudChange, onVictory, onStageChanged, onLowFxChanged) {
@@ -5911,6 +7341,8 @@ var GameController = class {
     __publicField(this, "pendingSpawns", []);
     __publicField(this, "waveElapsed", 0);
     __publicField(this, "arrows", []);
+    __publicField(this, "mortarShots", []);
+    __publicField(this, "campaignBeams", []);
     __publicField(this, "pulseVfx", []);
     __publicField(this, "lightningVfx", []);
     __publicField(this, "sparks", []);
@@ -5928,8 +7360,8 @@ var GameController = class {
     __publicField(this, "coreHitFlash", 0);
     __publicField(this, "hudDirty", true);
     __publicField(this, "lastHudPush", 0);
-    __publicField(this, "tmpVec", new THREE5.Vector3());
-    __publicField(this, "tmpTan", new THREE5.Vector3());
+    __publicField(this, "tmpVec", new THREE7.Vector3());
+    __publicField(this, "tmpTan", new THREE7.Vector3());
     this.scene = scene;
     this.camera = camera;
     this.assets = assets;
@@ -5946,74 +7378,68 @@ var GameController = class {
     this.coreHp = this.stageConfig.maxCoreHp;
     this.world = this.buildWorldForStage(initialStageId);
     this.world.setLowFx(this.lowFx);
-    this.rangeGroup = new THREE5.Group();
+    this.rangeGroup = new THREE7.Group();
     this.rangeGroup.visible = false;
     this.scene.add(this.rangeGroup);
-    this.rangeFillMat = new THREE5.MeshBasicMaterial({
+    this.rangeFillMat = new THREE7.MeshBasicMaterial({
       color: 16569165,
       transparent: true,
       opacity: 0.13,
-      side: THREE5.DoubleSide,
+      side: THREE7.DoubleSide,
       depthWrite: false
     });
-    this.rangeFill = new THREE5.Mesh(new THREE5.CircleGeometry(1, 48), this.rangeFillMat);
+    this.rangeFill = new THREE7.Mesh(new THREE7.CircleGeometry(1, 48), this.rangeFillMat);
     this.rangeFill.rotation.x = -Math.PI / 2;
     this.rangeGroup.add(this.rangeFill);
-    this.rangeOutlineMat = new THREE5.MeshBasicMaterial({
+    this.rangeOutlineMat = new THREE7.MeshBasicMaterial({
       color: 16569165,
       transparent: true,
       opacity: 0.88,
-      side: THREE5.DoubleSide,
+      side: THREE7.DoubleSide,
       depthWrite: false
     });
-    this.rangeShapes = {
-      arrow: this.createTowerRangeShape("arrow", this.rangeOutlineMat),
-      frost: this.createTowerRangeShape("frost", this.rangeOutlineMat),
-      thunder: this.createTowerRangeShape("thunder", this.rangeOutlineMat),
-      blade: this.createTowerRangeShape("blade", this.rangeOutlineMat),
-      bell: this.createTowerRangeShape("bell", this.rangeOutlineMat)
-    };
+    this.rangeShapes = Object.fromEntries(TOWER_ORDER.map((id) => [id, this.createTowerRangeShape(id, this.rangeOutlineMat)]));
     for (const grp of Object.values(this.rangeShapes)) {
       grp.visible = false;
       this.rangeGroup.add(grp);
     }
-    this.upgradeOutlineMat = new THREE5.MeshBasicMaterial({
+    this.upgradeOutlineMat = new THREE7.MeshBasicMaterial({
       color: 6809849,
       transparent: true,
       opacity: 0.55,
-      side: THREE5.DoubleSide,
+      side: THREE7.DoubleSide,
       depthWrite: false
     });
-    this.upgradeOutline = new THREE5.Mesh(new THREE5.RingGeometry(0.97, 1, 56), this.upgradeOutlineMat);
+    this.upgradeOutline = new THREE7.Mesh(new THREE7.RingGeometry(0.97, 1, 56), this.upgradeOutlineMat);
     this.upgradeOutline.rotation.x = -Math.PI / 2;
     this.upgradeOutline.position.y = 0.015;
     this.upgradeOutline.visible = false;
     this.rangeGroup.add(this.upgradeOutline);
-    this.selectedRingGroup = new THREE5.Group();
+    this.selectedRingGroup = new THREE7.Group();
     this.selectedRingGroup.visible = false;
     this.scene.add(this.selectedRingGroup);
-    this.selectedRingMat = new THREE5.MeshBasicMaterial({
+    this.selectedRingMat = new THREE7.MeshBasicMaterial({
       color: 16569165,
       transparent: true,
       opacity: 0.92,
-      side: THREE5.DoubleSide,
+      side: THREE7.DoubleSide,
       depthWrite: false
     });
-    this.selectedRingInner = new THREE5.Mesh(new THREE5.RingGeometry(0.86, 1.02, 8), this.selectedRingMat);
+    this.selectedRingInner = new THREE7.Mesh(new THREE7.RingGeometry(0.86, 1.02, 8), this.selectedRingMat);
     this.selectedRingInner.rotation.x = -Math.PI / 2;
     this.selectedRingGroup.add(this.selectedRingInner);
-    this.selectedRingPips = new THREE5.Group();
-    const pipShape = new THREE5.Shape();
+    this.selectedRingPips = new THREE7.Group();
+    const pipShape = new THREE7.Shape();
     pipShape.moveTo(0, 0.22);
     pipShape.lineTo(0.14, 0);
     pipShape.lineTo(0, -0.14);
     pipShape.lineTo(-0.14, 0);
     pipShape.closePath();
-    const pipGeo = new THREE5.ShapeGeometry(pipShape);
+    const pipGeo = new THREE7.ShapeGeometry(pipShape);
     pipGeo.rotateX(-Math.PI / 2);
     for (let i = 0; i < 4; i++) {
       const ang = i * Math.PI / 2;
-      const pip = new THREE5.Mesh(pipGeo, this.selectedRingMat);
+      const pip = new THREE7.Mesh(pipGeo, this.selectedRingMat);
       pip.position.set(Math.sin(ang) * 1.15, 0.01, Math.cos(ang) * 1.15);
       pip.rotation.y = ang;
       this.selectedRingPips.add(pip);
@@ -6022,97 +7448,97 @@ var GameController = class {
     this.syncActiveLanesVisual();
   }
   createTowerRangeShape(towerId, mat) {
-    const g = new THREE5.Group();
+    const g = new THREE7.Group();
     g.position.y = 0.012;
     if (towerId === "arrow") {
-      const ring = new THREE5.Mesh(new THREE5.RingGeometry(0.955, 1, 56), mat);
+      const ring = new THREE7.Mesh(new THREE7.RingGeometry(0.955, 1, 56), mat);
       ring.rotation.x = -Math.PI / 2;
       g.add(ring);
-      const tri = new THREE5.Shape();
+      const tri = new THREE7.Shape();
       tri.moveTo(-0.045, 0.99);
       tri.lineTo(0.045, 0.99);
       tri.lineTo(0, 1.08);
       tri.closePath();
-      const triGeo = new THREE5.ShapeGeometry(tri);
+      const triGeo = new THREE7.ShapeGeometry(tri);
       triGeo.rotateX(-Math.PI / 2);
       for (let i = 0; i < 8; i++) {
-        const m = new THREE5.Mesh(triGeo, mat);
+        const m = new THREE7.Mesh(triGeo, mat);
         m.rotation.y = i * Math.PI / 4;
         g.add(m);
       }
     } else if (towerId === "frost") {
-      const hex = new THREE5.Mesh(new THREE5.RingGeometry(0.94, 1, 6), mat);
+      const hex = new THREE7.Mesh(new THREE7.RingGeometry(0.94, 1, 6), mat);
       hex.rotation.x = -Math.PI / 2;
       g.add(hex);
-      const hexInner = new THREE5.Mesh(new THREE5.RingGeometry(0.86, 0.89, 6), mat);
+      const hexInner = new THREE7.Mesh(new THREE7.RingGeometry(0.86, 0.89, 6), mat);
       hexInner.rotation.x = -Math.PI / 2;
       g.add(hexInner);
-      const dia = new THREE5.Shape();
+      const dia = new THREE7.Shape();
       dia.moveTo(0, 0.98);
       dia.lineTo(0.045, 1.04);
       dia.lineTo(0, 1.1);
       dia.lineTo(-0.045, 1.04);
       dia.closePath();
-      const diaGeo = new THREE5.ShapeGeometry(dia);
+      const diaGeo = new THREE7.ShapeGeometry(dia);
       diaGeo.rotateX(-Math.PI / 2);
       for (let i = 0; i < 6; i++) {
-        const m = new THREE5.Mesh(diaGeo, mat);
+        const m = new THREE7.Mesh(diaGeo, mat);
         m.rotation.y = i * Math.PI / 3;
         g.add(m);
       }
     } else if (towerId === "thunder") {
-      const sq1 = new THREE5.Mesh(new THREE5.RingGeometry(0.94, 0.99, 4), mat);
+      const sq1 = new THREE7.Mesh(new THREE7.RingGeometry(0.94, 0.99, 4), mat);
       sq1.rotation.x = -Math.PI / 2;
       g.add(sq1);
-      const sq2 = new THREE5.Mesh(new THREE5.RingGeometry(0.94, 0.99, 4), mat);
+      const sq2 = new THREE7.Mesh(new THREE7.RingGeometry(0.94, 0.99, 4), mat);
       sq2.rotation.x = -Math.PI / 2;
       sq2.rotation.z = Math.PI / 4;
       g.add(sq2);
-      const spike = new THREE5.Shape();
+      const spike = new THREE7.Shape();
       spike.moveTo(-0.032, 0.96);
       spike.lineTo(0.032, 0.96);
       spike.lineTo(0, 1.11);
       spike.closePath();
-      const spikeGeo = new THREE5.ShapeGeometry(spike);
+      const spikeGeo = new THREE7.ShapeGeometry(spike);
       spikeGeo.rotateX(-Math.PI / 2);
       for (let i = 0; i < 8; i++) {
-        const m = new THREE5.Mesh(spikeGeo, mat);
+        const m = new THREE7.Mesh(spikeGeo, mat);
         m.rotation.y = i * Math.PI / 4;
         g.add(m);
       }
     } else if (towerId === "blade") {
-      const ring = new THREE5.Mesh(new THREE5.RingGeometry(0.95, 1, 32), mat);
+      const ring = new THREE7.Mesh(new THREE7.RingGeometry(0.95, 1, 32), mat);
       ring.rotation.x = -Math.PI / 2;
       g.add(ring);
-      const tooth = new THREE5.Shape();
+      const tooth = new THREE7.Shape();
       tooth.moveTo(-0.06, 0.98);
       tooth.lineTo(0.02, 0.98);
       tooth.lineTo(0.09, 1.09);
       tooth.closePath();
-      const toothGeo = new THREE5.ShapeGeometry(tooth);
+      const toothGeo = new THREE7.ShapeGeometry(tooth);
       toothGeo.rotateX(-Math.PI / 2);
       for (let i = 0; i < 8; i++) {
-        const m = new THREE5.Mesh(toothGeo, mat);
+        const m = new THREE7.Mesh(toothGeo, mat);
         m.rotation.y = i * Math.PI / 4;
         g.add(m);
       }
     } else {
-      const outer = new THREE5.Mesh(new THREE5.RingGeometry(0.96, 1, 56), mat);
+      const outer = new THREE7.Mesh(new THREE7.RingGeometry(0.96, 1, 56), mat);
       outer.rotation.x = -Math.PI / 2;
       g.add(outer);
-      const inner = new THREE5.Mesh(new THREE5.RingGeometry(0.84, 0.875, 56), mat);
+      const inner = new THREE7.Mesh(new THREE7.RingGeometry(0.84, 0.875, 56), mat);
       inner.rotation.x = -Math.PI / 2;
       g.add(inner);
-      const bar = new THREE5.Shape();
+      const bar = new THREE7.Shape();
       bar.moveTo(-0.018, 0.87);
       bar.lineTo(0.018, 0.87);
       bar.lineTo(0.018, 1.04);
       bar.lineTo(-0.018, 1.04);
       bar.closePath();
-      const barGeo = new THREE5.ShapeGeometry(bar);
+      const barGeo = new THREE7.ShapeGeometry(bar);
       barGeo.rotateX(-Math.PI / 2);
       for (let i = 0; i < 8; i++) {
-        const m = new THREE5.Mesh(barGeo, mat);
+        const m = new THREE7.Mesh(barGeo, mat);
         m.rotation.y = i * Math.PI / 4;
         g.add(m);
       }
@@ -6126,7 +7552,7 @@ var GameController = class {
     if (stageId === "plum_pass") {
       return createPlumPassWorld(this.scene, this.assets);
     }
-    return createDioramaWorld(this.scene, this.assets);
+    return stageId === "snow_bastion" ? createDioramaWorld(this.scene, this.assets) : createCampaignWorld(this.scene, this.assets, STAGES[stageId]);
   }
   syncFlankWarningVisual() {
     const passWorld = this.world;
@@ -6162,11 +7588,7 @@ var GameController = class {
     return this.lowFx;
   }
   setCompletedStages(completed) {
-    this.completedStages = {
-      snow_bastion: this.completedStages.snow_bastion || Boolean(completed.snow_bastion),
-      mirror_lake: this.completedStages.mirror_lake || Boolean(completed.mirror_lake),
-      plum_pass: this.completedStages.plum_pass || Boolean(completed.plum_pass)
-    };
+    this.completedStages = Object.fromEntries(STAGE_ORDER.map((id) => [id, Boolean(this.completedStages[id] || completed[id])]));
     this.hudDirty = true;
     this.pushHud(true);
   }
@@ -6188,6 +7610,10 @@ var GameController = class {
     this.nextEnemyId = 1;
     for (const a of this.arrows) this.scene.remove(a.mesh);
     this.arrows = [];
+    for (const shot of this.mortarShots) this.removeMortar(shot);
+    this.mortarShots = [];
+    for (const beam of this.campaignBeams) this.removeBeam(beam);
+    this.campaignBeams = [];
     for (const p of this.pulseVfx) {
       this.scene.remove(p.mesh);
       p.mesh.geometry.dispose();
@@ -6327,7 +7753,7 @@ var GameController = class {
         grp.scale.setScalar(radius);
       }
     }
-    const col = new THREE5.Color(colorHex);
+    const col = new THREE7.Color(colorHex);
     this.rangeFillMat.color.copy(col);
     this.rangeOutlineMat.color.copy(col);
     if (upgradeRadius && upgradeRadius > radius) {
@@ -6340,7 +7766,7 @@ var GameController = class {
     if (showSelectedRing || this.selectedSocketId === socketId) {
       this.selectedRingGroup.position.set(sock.x, sockVisual.rangePreviewY + 0.015, sock.z);
       const built = this.towers.get(socketId);
-      const selCol = built ? new THREE5.Color(TOWERS[built.towerId].accentColor) : col;
+      const selCol = built ? new THREE7.Color(TOWERS[built.towerId].accentColor) : col;
       this.selectedRingMat.color.copy(selCol);
       this.selectedRingGroup.visible = true;
     } else {
@@ -6438,7 +7864,7 @@ var GameController = class {
   spawnTowerModel(socketId, towerId, level, investedGold) {
     const sock = this.world.sockets[socketId];
     const key = `tower_${towerId}_${level}`;
-    const model = instantiateModel(this.assets, key, 1);
+    const model = makeCampaignTower(towerId, level) ?? instantiateModel(this.assets, key, 1);
     model.position.y = sock.towerMountY;
     sock.root.add(model);
     sock.towerGroup = model;
@@ -6461,13 +7887,13 @@ var GameController = class {
     });
     let bellBuffRing = null;
     if (towerId !== "bell") {
-      bellBuffRing = new THREE5.Mesh(
-        new THREE5.RingGeometry(0.72, 0.86, 28),
-        new THREE5.MeshBasicMaterial({
+      bellBuffRing = new THREE7.Mesh(
+        new THREE7.RingGeometry(0.72, 0.86, 28),
+        new THREE7.MeshBasicMaterial({
           color: 16498468,
           transparent: true,
           opacity: 0.72,
-          side: THREE5.DoubleSide,
+          side: THREE7.DoubleSide,
           depthWrite: false
         })
       );
@@ -6502,6 +7928,7 @@ var GameController = class {
       bellBuffRing,
       cooldownTimer: towerId === "bell" ? 0.2 : 0.15,
       chillTimer: 0,
+      campaignRotor: model.getObjectByName("CampaignRotor") ?? null,
       aimYaw: 0
     };
     this.towers.set(socketId, built);
@@ -6574,6 +8001,7 @@ var GameController = class {
   }
   updateAmbientTowerIdles(dt) {
     for (const t of this.towers.values()) {
+      if (t.campaignRotor && t.towerId !== "mortar" && t.towerId !== "solar") t.campaignRotor.rotation.y += dt * (t.towerId === "wind" ? 4.8 : 1.1);
       if (t.frostCore) {
         t.frostCore.position.y = t.frostCoreBaseY + Math.sin(this.elapsed * 2.5 + t.socketId) * 0.08;
         t.frostCore.rotation.y += dt * 0.8;
@@ -6629,14 +8057,23 @@ var GameController = class {
         this.spawnEnemy(next.role, next.hpMult, next.lane);
       }
     }
+    this.stepMortarShots(dt);
+    const drummers = this.enemies.filter((e) => e.role === "war_drum");
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       if (e.slowTimer > 0) e.slowTimer = Math.max(0, e.slowTimer - dt);
+      if (e.slowTimer <= 0) e.slowPct = 0;
       if (e.frostVulnTimer > 0) e.frostVulnTimer = Math.max(0, e.frostVulnTimer - dt);
       if (e.armorBreakTimer > 0) e.armorBreakTimer = Math.max(0, e.armorBreakTimer - dt);
       if (e.stunTimer > 0) e.stunTimer = Math.max(0, e.stunTimer - dt);
       if (e.hitFlashTimer > 0) e.hitFlashTimer = Math.max(0, e.hitFlashTimer - dt);
+      e.silenceTimer = Math.max(0, e.silenceTimer - dt);
+      e.chargeTimer = Math.max(0, e.chargeTimer - dt);
+      if (this.stepCampaignEnemy(e, dt)) continue;
       let speedMult = e.stunTimer > 0 ? 0 : 1 - (e.slowTimer > 0 ? e.slowPct : 0);
+      const pacedByDrum = drummers.some((d) => d !== e && d.hp > 0 && d.silenceTimer <= 0 && d.pos.distanceToSquared(e.pos) < 13.7);
+      speedMult *= Math.max(e.chargeTimer > 0 ? 1.3 : 1, pacedByDrum ? 1.22 : 1);
+      if (e.role === "vanguard" && e.silenceTimer <= 0) speedMult *= 1 + Math.min(0.28, e.progress * 0.56);
       if (e.role === "boss") {
         speedMult *= this.updateBossPhase(e, dt);
       } else if (e.role === "mirror_shield") {
@@ -6666,7 +8103,7 @@ var GameController = class {
       }
       this.world.samplePath(e.progress, e.lane, this.tmpVec, this.tmpTan);
       if (e.role === "mist_beast") {
-        const dot = THREE5.MathUtils.clamp(
+        const dot = THREE7.MathUtils.clamp(
           e.prevTan.x * this.tmpTan.x + e.prevTan.z * this.tmpTan.z,
           -1,
           1
@@ -6687,6 +8124,13 @@ var GameController = class {
       e.pos.copy(this.tmpVec);
       e.tan.copy(this.tmpTan);
       e.model.position.copy(e.pos);
+      if (e.role === "glider") {
+        const flap = Math.sin(this.elapsed * 8.4 + e.id);
+        e.model.position.y += 0.72 + flap * 0.15;
+        if (e.leftWing) e.leftWing.rotation.z = flap * 0.25;
+        if (e.rightWing) e.rightWing.rotation.z = -flap * 0.25;
+      }
+      if (e.underground) e.model.position.y -= 0.64;
       const yaw = Math.atan2(e.tan.x, e.tan.z);
       e.model.rotation.y = yaw;
       e.walkPhase += dt * (spec.speed * speedMult * 3.4);
@@ -6866,7 +8310,9 @@ var GameController = class {
       const hpRatio = Math.max(0, e.hp / e.maxHp);
       e.hpFill.scale.x = Math.max(1e-3, hpRatio);
       e.hpFill.position.x = -(1 - hpRatio) * 0.55;
-      if (e.role === "boss" && e.bossPhase === "shield") {
+      if (e.poisonTimer > 0 && e.role !== "boss") {
+        e.hpFillMat.color.setHex(10741301);
+      } else if (e.role === "boss" && e.bossPhase === "shield") {
         e.hpFillMat.color.setHex(3718648);
       } else if (e.role === "boss" && e.bossPhase === "vulnerable") {
         e.hpFillMat.color.setHex(16498468);
@@ -6899,7 +8345,7 @@ var GameController = class {
       if (!sock || !sockVisual) continue;
       const spec = TOWERS[t.towerId].tiers[t.level - 1];
       if (t.towerId === "arrow") {
-        const target = this.findBestTarget(sock.x, sock.z, spec.range);
+        const target = this.findBestTarget(sock.x, sock.z, spec.range, "arrow");
         if (target && t.turretPivot) {
           const desiredYaw = Math.atan2(target.pos.x - sock.x, target.pos.z - sock.z);
           t.aimYaw = desiredYaw;
@@ -6919,7 +8365,7 @@ var GameController = class {
         }
       } else if (t.towerId === "thunder") {
         if (t.cooldownTimer <= 0) {
-          const primary = this.findBestTarget(sock.x, sock.z, spec.range);
+          const primary = this.findBestTarget(sock.x, sock.z, spec.range, "thunder");
           if (primary) {
             t.cooldownTimer = spec.cooldown;
             this.fireThunderChain(sock, sockVisual.deckY, primary, spec);
@@ -6943,15 +8389,17 @@ var GameController = class {
             this.fireBellChime(sock, sockVisual.rangePreviewY, allies, spec);
           }
         }
+      } else if (t.cooldownTimer <= 0 && this.fireCampaignTower(t, sock, sockVisual.deckY, spec)) {
+        t.cooldownTimer = spec.cooldown;
       }
     }
     for (let i = this.arrows.length - 1; i >= 0; i--) {
       const proj = this.arrows[i];
       const target = this.enemies.find((e) => e.id === proj.targetId);
       if (target) {
-        proj.lastTargetPos.copy(target.pos).add(new THREE5.Vector3(0, 0.55, 0));
+        proj.lastTargetPos.copy(target.pos).add(new THREE7.Vector3(0, 0.55, 0));
       }
-      const delta = new THREE5.Vector3().subVectors(proj.lastTargetPos, proj.pos);
+      const delta = new THREE7.Vector3().subVectors(proj.lastTargetPos, proj.pos);
       const dist = delta.length();
       const stepDist = proj.speed * dt;
       if (dist <= stepDist + 0.15) {
@@ -7016,7 +8464,7 @@ var GameController = class {
       if (e.sprintTimer <= 0) {
         e.sprintState = "sprint";
         e.sprintTimer = 1.15;
-        this.spawnImpactSparks(e.pos.clone().add(new THREE5.Vector3(0, 0.35, 0)), 12248829, 6);
+        this.spawnImpactSparks(e.pos.clone().add(new THREE7.Vector3(0, 0.35, 0)), 12248829, 6);
       }
       return 0.6;
     }
@@ -7032,76 +8480,83 @@ var GameController = class {
   }
   updateBossPhase(boss, dt) {
     boss.bossPhaseTimer -= dt;
-    const isWarden = this.stageId === "plum_pass";
-    if (boss.bossPhase === "march" && boss.bossPhaseTimer <= 0) {
-      boss.bossPhase = "telegraph";
-      boss.bossPhaseTimer = 1.4;
-      this.spawnPulseRing(boss.pos.x, boss.pos.y + 0.15, boss.pos.z, 2.8, isWarden ? 16478597 : 16020150, 0.7);
-      this.hudDirty = true;
-    } else if (boss.bossPhase === "telegraph" && boss.bossPhaseTimer <= 0) {
-      boss.bossPhase = "shield";
-      boss.bossPhaseTimer = 2.5;
-      if (boss.bossShieldMesh) boss.bossShieldMesh.visible = true;
-      this.audio.play("frost");
-      this.hudDirty = true;
-    } else if (boss.bossPhase === "shield" && boss.bossPhaseTimer <= 0) {
-      this.spawnPulseRing(boss.pos.x, boss.pos.y + 0.18, boss.pos.z, 5.8, isWarden ? 16347926 : 3718648, 0.55);
-      for (const t of this.towers.values()) {
-        const s = this.stageConfig.sockets[t.socketId];
-        if (!s) continue;
-        const dx = s.x - boss.pos.x;
-        const dz = s.z - boss.pos.z;
-        if (dx * dx + dz * dz <= 5.8 * 5.8) {
-          t.chillTimer = 1.5;
+    const ability = this.stageConfig.bossAbility;
+    const tint = this.stageConfig.bossAccent ?? (this.stageId === "plum_pass" ? 16478597 : 3718648);
+    if (boss.bossPhaseTimer <= 0) {
+      if (boss.bossPhase === "march") {
+        boss.bossPhase = "telegraph";
+        boss.bossPhaseTimer = ability ? 1.95 : 1.4;
+        this.spawnPulseRing(boss.pos.x, boss.pos.y + 0.15, boss.pos.z, ability === "haste" ? 5.5 : 3.5, tint, boss.bossPhaseTimer, 0.84);
+      } else if (boss.bossPhase === "telegraph") {
+        boss.bossPhase = "shield";
+        boss.bossPhaseTimer = ability ? 2.25 : 2.5;
+        if (boss.bossShieldMesh) boss.bossShieldMesh.visible = true;
+        this.audio.play("frost");
+        if (ability === "swarm" && boss.silenceTimer <= 0 && boss.bossSummons < 2 && boss.progress < 0.84) {
+          boss.bossSummons++;
+          for (let n = 1; n <= 3; n++) this.spawnEnemy("swarm", 1.13, boss.lane, Math.max(0, boss.progress - n * 0.025));
+          this.spawnPulseRing(boss.pos.x, boss.pos.y + 0.12, boss.pos.z, 3.1, tint, 0.6);
         }
+      } else if (boss.bossPhase === "shield") {
+        const radius = ability === "haste" ? 6.4 : 5.8;
+        this.spawnPulseRing(boss.pos.x, boss.pos.y + 0.18, boss.pos.z, radius, tint, 0.65);
+        if ((!ability || ability === "armor") && boss.armorBreakTimer <= 0) {
+          for (const t of this.towers.values()) {
+            const s = this.stageConfig.sockets[t.socketId];
+            if (s && (s.x - boss.pos.x) ** 2 + (s.z - boss.pos.z) ** 2 <= radius ** 2) t.chillTimer = ability ? 2.2 : 1.5;
+          }
+        }
+        if (ability === "haste" && boss.silenceTimer <= 0) {
+          boss.chargeTimer = 2.55;
+          for (const e of this.findTargetsInRange(boss.pos.x, boss.pos.z, radius)) if (e !== boss) e.chargeTimer = Math.max(e.chargeTimer, 2.55);
+        }
+        boss.bossPhase = "vulnerable";
+        boss.bossPhaseTimer = ability ? 3 : 2.6;
+        if (boss.bossShieldMesh) boss.bossShieldMesh.visible = false;
+        if (boss.bossAuraMesh) boss.bossAuraMesh.visible = true;
+      } else {
+        boss.bossPhase = "march";
+        boss.bossPhaseTimer = ability ? 4.1 : 3.6;
+        if (boss.bossAuraMesh) boss.bossAuraMesh.visible = false;
       }
-      boss.bossPhase = "vulnerable";
-      boss.bossPhaseTimer = 2.6;
-      if (boss.bossShieldMesh) boss.bossShieldMesh.visible = false;
-      if (boss.bossAuraMesh) boss.bossAuraMesh.visible = true;
-      this.hudDirty = true;
-    } else if (boss.bossPhase === "vulnerable" && boss.bossPhaseTimer <= 0) {
-      boss.bossPhase = "march";
-      boss.bossPhaseTimer = 3.6;
-      if (boss.bossAuraMesh) boss.bossAuraMesh.visible = false;
       this.hudDirty = true;
     }
     if (boss.bossPhase === "telegraph") return 0.35;
-    if (boss.bossPhase === "vulnerable") return 0.55;
+    if (boss.bossPhase === "vulnerable") return ability === "haste" && boss.chargeTimer > 0 ? 0.98 : 0.55;
     return 1;
   }
-  spawnEnemy(role, hpMult, lane) {
+  spawnEnemy(role, hpMult, lane, progress = 0) {
     const spec = ENEMIES[role];
     const scale = role === "boss" ? this.stageId === "plum_pass" ? 1.24 : 1.38 : role === "mirror_shield" ? 1.06 : role === "shield" ? 1.05 : role === "mist_beast" ? 1.04 : role === "swarm" ? 0.78 : 0.96;
     const modelKey = role === "boss" && this.stageId === "plum_pass" ? "enemy_gate_warden" : `enemy_${role}`;
-    const model = instantiateModel(this.assets, modelKey, scale);
-    this.world.samplePath(0, lane, this.tmpVec, this.tmpTan);
+    const model = (role === "boss" && this.stageConfig.bossAbility ? makeCampaignBoss(this.stageConfig.bossAbility, this.stageConfig.bossAccent) : makeCampaignEnemy(role)) ?? instantiateModel(this.assets, modelKey, scale);
+    this.world.samplePath(progress, lane, this.tmpVec, this.tmpTan);
     model.position.copy(this.tmpVec);
     this.scene.add(model);
-    const hpBarGroup = new THREE5.Group();
+    const hpBarGroup = new THREE7.Group();
     const barY = role === "boss" ? 3.2 : role === "shield" || role === "mirror_shield" ? 1.98 : role === "mist_beast" ? 1.35 : role === "swarm" ? 1.05 : 1.65;
     hpBarGroup.position.set(0, barY, 0);
     model.add(hpBarGroup);
     const barW = role === "boss" ? 2.2 : 1.1;
-    const bg = new THREE5.Mesh(
-      new THREE5.PlaneGeometry(barW + 0.08, 0.16),
-      new THREE5.MeshBasicMaterial({ color: 988970, transparent: true, opacity: 0.85, side: THREE5.DoubleSide })
+    const bg = new THREE7.Mesh(
+      new THREE7.PlaneGeometry(barW + 0.08, 0.16),
+      new THREE7.MeshBasicMaterial({ color: 988970, transparent: true, opacity: 0.85, side: THREE7.DoubleSide })
     );
     hpBarGroup.add(bg);
-    const hpFillMat = new THREE5.MeshBasicMaterial({ color: 16281969, side: THREE5.DoubleSide });
-    const hpFill = new THREE5.Mesh(new THREE5.PlaneGeometry(barW, 0.1), hpFillMat);
+    const hpFillMat = new THREE7.MeshBasicMaterial({ color: 16281969, side: THREE7.DoubleSide });
+    const hpFill = new THREE7.Mesh(new THREE7.PlaneGeometry(barW, 0.1), hpFillMat);
     hpFill.position.z = 0.01;
     hpBarGroup.add(hpFill);
     if (role !== "boss" && role !== "shield" && role !== "mirror_shield") {
       hpBarGroup.visible = false;
     }
-    const armorBreakRing = new THREE5.Mesh(
-      new THREE5.RingGeometry(0.46, 0.62, 16),
-      new THREE5.MeshBasicMaterial({
+    const armorBreakRing = new THREE7.Mesh(
+      new THREE7.RingGeometry(0.46, 0.62, 16),
+      new THREE7.MeshBasicMaterial({
         color: 16486972,
         transparent: true,
         opacity: 0.85,
-        side: THREE5.DoubleSide,
+        side: THREE7.DoubleSide,
         depthWrite: false
       })
     );
@@ -7111,13 +8566,13 @@ var GameController = class {
     model.add(armorBreakRing);
     let shieldOpenRing = null;
     if (role === "mirror_shield") {
-      shieldOpenRing = new THREE5.Mesh(
-        new THREE5.RingGeometry(0.58, 0.78, 8),
-        new THREE5.MeshBasicMaterial({
+      shieldOpenRing = new THREE7.Mesh(
+        new THREE7.RingGeometry(0.58, 0.78, 8),
+        new THREE7.MeshBasicMaterial({
           color: 16498468,
           transparent: true,
           opacity: 0.88,
-          side: THREE5.DoubleSide,
+          side: THREE7.DoubleSide,
           depthWrite: false
         })
       );
@@ -7128,13 +8583,13 @@ var GameController = class {
     }
     let beastSprintRing = null;
     if (role === "mist_beast") {
-      beastSprintRing = new THREE5.Mesh(
-        new THREE5.RingGeometry(0.52, 0.74, 6),
-        new THREE5.MeshBasicMaterial({
+      beastSprintRing = new THREE7.Mesh(
+        new THREE7.RingGeometry(0.52, 0.74, 6),
+        new THREE7.MeshBasicMaterial({
           color: 6809849,
           transparent: true,
           opacity: 0.82,
-          side: THREE5.DoubleSide,
+          side: THREE7.DoubleSide,
           depthWrite: false
         })
       );
@@ -7146,10 +8601,10 @@ var GameController = class {
     let bossShieldMesh = null;
     let bossAuraMesh = null;
     if (role === "boss") {
-      const wardCol = this.stageId === "plum_pass" ? 16478597 : 3718648;
-      bossShieldMesh = new THREE5.Mesh(
-        new THREE5.IcosahedronGeometry(1.75, 1),
-        new THREE5.MeshBasicMaterial({
+      const wardCol = this.stageConfig.bossAccent ?? (this.stageId === "plum_pass" ? 16478597 : 3718648);
+      bossShieldMesh = new THREE7.Mesh(
+        new THREE7.IcosahedronGeometry(1.75, 1),
+        new THREE7.MeshBasicMaterial({
           color: wardCol,
           wireframe: true,
           transparent: true,
@@ -7159,13 +8614,13 @@ var GameController = class {
       bossShieldMesh.position.y = 1.3;
       bossShieldMesh.visible = false;
       model.add(bossShieldMesh);
-      bossAuraMesh = new THREE5.Mesh(
-        new THREE5.RingGeometry(1.35, 1.75, 24),
-        new THREE5.MeshBasicMaterial({
+      bossAuraMesh = new THREE7.Mesh(
+        new THREE7.RingGeometry(1.35, 1.75, 24),
+        new THREE7.MeshBasicMaterial({
           color: 16498468,
           transparent: true,
           opacity: 0.78,
-          side: THREE5.DoubleSide
+          side: THREE7.DoubleSide
         })
       );
       bossAuraMesh.rotation.x = -Math.PI / 2;
@@ -7181,7 +8636,7 @@ var GameController = class {
       lane,
       hp: maxHp,
       maxHp,
-      progress: 0,
+      progress,
       pos: this.tmpVec.clone(),
       tan: this.tmpTan.clone(),
       prevTan: this.tmpTan.clone(),
@@ -7228,23 +8683,170 @@ var GameController = class {
       bossPhaseTimer: 3.5,
       bossShieldMesh,
       bossAuraMesh,
-      walkPhase: Math.random() * 6
+      walkPhase: Math.random() * 6,
+      specialAge: 0,
+      specialPulse: 1.7,
+      underground: false,
+      silenceTimer: 0,
+      poisonTimer: 0,
+      poisonTick: 0.5,
+      poisonDps: 0,
+      chargeTimer: 0,
+      bossSummons: 0,
+      leftWing: model.getObjectByName("LeftWing") ?? null,
+      rightWing: model.getObjectByName("RightWing") ?? null
     });
     this.hudDirty = true;
   }
-  findBestTarget(tx, tz, range) {
+  stepCampaignEnemy(e, dt) {
+    e.specialAge += dt;
+    if (e.poisonTimer > 0) {
+      e.poisonTimer -= dt;
+      e.poisonTick -= dt;
+      if (e.poisonTick <= 0) {
+        e.poisonTick += 0.5;
+        this.applyDamage(e, e.poisonDps * 0.5, "venom", 0, 0);
+        if (e.hp <= 0) return true;
+      }
+      if (e.poisonTimer <= 0) {
+        e.poisonDps = 0;
+        e.poisonTick = 0.5;
+      }
+    }
+    e.specialPulse -= dt;
+    if (e.role === "burrower") {
+      const previous = e.underground;
+      e.underground = e.silenceTimer <= 0 && e.specialAge % 3.15 >= 1.94 && e.progress < 0.95;
+      if (e.underground !== previous) this.spawnPulseRing(e.pos.x, e.pos.y + 0.07, e.pos.z, 0.82, 12164317, 0.33, 0.51);
+    }
+    if (e.role === "medic" && e.specialPulse <= 0 && e.silenceTimer <= 0) {
+      e.specialPulse = 2.6;
+      const allies = this.findTargetsInRange(e.pos.x, e.pos.z, 3.25).filter((a) => a !== e && a.role !== "boss" && a.hp < a.maxHp).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp).slice(0, 3);
+      for (const ally of allies) {
+        const healing = (ally.poisonTimer > 0 ? 0.3 : 1) * Math.min(31, ally.maxHp * 0.22);
+        ally.hp = Math.min(ally.maxHp, ally.hp + healing);
+        if (!this.lowFx) this.spawnLightningArc(e.pos.clone().add(new THREE7.Vector3(0, 1, 0)), ally.pos.clone().add(new THREE7.Vector3(0, 0.7, 0)), 10285993);
+      }
+      if (allies.length) this.spawnPulseRing(e.pos.x, e.pos.y + 0.08, e.pos.z, 3.25, 10285993, 0.48, 0.56);
+    }
+    if (e.role === "war_drum" && e.specialPulse <= 0 && e.silenceTimer <= 0) {
+      e.specialPulse = 1.8;
+      this.spawnPulseRing(e.pos.x, e.pos.y + 0.08, e.pos.z, 3.7, 16749146, 0.48, 0.62);
+    }
+    return false;
+  }
+  removeMortar(s) {
+    this.scene.remove(s.mesh);
+    s.mesh.geometry.dispose();
+    s.mesh.material.dispose();
+  }
+  stepMortarShots(dt) {
+    for (let i = this.mortarShots.length - 1; i >= 0; i--) {
+      const s = this.mortarShots[i];
+      s.age += dt;
+      const t = Math.min(1, s.age / s.flight);
+      s.mesh.position.lerpVectors(s.origin, s.destination, t);
+      s.mesh.position.y += Math.sin(Math.PI * t) * 2.3;
+      if (t < 1) continue;
+      const target = s.destination;
+      this.spawnPulseRing(target.x, target.y + 0.07, target.z, s.radius, 16752988, 0.41);
+      this.spawnImpactSparks(target, 16752988, this.lowFx ? 2 : 8);
+      for (const e of this.findTargetsInRange(target.x, target.z, s.radius)) {
+        const d = Math.hypot(e.pos.x - target.x, e.pos.z - target.z);
+        this.applyDamage(e, s.damage * (1 - 0.25 * d / s.radius), "mortar", 0, 0);
+      }
+      this.removeMortar(s);
+      this.mortarShots.splice(i, 1);
+    }
+  }
+  fireCampaignTower(t, sock, baseY, spec) {
+    const id = t.towerId;
+    const tone = new THREE7.Color(TOWERS[id].accentColor).getHex();
+    const origin = new THREE7.Vector3(sock.x, baseY + 1.42, sock.z);
+    if (id === "wind") {
+      const crowd = this.findTargetsInRange(sock.x, sock.z, spec.range).filter((e) => !e.underground).sort((a, b) => b.progress - a.progress).slice(0, spec.targetLimit ?? 4);
+      if (!crowd.length) return false;
+      this.spawnPulseRing(sock.x, baseY + 0.14, sock.z, spec.range, tone, 0.46);
+      for (const enemy of crowd) {
+        if (enemy.role !== "boss") enemy.progress = Math.max(0, enemy.progress - (spec.knockback ?? 1) / this.world.getPathLength(enemy.lane));
+        if (enemy.role === "boss" && this.stageConfig.bossAbility === "haste") {
+          enemy.silenceTimer = Math.max(enemy.silenceTimer, 1.9);
+          enemy.chargeTimer = 0;
+        }
+        enemy.slowTimer = Math.max(enemy.slowTimer, spec.slowDuration ?? 0.8);
+        enemy.slowPct = Math.max(enemy.slowPct, spec.slowPct ?? 0.17);
+        this.applyDamage(enemy, spec.damage, "wind", 0, 0);
+      }
+      this.audio.play("frost");
+      return true;
+    }
+    const target = this.findBestTarget(sock.x, sock.z, spec.range, id);
+    if (!target) return false;
+    if (t.campaignRotor && (id === "mortar" || id === "solar")) t.campaignRotor.rotation.y = Math.atan2(target.pos.x - sock.x, target.pos.z - sock.z);
+    if (id === "mortar") {
+      const flight = 0.4 + Math.min(0.25, origin.distanceTo(target.pos) * 0.027);
+      const predicted = new THREE7.Vector3(), tangent = new THREE7.Vector3();
+      const ahead = Math.min(0.995, target.progress + ENEMIES[target.role].speed * (target.slowTimer > 0 ? 1 - target.slowPct : 1) * flight * 0.85 / this.world.getPathLength(target.lane));
+      this.world.samplePath(ahead, target.lane, predicted, tangent);
+      const mesh = new THREE7.Mesh(new THREE7.SphereGeometry(0.11, 8, 6), new THREE7.MeshBasicMaterial({ color: tone }));
+      mesh.position.copy(origin);
+      this.scene.add(mesh);
+      this.mortarShots.push({ mesh, origin, destination: predicted, damage: spec.damage, radius: spec.splashRadius ?? 1.8, age: 0, flight });
+      this.audio.play("blade");
+      return true;
+    }
+    if (id === "venom") {
+      this.spawnPulseRing(target.pos.x, target.pos.y + 0.12, target.pos.z, spec.splashRadius ?? 1.3, tone, 0.52, 0.68);
+      if (!this.lowFx) {
+        this.spawnPulseRing(target.pos.x, target.pos.y + 0.38, target.pos.z, (spec.splashRadius ?? 1.3) * 0.82, tone, 0.84, 0.33);
+        this.spawnImpactSparks(target.pos.clone().add(new THREE7.Vector3(0, 0.45, 0)), tone, 3);
+      }
+      for (const enemy of this.findTargetsInRange(target.pos.x, target.pos.z, spec.splashRadius ?? 1.3)) {
+        enemy.poisonTimer = Math.max(enemy.poisonTimer, spec.poisonSeconds ?? 3);
+        enemy.poisonDps = Math.max(enemy.poisonDps, spec.poisonDps ?? 15);
+        this.applyDamage(enemy, spec.damage, id, 0, 0);
+      }
+      this.audio.play("frost");
+      return true;
+    }
+    if (id === "arcane") {
+      target.silenceTimer = Math.max(target.silenceTimer, spec.silenceSeconds ?? 2.4);
+      target.underground = false;
+      target.chargeTimer = 0;
+      this.spawnLightningArc(origin, target.pos.clone().add(new THREE7.Vector3(0, 0.75, 0)), tone);
+      this.spawnPulseRing(target.pos.x, target.pos.y + 0.1, target.pos.z, 1.14, tone, 0.4, 0.78);
+      this.applyDamage(target, spec.damage * (target.role === "burrower" ? 1.26 : 1), id, 0, 0);
+      this.audio.play("thunder");
+      return true;
+    }
+    if (id === "solar") {
+      const aim = target.pos.clone().add(new THREE7.Vector3(0, target.role === "glider" ? 1.6 : target.role === "boss" ? 1.5 : 0.81, 0));
+      this.spawnSolarBeam(origin, aim, tone);
+      if (!this.lowFx) this.spawnImpactSparks(aim, tone, 4);
+      this.applyDamage(target, spec.damage * (this.targetScore(target, id) > 1.49 ? spec.eliteMult ?? 1.3 : 1), id, 0, 0);
+      this.audio.play("arrow");
+      return true;
+    }
+    return false;
+  }
+  findBestTarget(tx, tz, range, source) {
     const r2 = range * range;
     let best = null;
     for (const e of this.enemies) {
       const dx = e.pos.x - tx;
       const dz = e.pos.z - tz;
-      if (dx * dx + dz * dz <= r2) {
-        if (!best || e.progress > best.progress) {
+      if (dx * dx + dz * dz <= r2 && (!e.underground || source === "arcane")) {
+        if (!best || this.targetScore(e, source) > this.targetScore(best, source)) {
           best = e;
         }
       }
     }
     return best;
+  }
+  targetScore(e, source) {
+    if (source === "solar" && ["boss", "vanguard", "glider", "mirror_shield"].includes(e.role)) return e.progress + 1.5;
+    if (source === "arcane" && ["burrower", "war_drum", "medic", "boss"].includes(e.role)) return e.progress + (e.silenceTimer < 0.35 ? 1.6 : 0.7);
+    return e.progress;
   }
   findTargetsInRange(tx, tz, range) {
     const r2 = range * range;
@@ -7274,22 +8876,22 @@ var GameController = class {
   }
   fireArrow(sock, baseY, target, spec) {
     this.audio.play("arrow");
-    const boltGroup = new THREE5.Group();
-    const shaft = new THREE5.Mesh(
-      new THREE5.CylinderGeometry(0.035, 0.035, 0.65, 6),
-      new THREE5.MeshBasicMaterial({ color: spec.level === 3 ? 6809849 : 16639626 })
+    const boltGroup = new THREE7.Group();
+    const shaft = new THREE7.Mesh(
+      new THREE7.CylinderGeometry(0.035, 0.035, 0.65, 6),
+      new THREE7.MeshBasicMaterial({ color: spec.level === 3 ? 6809849 : 16639626 })
     );
     shaft.rotation.x = Math.PI / 2;
     boltGroup.add(shaft);
     const startY = baseY + 1.65 + (spec.level - 1) * 0.25;
-    const pos = new THREE5.Vector3(sock.x, startY, sock.z);
-    boltGroup.position.copy(pos);
+    const pos2 = new THREE7.Vector3(sock.x, startY, sock.z);
+    boltGroup.position.copy(pos2);
     this.scene.add(boltGroup);
     this.arrows.push({
       mesh: boltGroup,
-      pos,
+      pos: pos2,
       targetId: target.id,
-      lastTargetPos: target.pos.clone().add(new THREE5.Vector3(0, 0.55, 0)),
+      lastTargetPos: target.pos.clone().add(new THREE7.Vector3(0, 0.55, 0)),
       damage: spec.damage,
       armorBreak: spec.armorBreak ?? 0,
       armorBreakDuration: spec.armorBreakDuration ?? 2.2,
@@ -7341,10 +8943,10 @@ var GameController = class {
       hitIds.add(next.id);
       curr = next;
     }
-    let prevPt = new THREE5.Vector3(sock.x, baseY + 1.9, sock.z);
+    let prevPt = new THREE7.Vector3(sock.x, baseY + 1.9, sock.z);
     let dmg = spec.damage;
     for (const e of chain) {
-      const targetPt = new THREE5.Vector3(e.pos.x, e.pos.y + 0.65, e.pos.z);
+      const targetPt = new THREE7.Vector3(e.pos.x, e.pos.y + 0.65, e.pos.z);
       this.spawnLightningArc(prevPt, targetPt, spec.level === 3 ? 14739455 : 12891645);
       this.spawnImpactSparks(targetPt, 12891645, 5);
       if (spec.stunDuration && e.role !== "boss") {
@@ -7361,7 +8963,7 @@ var GameController = class {
     const breakPct = spec.armorBreak ?? 0.25;
     const breakDur = spec.armorBreakDuration ?? 3.4;
     for (const e of targets) {
-      this.spawnImpactSparks(e.pos.clone().add(new THREE5.Vector3(0, 0.5, 0)), 16486972, 3);
+      this.spawnImpactSparks(e.pos.clone().add(new THREE7.Vector3(0, 0.5, 0)), 16486972, 3);
       this.applyDamage(e, spec.damage, "blade", breakPct, breakDur);
     }
   }
@@ -7377,7 +8979,7 @@ var GameController = class {
     }
   }
   applyDamage(enemy, rawDmg, source, armorBreak, armorBreakDuration) {
-    if (enemy.hp <= 0) return;
+    if (enemy.hp <= 0 || enemy.underground && !["arcane", "mortar", "venom"].includes(source)) return;
     if (armorBreak > 0) {
       enemy.armorBreakPct = Math.max(enemy.armorBreakPct, armorBreak);
       enemy.armorBreakTimer = Math.max(enemy.armorBreakTimer, armorBreakDuration > 0 ? armorBreakDuration : 3.2);
@@ -7403,9 +9005,17 @@ var GameController = class {
     }
     if (enemy.frostVulnTimer > 0) mult *= 1 + enemy.frostVulnPct;
     if (enemy.armorBreakTimer > 0) mult *= 1 + enemy.armorBreakPct;
+    if (enemy.role === "glider") {
+      if (source === "mortar") mult *= 0.33;
+      if (source === "wind") mult *= 1.65;
+    }
+    if (enemy.role === "vanguard" && source === "solar") mult *= 1.22;
     if (enemy.role === "boss") {
-      if (enemy.bossPhase === "shield") mult *= 0.35;
-      else if (enemy.bossPhase === "vulnerable") mult *= 1.5;
+      const bossAbility = this.stageConfig.bossAbility;
+      if (enemy.bossPhase === "shield") {
+        const counter = bossAbility === "armor" && (source === "solar" || enemy.armorBreakTimer > 0) || bossAbility === "swarm" && (source === "arcane" || enemy.silenceTimer > 0) || bossAbility === "haste" && (source === "wind" || enemy.silenceTimer > 0);
+        mult *= counter ? 0.83 : bossAbility ? 0.55 : 0.35;
+      } else if (enemy.bossPhase === "vulnerable") mult *= bossAbility ? 1.68 : 1.5;
     }
     enemy.hp -= rawDmg * mult;
     enemy.hpBarGroup.visible = true;
@@ -7414,31 +9024,35 @@ var GameController = class {
       this.gold += spec.gold;
       this.kills += 1;
       this.audio.play("defeat");
-      this.spawnImpactSparks(enemy.pos.clone().add(new THREE5.Vector3(0, 0.6, 0)), 6809849, 8);
+      this.spawnImpactSparks(enemy.pos.clone().add(new THREE7.Vector3(0, 0.6, 0)), 6809849, 8);
       this.scene.remove(enemy.model);
       const idx = this.enemies.indexOf(enemy);
       if (idx !== -1) this.enemies.splice(idx, 1);
+      if (enemy.role === "splitter" && enemy.silenceTimer <= 0) {
+        this.spawnEnemy("swarm", 0.84, enemy.lane, Math.max(0, enemy.progress - 0.018));
+        this.spawnEnemy("swarm", 0.84, enemy.lane, Math.max(0, enemy.progress - 0.043));
+      }
       this.hudDirty = true;
     } else if (source === "arrow") {
       this.audio.play("hit");
     }
   }
   spawnBuildBurst(origin, colorHex) {
-    const col = new THREE5.Color(colorHex).getHex();
+    const col = new THREE7.Color(colorHex).getHex();
     this.spawnPulseRing(origin.x, origin.y + 0.35, origin.z, 1.85, col, 0.38);
     if (!this.lowFx) {
-      this.spawnImpactSparks(new THREE5.Vector3(origin.x, origin.y + 0.7, origin.z), col, 10);
+      this.spawnImpactSparks(new THREE7.Vector3(origin.x, origin.y + 0.7, origin.z), col, 10);
     }
   }
   spawnPulseRing(x, y, z, maxRadius, colorHex, duration, peakOpacity = 0.85) {
-    const mat = new THREE5.MeshBasicMaterial({
+    const mat = new THREE7.MeshBasicMaterial({
       color: colorHex,
       transparent: true,
       opacity: peakOpacity,
-      side: THREE5.DoubleSide,
+      side: THREE7.DoubleSide,
       depthWrite: false
     });
-    const mesh = new THREE5.Mesh(new THREE5.RingGeometry(0.84, 1, 40), mat);
+    const mesh = new THREE7.Mesh(new THREE7.RingGeometry(0.84, 1, 40), mat);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(x, y, z);
     mesh.scale.setScalar(0.25);
@@ -7458,7 +9072,7 @@ var GameController = class {
     const segs = this.lowFx ? 3 : 6;
     for (let i = 0; i <= segs; i++) {
       const t = i / segs;
-      const p = new THREE5.Vector3().lerpVectors(a, b, t);
+      const p = new THREE7.Vector3().lerpVectors(a, b, t);
       if (i > 0 && i < segs) {
         p.x += (Math.random() - 0.5) * 0.45;
         p.y += (Math.random() - 0.5) * 0.35 + 0.15;
@@ -7466,23 +9080,44 @@ var GameController = class {
       }
       pts.push(p);
     }
-    const geo = new THREE5.BufferGeometry().setFromPoints(pts);
-    const mat = new THREE5.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
-    const line = new THREE5.Line(geo, mat);
+    const geo = new THREE7.BufferGeometry().setFromPoints(pts);
+    const mat = new THREE7.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
+    const line = new THREE7.Line(geo, mat);
     this.scene.add(line);
     this.lightningVfx.push({ line, mat, age: 0, maxAge: 0.18 });
+  }
+  spawnSolarBeam(start, end, color2) {
+    const ray = end.clone().sub(start), len = ray.length();
+    if (len < 0.1) return;
+    const geo = new THREE7.CylinderGeometry(0.034, 0.045, len, 6, 1, true);
+    const outer = new THREE7.CylinderGeometry(0.095, 0.11, len, 6, 1, true);
+    const core = new THREE7.Mesh(geo, new THREE7.MeshBasicMaterial({ color: 16773075, transparent: true, opacity: 0.94, depthWrite: false }));
+    const halo = new THREE7.Mesh(outer, new THREE7.MeshBasicMaterial({ color: color2, transparent: true, opacity: 0.64, blending: THREE7.AdditiveBlending, depthWrite: false }));
+    for (const mesh of [core, halo]) {
+      mesh.position.copy(start).addScaledVector(ray, 0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE7.Vector3(0, 1, 0), ray.clone().normalize());
+      this.scene.add(mesh);
+    }
+    this.campaignBeams.push({ core, halo, age: 0 });
+  }
+  removeBeam(v) {
+    for (const mesh of [v.core, v.halo]) {
+      this.scene.remove(mesh);
+      mesh.material.dispose();
+      mesh.geometry.dispose();
+    }
   }
   spawnImpactSparks(origin, colorHex, count) {
     if (this.lowFx) return;
     for (let i = 0; i < count; i++) {
-      const mat = new THREE5.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 });
-      const mesh = new THREE5.Mesh(new THREE5.BoxGeometry(0.09, 0.09, 0.09), mat);
+      const mat = new THREE7.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 });
+      const mesh = new THREE7.Mesh(new THREE7.BoxGeometry(0.09, 0.09, 0.09), mat);
       mesh.position.copy(origin);
       this.scene.add(mesh);
       this.sparks.push({
         mesh,
         mat,
-        vel: new THREE5.Vector3(
+        vel: new THREE7.Vector3(
           (Math.random() - 0.5) * 4.5,
           1.6 + Math.random() * 2.8,
           (Math.random() - 0.5) * 4.5
@@ -7493,6 +9128,17 @@ var GameController = class {
     }
   }
   updateVfx(dt) {
+    for (let i = this.campaignBeams.length - 1; i >= 0; i--) {
+      const beam = this.campaignBeams[i];
+      beam.age += dt;
+      const rest = Math.max(0, 1 - beam.age / 0.22);
+      beam.core.material.opacity = 0.95 * rest;
+      beam.halo.material.opacity = 0.64 * rest;
+      if (!rest) {
+        this.removeBeam(beam);
+        this.campaignBeams.splice(i, 1);
+      }
+    }
     for (let i = this.pulseVfx.length - 1; i >= 0; i--) {
       const v = this.pulseVfx[i];
       v.age += dt;
@@ -7562,7 +9208,8 @@ var GameController = class {
         name: this.stageConfig.bossName ?? ENEMIES.boss.name,
         hp: Math.max(0, Math.ceil(bossEnemy.hp)),
         maxHp: bossEnemy.maxHp,
-        phase: bossEnemy.bossPhase
+        phase: bossEnemy.bossPhase,
+        ability: this.stageConfig.bossAbility
       } : null
     };
   }
@@ -7592,7 +9239,11 @@ var GameController = class {
       armorBreakPct: e.armorBreakPct,
       slowTimer: Number(e.slowTimer.toFixed(3)),
       shieldState: e.role === "mirror_shield" ? e.shieldState : "none",
-      sprintState: e.role === "mist_beast" ? e.sprintState : "none"
+      sprintState: e.role === "mist_beast" ? e.sprintState : "none",
+      silenced: e.silenceTimer > 0,
+      underground: e.underground,
+      poisoned: e.poisonTimer > 0,
+      bossPhase: e.role === "boss" ? e.bossPhase : void 0
     }));
   }
   pushHud(force) {
@@ -7605,7 +9256,7 @@ var GameController = class {
 };
 
 // src/hud.ts
-import * as THREE6 from "three";
+import * as THREE8 from "three";
 var LANE_PICTOGRAMS = {
   main: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 13L7 4L10 9L12 6L14 13H2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   north: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 13V3M8 3L4.5 6.5M8 3L11.5 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -7619,9 +9270,30 @@ var TOWER_PICTOGRAMS = {
   frost: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2V14M2 8H14M4 4L12 12M12 4L4 12" stroke="#67e8f9" stroke-width="1.4" stroke-linecap="round"/></svg>',
   thunder: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.5 1.8L4 9H8.2L6.5 14.2L12 7H7.8L9.5 1.8Z" stroke="#c4b5fd" stroke-width="1.4" stroke-linejoin="round"/></svg>',
   blade: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="2.2" stroke="#fb923c" stroke-width="1.4"/><path d="M8 2C10.5 2 12 3.5 11.2 5.6M14 8C14 10.5 12.5 12 10.4 11.2M8 14C5.5 14 4 12.5 4.8 10.4M2 8C2 5.5 3.5 4 5.6 4.8" stroke="#fb923c" stroke-width="1.4" stroke-linecap="round"/></svg>',
-  bell: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 11V7.2C4.5 5 6 3.5 8 3.5C10 3.5 11.5 5 11.5 7.2V11L13 12.5H3L4.5 11Z" stroke="#fbbf24" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="13.8" r="0.9" fill="#fbbf24"/></svg>'
+  bell: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 11V7.2C4.5 5 6 3.5 8 3.5C10 3.5 11.5 5 11.5 7.2V11L13 12.5H3L4.5 11Z" stroke="#fbbf24" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="13.8" r="0.9" fill="#fbbf24"/></svg>',
+  mortar: '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><path d="M2 13h12M5 11l5-6 3 2-4 5M10 3l2-1 2 1" stroke="#ff9c58" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  venom: '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><path d="M8 2C7 4 4 7 4 10a4 4 0 008 0c0-3-3-6-4-8Z" stroke="#a9ef72" stroke-width="1.5"/><path d="M6 10c0 1 1 2 2 2" stroke="#a9ef72" stroke-width="1.2" stroke-linecap="round"/></svg>',
+  solar: '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="3.2" stroke="#ffe5a0" stroke-width="1.5"/><path d="M8 1v2M8 13v2M1 8h2m10 0h2M3 3l1 1m8 8 1 1m0-10-1 1M4 12l-1 1" stroke="#ffe5a0" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  wind: '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><path d="M2 6h8c3 0 3-4 0-4M1 9h12c2.5 0 2.5 4 0 4M3 12h5c2 0 2 3 0 3" stroke="#93f3f2" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  arcane: '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><path d="m8 1 6 7-6 7-6-7 6-7Zm0 4v6M5 8h6" stroke="#dcb0ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
-var STAGE_TERRAIN = { snow_bastion: "\u5C71\u57CE", mirror_lake: "\u51B0\u6E56", plum_pass: "\u96D9\u8DEF\u95DC\u9698" };
+var STAGE_TERRAIN = {
+  snow_bastion: "\u5C71\u57CE",
+  mirror_lake: "\u51B0\u6E56",
+  plum_pass: "\u96D9\u8DEF\u95DC\u9698",
+  jade_bamboo: "\u7AF9\u8C37",
+  iron_forge: "\u7194\u7210\u5CFD\u9053",
+  cloud_temple: "\u6D6E\u5D16\u9053\u89C0",
+  salt_marsh: "\u9E7D\u6FA4\u6C34\u5BE8",
+  sunken_ruins: "\u5730\u5E95\u53E4\u9675",
+  scarlet_city: "\u7687\u57CE\u8857\u5DF7",
+  storm_citadel: "\u5929\u53F0\u7D55\u58C1"
+};
+var BOSS_ABILITY_LABELS = {
+  armor: { march: "\u9435\u9663\u884C\u8ECD", telegraph: "\u9435\u9707\u9810\u8B66 \xB7 \u65CB\u5203\u7834\u7532\u53EF\u963B\u622A", shield: "\u9435\u9663\u8B77\u7532 \xB7 \u7528\u66DC\u967D\uFF0F\u7834\u7532", vulnerable: "\u9435\u7532\u7834\u88C2 \xB7 \u6613\u50B7 +68%" },
+  swarm: { march: "\u53EC\u9B42\u884C\u8ECD", telegraph: "\u62DB\u9B42\u9810\u8B66 \xB7 \u7528\u93AE\u9B42\u5C01\u5492", shield: "\u53EC\u7FA4\u8B77\u5492 \xB7 \u93AE\u9B42\u53EF\u7A7F\u900F", vulnerable: "\u6CD5\u9663\u4E2D\u65B7 \xB7 \u6613\u50B7 +68%" },
+  haste: { march: "\u98A8\u96F7\u884C\u8ECD", telegraph: "\u5954\u96F7\u9810\u8B66 \xB7 \u7528\u5FA1\u98A8\u524A\u5F31", shield: "\u98A8\u96F7\u5C4F\u969C \xB7 \u5FA1\u98A8\u6291\u5236\u885D\u92D2", vulnerable: "\u96F7\u9663\u5D29\u89E3 \xB7 \u6613\u50B7 +68%" }
+};
 var BOSS_PHASE_LABELS = {
   march: { text: "\u5BD2\u971C\u884C\u8ECD", cls: "" },
   telegraph: { text: "\u84C4\u529B\u7D50\u76FE\u9810\u8B66\uFF01", cls: "telegraph" },
@@ -7663,6 +9335,7 @@ var HudController = class {
     __publicField(this, "previewTitle", document.getElementById("preview-title"));
     __publicField(this, "previewTerrain", document.getElementById("preview-terrain"));
     __publicField(this, "previewThreat", document.getElementById("preview-threat"));
+    __publicField(this, "previewBoss", document.getElementById("preview-boss"));
     __publicField(this, "btnDeploy", document.getElementById("btn-deploy"));
     __publicField(this, "btnPreviewBack", document.getElementById("btn-preview-back"));
     __publicField(this, "waveStatus", document.getElementById("wave-status"));
@@ -7895,12 +9568,13 @@ var HudController = class {
     }
   }
   renderStageGrids(snap) {
-    const key = `${snap.stageId}|${snap.completedStages.snow_bastion ? 1 : 0}|${snap.completedStages.mirror_lake ? 1 : 0}|${snap.completedStages.plum_pass ? 1 : 0}`;
+    const key = `${snap.stageId}|${STAGE_ORDER.map((id) => Number(Boolean(snap.completedStages[id]))).join("")}`;
     if (key === this.lastStageCardsKey && this.titleStageGrid.children.length > 0 && this.modalStageGrid.children.length > 0) {
       return;
     }
     this.lastStageCardsKey = key;
     const buildCards = (container, enterPlayingOnClick) => {
+      const oldScroll = container.scrollTop;
       container.innerHTML = "";
       for (const stageId of STAGE_ORDER) {
         const cfg = STAGES[stageId];
@@ -7913,7 +9587,7 @@ var HudController = class {
         card.dataset.stageId = stageId;
         if (!enterPlayingOnClick) card.setAttribute("aria-pressed", String(selected));
         card.innerHTML = `
-          <img class="stage-art" src="assets/ui/${stageId}.webp" alt="" width="512" height="768" draggable="false">
+          <img class="stage-art" src="assets/ui/${stageId}.webp" alt="" width="512" height="768" draggable="false" ${STAGE_ORDER.indexOf(stageId) > 4 ? 'loading="lazy"' : ""}>
           <span class="stage-chapter">\u7B2C ${chapter} \u5E55</span>
           ${cleared ? '<span class="stage-badge">\u2713 \u5DF2\u901A\u95DC</span>' : ""}
           <span class="stage-card-copy">
@@ -7939,6 +9613,7 @@ var HudController = class {
         });
         container.appendChild(card);
       }
+      container.scrollTop = oldScroll;
     };
     buildCards(this.titleStageGrid, false);
     buildCards(this.modalStageGrid, true);
@@ -7977,6 +9652,9 @@ var HudController = class {
       this.previewTitle.textContent = cfg.title;
       this.previewTerrain.textContent = cfg.summary;
       this.previewThreat.textContent = `\u9996\u6CE2 \xB7 ${cfg.waves[0].previewText} \uFF5C ${cfg.waves.length} \u6CE2`;
+      this.previewBoss.hidden = !cfg.bossName;
+      const bossTip = cfg.bossAbility === "armor" ? "\u8B77\u7532 \xB7 \u66DC\u967D\uFF0F\u65CB\u5203" : cfg.bossAbility === "swarm" ? "\u53EC\u7FA4 \xB7 \u93AE\u9B42\uFF0F\u7BC4\u570D\u653B\u64CA" : cfg.bossAbility === "haste" ? "\u885D\u92D2 \xB7 \u5FA1\u98A8\uFF0F\u93AE\u9B42" : "\u7D50\u76FE \xB7 \u7834\u9632\u5F8C\u96C6\u706B";
+      this.previewBoss.textContent = cfg.bossName ? `\u9996\u9818 \xB7 ${cfg.bossName} \uFF5C ${bossTip}` : "";
     }
     this.waveStatus.dataset.phase = snap.paused ? "paused" : snap.waveActive ? "combat" : "prep";
     const waveCopy = snap.paused ? "\u6230\u5C40\u66AB\u505C" : snap.waveActive ? `\u7B2C ${snap.wave} \u6CE2\u4F86\u8972` : snap.wave === 1 ? "\u958B\u6230\u5012\u6578" : "\u4E0B\u6CE2\u5012\u6578";
@@ -7996,7 +9674,7 @@ var HudController = class {
       const pct = Math.max(0, Math.min(100, snap.boss.hp / snap.boss.maxHp * 100));
       this.bossFillEl.style.width = `${pct}%`;
       const pInfo = BOSS_PHASE_LABELS[snap.boss.phase];
-      this.bossPhaseEl.textContent = pInfo.text;
+      this.bossPhaseEl.textContent = snap.boss.ability ? BOSS_ABILITY_LABELS[snap.boss.ability][snap.boss.phase] : pInfo.text;
       this.bossPhaseEl.className = `boss-phase-badge ${pInfo.cls}`;
     } else {
       this.bossBar.classList.remove("visible");
@@ -8054,7 +9732,7 @@ var HudController = class {
     if (isNarrow) return;
     const sock = this.game.stageConfig.sockets[this.lastSnap.selectedSocketId];
     if (!sock) return;
-    const pt = new THREE6.Vector3(sock.x, sock.y + 1, sock.z);
+    const pt = new THREE8.Vector3(sock.x, sock.y + 1, sock.z);
     pt.project(this.camera);
     const sx = (pt.x * 0.5 + 0.5) * window.innerWidth;
     const sy = (-pt.y * 0.5 + 0.5) * window.innerHeight;
@@ -8220,18 +9898,10 @@ async function loadRecord(key, fallback) {
   }
   return fallback;
 }
-var DEFAULT_COMPLETED_STAGES = {
-  snow_bastion: false,
-  mirror_lake: false,
-  plum_pass: false
-};
+var DEFAULT_COMPLETED_STAGES = Object.fromEntries(STAGE_ORDER.map((id) => [id, false]));
 async function loadCompletedStages() {
-  const raw = await loadRecord("completed_stages", {});
-  return {
-    snow_bastion: Boolean(raw?.snow_bastion),
-    mirror_lake: Boolean(raw?.mirror_lake),
-    plum_pass: Boolean(raw?.plum_pass)
-  };
+  const old = await loadRecord("completed_stages", {});
+  return Object.fromEntries(STAGE_ORDER.map((id) => [id, Boolean(old?.[id])]));
 }
 async function markStageCompleted(stageId) {
   const current = await loadCompletedStages();
@@ -8262,33 +9932,33 @@ async function bootstrap() {
   const rootEl = document.getElementById("game-root");
   const canvas = document.getElementById("game-canvas");
   const initialLowFx = loadLowFxPreference();
-  const renderer = new THREE7.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
-  renderer.outputColorSpace = THREE7.SRGBColorSpace;
-  renderer.toneMapping = THREE7.ACESFilmicToneMapping;
+  const renderer = new THREE9.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, initialLowFx ? 1 : 1.25));
+  renderer.outputColorSpace = THREE9.SRGBColorSpace;
+  renderer.toneMapping = THREE9.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.16;
   renderer.shadowMap.enabled = !initialLowFx;
-  renderer.shadowMap.type = THREE7.PCFShadowMap;
-  const scene = new THREE7.Scene();
-  scene.background = new THREE7.Color(989742);
-  const camera = new THREE7.PerspectiveCamera(36, 16 / 9, 0.5, 180);
+  renderer.shadowMap.type = THREE9.PCFShadowMap;
+  const scene = new THREE9.Scene();
+  scene.background = new THREE9.Color(989742);
+  const camera = new THREE9.PerspectiveCamera(36, 16 / 9, 0.5, 180);
   const initialStage = "snow_bastion";
   let activeStageConfig = STAGES[initialStage];
-  const lookTarget = new THREE7.Vector3(
+  const lookTarget = new THREE9.Vector3(
     activeStageConfig.cameraTarget.x,
     activeStageConfig.cameraTarget.y,
     activeStageConfig.cameraTarget.z
   );
-  const baseCamOffset = new THREE7.Vector3(
+  const baseCamOffset = new THREE9.Vector3(
     activeStageConfig.cameraOffset.x,
     activeStageConfig.cameraOffset.y,
     activeStageConfig.cameraOffset.z
   );
   let hud = null;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const previewOffset = new THREE7.Vector3();
-  const previewTarget = new THREE7.Vector3();
-  const worldUp = new THREE7.Vector3(0, 1, 0);
+  const previewOffset = new THREE9.Vector3();
+  const previewTarget = new THREE9.Vector3();
+  const worldUp = new THREE9.Vector3(0, 1, 0);
   let previewTime = 0;
   let wasPreview = false;
   let layoutZoom = 1;
@@ -8356,13 +10026,15 @@ async function bootstrap() {
     (lowFxEnabled) => {
       renderer.shadowMap.enabled = !lowFxEnabled;
       renderer.shadowMap.needsUpdate = true;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowFxEnabled ? 1 : 1.25));
+      applyLayout();
       saveLowFxPreference(lowFxEnabled);
     }
   );
   hud = new HudController(game, audio, camera);
   hud.render(game.getHudSnapshot());
-  const raycaster = new THREE7.Raycaster();
-  const pointerNdc = new THREE7.Vector2();
+  const raycaster = new THREE9.Raycaster();
+  const pointerNdc = new THREE9.Vector2();
   const pickSocketId = (clientX, clientY) => {
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
@@ -8500,7 +10172,7 @@ async function bootstrap() {
       return game.getEnemiesInfo();
     }
   };
-  const timer = new THREE7.Timer();
+  const timer = new THREE9.Timer();
   timer.connect(document);
   const loop = (time) => {
     requestAnimationFrame(loop);

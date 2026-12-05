@@ -28,3 +28,11 @@ npm run test:browser
 `src/` 保存 TypeScript 原始碼，`ui.css` 保存介面，`assets/ui/` 保存 ImageGen 選關插畫，`dist/bundle.js` 係 Pages 使用嘅建置產物。Playwright 會經 HTTP 打開遊戲、驗證自動波次同手機觸控。
 
 原版從 Pillowfort 匯出；GitHub Pages 保留原裝 3D 模型、貼圖、音效同關卡，Three.js 本地提供，唔需要 Google 登入。進度存在當前瀏覽器，唔會同 Pillowfort 版同步。依賴授權見 `LICENSES.txt`、`assets/fonts/OFL.txt` 及 `vendor/three/LICENSE`。
+
+## 十關戰役
+- 新增翠竹古道、赤爐礦關、懸雲道觀、鹽澤水寨、幽淵古陵、赤燈皇城、雷霆天門。七個全新即時 3D 場景、67 個新築台、42 個新波次；合計 10 關、61 波。
+- 震山砲（延時爆破）、青瘴罈（持續毒傷、減療）、曜陽鏡（遠程光束）、御風幡（擊退、對空）、鎮魂符台（揭隱、封咒）。共 10 款塔，每座 3 階。
+- 新敵軍：燼甲先鋒、鑽地影猊、回生藥師、飛翎翼民、裂晶甲蟲、踏陣鼓手。舊敵人同既有關卡保留。
+- 新關每關尾段有具名首領。鐵陣可破甲、召群可封咒、奔雷可控場；招式有預警，同護盾後集火窗口。地圖同圖鑑可預覽，波次按原設計自動推進。
+
+新場景與模型為專案 Three.js 原創資產，重用既有 Pillowfort 匯出貼圖庫；新選關概念插畫由 ImageGen 生成，實際遊戲場景唔係平面插畫。瀏覽器通關測試用合法軍餉／自動波次，使用 `npm run test:campaign` 執行。實體手機效能另外驗證。

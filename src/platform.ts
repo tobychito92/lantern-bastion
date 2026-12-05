@@ -1,3 +1,4 @@
+import { STAGE_ORDER } from './config';
 import { CompletedStagesMap, StageId } from './types';
 
 const memoryStore = new Map<string, unknown>();
@@ -45,19 +46,10 @@ export async function loadRecord<T>(key: string, fallback: T): Promise<T> {
   return fallback;
 }
 
-export const DEFAULT_COMPLETED_STAGES: CompletedStagesMap = {
-  snow_bastion: false,
-  mirror_lake: false,
-  plum_pass: false,
-};
-
+export const DEFAULT_COMPLETED_STAGES = Object.fromEntries(STAGE_ORDER.map(id=>[id,false])) as CompletedStagesMap;
 export async function loadCompletedStages(): Promise<CompletedStagesMap> {
-  const raw = await loadRecord<Partial<CompletedStagesMap>>('completed_stages', {});
-  return {
-    snow_bastion: Boolean(raw?.snow_bastion),
-    mirror_lake: Boolean(raw?.mirror_lake),
-    plum_pass: Boolean(raw?.plum_pass),
-  };
+  const old = await loadRecord<Partial<CompletedStagesMap>>('completed_stages', {});
+  return Object.fromEntries(STAGE_ORDER.map(id=>[id, Boolean(old?.[id])])) as CompletedStagesMap;
 }
 
 export async function markStageCompleted(stageId: StageId): Promise<CompletedStagesMap> {

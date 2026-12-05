@@ -22,7 +22,7 @@ async function bootstrap(): Promise<void> {
   const initialLowFx = loadLowFxPreference();
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, initialLowFx ? 1 : 1.25));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.16;
@@ -129,6 +129,8 @@ async function bootstrap(): Promise<void> {
     (lowFxEnabled) => {
       renderer.shadowMap.enabled = !lowFxEnabled;
       renderer.shadowMap.needsUpdate = true;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lowFxEnabled ? 1 : 1.25));
+      applyLayout();
       saveLowFxPreference(lowFxEnabled);
     }
   );

@@ -6,7 +6,7 @@
   <meta name="pillowfort:mobile-ready">
   <title>風雪燈城 — Lantern Bastion</title>
   <script type="importmap">{"imports": {"three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/"}}</script>
-  <link rel="stylesheet" href="ui.css?v=lantern-watch">
+  <link rel="stylesheet" href="ui.css?v=lantern-campaign">
 </head>
 <body>
   <div id="game-root">
@@ -69,7 +69,7 @@
       <div class="modal-panel">
         <div class="masthead"><span class="lantern-mark" aria-hidden="true"></span><div class="game-subtitle">LANTERN BASTION</div></div>
         <h1 class="game-title">風雪燈城</h1>
-        <p class="modal-desc title-desc">風雪將至，守住雪夜最後一盞燈。</p>
+        <p class="modal-desc title-desc">十道城關，守住風雪裏最後一盞燈。</p>
         <div class="chapter-label">選擇戰場</div>
         <div class="stage-grid" id="title-stage-grid"></div>
         <div class="modal-actions-row">
@@ -87,6 +87,7 @@
       </header>
       <footer class="preview-footer">
         <p id="preview-threat"></p>
+        <p class="preview-boss" id="preview-boss" hidden></p>
         <p class="preview-help">留意敵軍路線同青藍築台。部署前唔會出怪。</p>
         <div class="modal-actions-row">
           <button class="btn btn-primary" id="btn-deploy" type="button">部署防線 <span aria-hidden="true">→</span></button>
@@ -116,11 +117,11 @@
         <h1 class="game-title" style="font-size:clamp(24px,4vw,34px)">兵械與敵軍圖鑑</h1>
         <div class="game-subtitle">FIELD GUIDE</div>
         <div class="guide-tip-banner">
-          戰術要訣：首波斥候建議優先建造「穿雲箭樓」；「旋刃機關」屬短距破甲輔助塔，單靠「鳴鐘臺＋旋刃機關」無法攔截長隊疾影斥候。
+          戰術要訣：穿雲箭樓攔首波斥候，曜陽鏡攻厚甲，御風幡擋飛翼。留意每波建議；首領出招會預警，破防後先係集火時機。
         </div>
         <div class="guide-tabs">
-          <button class="btn btn-active" id="guide-tab-towers" type="button">防禦塔（5座）</button>
-          <button class="btn" id="guide-tab-enemies" type="button">敵軍（6種）</button>
+          <button class="btn btn-active" id="guide-tab-towers" type="button">防禦塔（10座）</button>
+          <button class="btn" id="guide-tab-enemies" type="button">敵軍（12種）</button>
         </div>
         <div class="guide-grid" id="guide-content"></div>
         <div class="modal-actions-row">
@@ -157,6 +158,6 @@
     </div>
   </div>
 
-  <script type="module" src="dist/bundle.js?v=lantern-watch"></script>
+  <script type="module" src="dist/bundle.js?v=lantern-campaign"></script>
 </body>
 </html>

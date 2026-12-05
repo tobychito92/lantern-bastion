@@ -25,7 +25,8 @@ async function main() {
       page.on('response', res => { if (res.status() >= 400) observedErrors.push(res.status() + ' ' + res.url()); });
       await page.goto(url);
       await page.waitForFunction(() => window.game?.state.screen === 'title', null, {timeout:60_000});
-      await page.waitForFunction(() => [...document.querySelectorAll('#title-stage-grid img')].length === 3 &&
+      await page.evaluate(()=>document.querySelectorAll('#title-stage-grid img').forEach(x=>x.loading='eager'));
+      await page.waitForFunction(() => [...document.querySelectorAll('#title-stage-grid img')].length === 10 &&
         [...document.querySelectorAll('#title-stage-grid img')].every(img => img.complete && img.naturalWidth > 0));
       return page;
     }

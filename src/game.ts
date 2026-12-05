@@ -3,6 +3,8 @@ import { FIRST_WAVE_SECONDS, INTERMISSION_SECONDS, WaveClock } from './waveClock
 import {
   ENEMIES,
   SELL_REFUND_RATE,
+  STAGE_ORDER,
+  TOWER_ORDER,
   STAGES,
   TOWERS,
 } from './config';
@@ -11,6 +13,8 @@ import { AudioSystem } from './audio';
 import { createDioramaWorld, StageWorld } from './world';
 import { createMirrorLakeWorld } from './lakeWorld';
 import { createPlumPassWorld, PlumPassWorld } from './plumPassWorld';
+import { createCampaignWorld } from './campaignWorld';
+import { makeCampaignTower, makeCampaignEnemy, makeCampaignBoss } from './campaignModels';
 import {
   BossPhase,
   CompletedStagesMap,
@@ -52,6 +56,7 @@ interface BuiltTower {
   bellBuffRing: THREE.Mesh | null;
   cooldownTimer: number;
   chillTimer: number;
+  campaignRotor: THREE.Object3D | null;
   aimYaw: number;
 }
 
@@ -112,6 +117,17 @@ interface ActiveEnemy {
   bossShieldMesh: THREE.Mesh | null;
   bossAuraMesh: THREE.Mesh | null;
   walkPhase: number;
+  underground: boolean;
+  specialAge: number;
+  specialPulse: number;
+  silenceTimer: number;
+  poisonTimer: number;
+  poisonTick: number;
+  poisonDps: number;
+  chargeTimer: number;
+  bossSummons: number;
+  leftWing:THREE.Object3D|null;
+  rightWing:THREE.Object3D|null;
 }
 
 interface ArrowProjectile {
@@ -126,6 +142,16 @@ interface ArrowProjectile {
   fromArrow: boolean;
 }
 
+interface MortarShot {
+  mesh: THREE.Mesh<THREE.SphereGeometry,THREE.MeshBasicMaterial>;
+  origin: THREE.Vector3;
+  destination: THREE.Vector3;
+  damage: number;
+  radius: number;
+  age: number;
+  flight: number;
+}
+interface BeamVfx {core:THREE.Mesh<THREE.CylinderGeometry,THREE.MeshBasicMaterial>;halo:THREE.Mesh<THREE.CylinderGeometry,THREE.MeshBasicMaterial>;age:number;}
 interface PulseRingVfx {
   mesh: THREE.Mesh;
   mat: THREE.MeshBasicMaterial;
@@ -194,6 +220,8 @@ export class GameController {
   private waveElapsed = 0;
 
   private arrows: ArrowProjectile[] = [];
+  private mortarShots: MortarShot[] = [];
+  private campaignBeams:BeamVfx[]=[];
   private pulseVfx: PulseRingVfx[] = [];
   private lightningVfx: LightningArcVfx[] = [];
   private sparks: SparkVfx[] = [];
@@ -273,13 +301,7 @@ export class GameController {
       depthWrite: false,
     });
 
-    this.rangeShapes = {
-      arrow: this.createTowerRangeShape('arrow', this.rangeOutlineMat),
-      frost: this.createTowerRangeShape('frost', this.rangeOutlineMat),
-      thunder: this.createTowerRangeShape('thunder', this.rangeOutlineMat),
-      blade: this.createTowerRangeShape('blade', this.rangeOutlineMat),
-      bell: this.createTowerRangeShape('bell', this.rangeOutlineMat),
-    };
+    this.rangeShapes = Object.fromEntries(TOWER_ORDER.map(id=>[id,this.createTowerRangeShape(id,this.rangeOutlineMat)])) as Record<TowerId,THREE.Group>;
     for (const grp of Object.values(this.rangeShapes)) {
       grp.visible = false;
       this.rangeGroup.add(grp);
@@ -447,7 +469,8 @@ export class GameController {
     if (stageId === 'plum_pass') {
       return createPlumPassWorld(this.scene, this.assets);
     }
-    return createDioramaWorld(this.scene, this.assets);
+    return stageId === 'snow_bastion' ? createDioramaWorld(this.scene, this.assets) :
+      createCampaignWorld(this.scene, this.assets, STAGES[stageId]);
   }
 
   private syncFlankWarningVisual(): void {
@@ -488,11 +511,7 @@ export class GameController {
   }
 
   public setCompletedStages(completed: CompletedStagesMap): void {
-    this.completedStages = {
-      snow_bastion: this.completedStages.snow_bastion || Boolean(completed.snow_bastion),
-      mirror_lake: this.completedStages.mirror_lake || Boolean(completed.mirror_lake),
-      plum_pass: this.completedStages.plum_pass || Boolean(completed.plum_pass),
-    };
+    this.completedStages = Object.fromEntries(STAGE_ORDER.map(id=>[id,Boolean(this.completedStages[id]||completed[id])])) as CompletedStagesMap;
     this.hudDirty = true;
     this.pushHud(true);
   }
@@ -517,6 +536,10 @@ export class GameController {
 
     for (const a of this.arrows) this.scene.remove(a.mesh);
     this.arrows = [];
+    for(const shot of this.mortarShots)this.removeMortar(shot);
+    this.mortarShots=[];
+    for(const beam of this.campaignBeams)this.removeBeam(beam);
+    this.campaignBeams=[];
 
     for (const p of this.pulseVfx) {
       this.scene.remove(p.mesh);
@@ -812,7 +835,7 @@ export class GameController {
   ): BuiltTower {
     const sock = this.world.sockets[socketId];
     const key = `tower_${towerId}_${level}` as ModelKey;
-    const model = instantiateModel(this.assets, key, 1.0);
+    const model = makeCampaignTower(towerId,level) ?? instantiateModel(this.assets, key, 1.0);
     model.position.y = sock.towerMountY;
     sock.root.add(model);
     sock.towerGroup = model;
@@ -880,6 +903,7 @@ export class GameController {
       bellBuffRing,
       cooldownTimer: towerId === 'bell' ? 0.2 : 0.15,
       chillTimer: 0,
+      campaignRotor: model.getObjectByName('CampaignRotor') ?? null,
       aimYaw: 0,
     };
     this.towers.set(socketId, built);
@@ -968,6 +992,7 @@ export class GameController {
 
   private updateAmbientTowerIdles(dt: number): void {
     for (const t of this.towers.values()) {
+      if(t.campaignRotor && t.towerId!=='mortar' && t.towerId!=='solar')t.campaignRotor.rotation.y+=dt*(t.towerId==='wind'?4.8:1.1);
       if (t.frostCore) {
         t.frostCore.position.y = t.frostCoreBaseY + Math.sin(this.elapsed * 2.5 + t.socketId) * 0.08;
         t.frostCore.rotation.y += dt * 0.8;
@@ -1033,16 +1058,25 @@ export class GameController {
       }
     }
 
+    this.stepMortarShots(dt);
     // 2. Enemy movement, specials & Boss cycle
+    const drummers=this.enemies.filter(e=>e.role==='war_drum');
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       if (e.slowTimer > 0) e.slowTimer = Math.max(0, e.slowTimer - dt);
+      if(e.slowTimer<=0)e.slowPct=0;
       if (e.frostVulnTimer > 0) e.frostVulnTimer = Math.max(0, e.frostVulnTimer - dt);
       if (e.armorBreakTimer > 0) e.armorBreakTimer = Math.max(0, e.armorBreakTimer - dt);
       if (e.stunTimer > 0) e.stunTimer = Math.max(0, e.stunTimer - dt);
       if (e.hitFlashTimer > 0) e.hitFlashTimer = Math.max(0, e.hitFlashTimer - dt);
 
+      e.silenceTimer=Math.max(0,e.silenceTimer-dt);
+      e.chargeTimer=Math.max(0,e.chargeTimer-dt);
+      if (this.stepCampaignEnemy(e,dt)) continue;
       let speedMult = e.stunTimer > 0 ? 0 : 1 - (e.slowTimer > 0 ? e.slowPct : 0);
+      const pacedByDrum=drummers.some(d=>d!==e&&d.hp>0&&d.silenceTimer<=0&&d.pos.distanceToSquared(e.pos)<13.7);
+      speedMult*=Math.max(e.chargeTimer>0?1.30:1,pacedByDrum?1.22:1);
+      if(e.role==='vanguard'&&e.silenceTimer<=0)speedMult*=1+Math.min(.28,e.progress*.56);
 
       if (e.role === 'boss') {
         speedMult *= this.updateBossPhase(e, dt);
@@ -1102,6 +1136,13 @@ export class GameController {
       e.pos.copy(this.tmpVec);
       e.tan.copy(this.tmpTan);
       e.model.position.copy(e.pos);
+      if(e.role==='glider'){
+        const flap=Math.sin(this.elapsed*8.4+e.id);
+        e.model.position.y+=.72+flap*.15;
+        if(e.leftWing)e.leftWing.rotation.z=flap*.25;
+        if(e.rightWing)e.rightWing.rotation.z=-flap*.25;
+      }
+      if(e.underground)e.model.position.y-=.64;
       const yaw = Math.atan2(e.tan.x, e.tan.z);
       e.model.rotation.y = yaw;
 
@@ -1300,7 +1341,9 @@ export class GameController {
       const hpRatio = Math.max(0, e.hp / e.maxHp);
       e.hpFill.scale.x = Math.max(0.001, hpRatio);
       e.hpFill.position.x = -(1 - hpRatio) * 0.55;
-      if (e.role === 'boss' && e.bossPhase === 'shield') {
+      if (e.poisonTimer>0 && e.role!=='boss') {
+        e.hpFillMat.color.setHex(0xa3e635);
+      } else if (e.role === 'boss' && e.bossPhase === 'shield') {
         e.hpFillMat.color.setHex(0x38bdf8);
       } else if (e.role === 'boss' && e.bossPhase === 'vulnerable') {
         e.hpFillMat.color.setHex(0xfbbf24);
@@ -1339,7 +1382,7 @@ export class GameController {
       const spec = TOWERS[t.towerId].tiers[t.level - 1];
 
       if (t.towerId === 'arrow') {
-        const target = this.findBestTarget(sock.x, sock.z, spec.range);
+        const target = this.findBestTarget(sock.x, sock.z, spec.range,'arrow');
         if (target && t.turretPivot) {
           const desiredYaw = Math.atan2(target.pos.x - sock.x, target.pos.z - sock.z);
           t.aimYaw = desiredYaw;
@@ -1359,7 +1402,7 @@ export class GameController {
         }
       } else if (t.towerId === 'thunder') {
         if (t.cooldownTimer <= 0) {
-          const primary = this.findBestTarget(sock.x, sock.z, spec.range);
+          const primary = this.findBestTarget(sock.x, sock.z, spec.range,'thunder');
           if (primary) {
             t.cooldownTimer = spec.cooldown;
             this.fireThunderChain(sock, sockVisual.deckY, primary, spec);
@@ -1383,6 +1426,8 @@ export class GameController {
             this.fireBellChime(sock, sockVisual.rangePreviewY, allies, spec);
           }
         }
+      } else if (t.cooldownTimer<=0 && this.fireCampaignTower(t,sock,sockVisual.deckY,spec)) {
+        t.cooldownTimer=spec.cooldown;
       }
     }
 
@@ -1479,47 +1524,53 @@ export class GameController {
 
   private updateBossPhase(boss: ActiveEnemy, dt: number): number {
     boss.bossPhaseTimer -= dt;
-    const isWarden = this.stageId === 'plum_pass';
-    if (boss.bossPhase === 'march' && boss.bossPhaseTimer <= 0) {
-      boss.bossPhase = 'telegraph';
-      boss.bossPhaseTimer = 1.4;
-      this.spawnPulseRing(boss.pos.x, boss.pos.y + 0.15, boss.pos.z, 2.8, isWarden ? 0xfb7185 : 0xf472b6, 0.7);
-      this.hudDirty = true;
-    } else if (boss.bossPhase === 'telegraph' && boss.bossPhaseTimer <= 0) {
-      boss.bossPhase = 'shield';
-      boss.bossPhaseTimer = 2.5;
-      if (boss.bossShieldMesh) boss.bossShieldMesh.visible = true;
-      this.audio.play('frost');
-      this.hudDirty = true;
-    } else if (boss.bossPhase === 'shield' && boss.bossPhaseTimer <= 0) {
-      this.spawnPulseRing(boss.pos.x, boss.pos.y + 0.18, boss.pos.z, 5.8, isWarden ? 0xf97316 : 0x38bdf8, 0.55);
-      for (const t of this.towers.values()) {
-        const s = this.stageConfig.sockets[t.socketId];
-        if (!s) continue;
-        const dx = s.x - boss.pos.x;
-        const dz = s.z - boss.pos.z;
-        if (dx * dx + dz * dz <= 5.8 * 5.8) {
-          t.chillTimer = 1.5;
+    const ability=this.stageConfig.bossAbility;
+    const tint=this.stageConfig.bossAccent ?? (this.stageId==='plum_pass'?0xfb7185:0x38bdf8);
+    if(boss.bossPhaseTimer<=0) {
+      if(boss.bossPhase==='march'){
+        boss.bossPhase='telegraph';
+        boss.bossPhaseTimer=ability?1.95:1.4;
+        this.spawnPulseRing(boss.pos.x,boss.pos.y+.15,boss.pos.z,ability==='haste'?5.5:3.5,tint,boss.bossPhaseTimer,.84);
+      }else if(boss.bossPhase==='telegraph'){
+        boss.bossPhase='shield';
+        boss.bossPhaseTimer=ability?2.25:2.5;
+        if(boss.bossShieldMesh)boss.bossShieldMesh.visible=true;
+        this.audio.play('frost');
+        if(ability==='swarm'&&boss.silenceTimer<=0&&boss.bossSummons<2&&boss.progress<.84){
+          boss.bossSummons++;
+          for(let n=1;n<=3;n++)this.spawnEnemy('swarm',1.13,boss.lane,Math.max(0,boss.progress-n*.025));
+          this.spawnPulseRing(boss.pos.x,boss.pos.y+.12,boss.pos.z,3.1,tint,.6);
         }
+      }else if(boss.bossPhase==='shield'){
+        const radius=ability==='haste'?6.4:5.8;
+        this.spawnPulseRing(boss.pos.x,boss.pos.y+.18,boss.pos.z,radius,tint,.65);
+        if((!ability||ability==='armor')&&boss.armorBreakTimer<=0){
+          for(const t of this.towers.values()){
+            const s=this.stageConfig.sockets[t.socketId];
+            if(s&&(s.x-boss.pos.x)**2+(s.z-boss.pos.z)**2<=radius**2)t.chillTimer=ability?2.2:1.5;
+          }
+        }
+        if(ability==='haste'&&boss.silenceTimer<=0){
+          boss.chargeTimer=2.55;
+          for(const e of this.findTargetsInRange(boss.pos.x,boss.pos.z,radius))if(e!==boss)e.chargeTimer=Math.max(e.chargeTimer,2.55);
+        }
+        boss.bossPhase='vulnerable';
+        boss.bossPhaseTimer=ability?3:2.6;
+        if(boss.bossShieldMesh)boss.bossShieldMesh.visible=false;
+        if(boss.bossAuraMesh)boss.bossAuraMesh.visible=true;
+      }else{
+        boss.bossPhase='march';
+        boss.bossPhaseTimer=ability?4.1:3.6;
+        if(boss.bossAuraMesh)boss.bossAuraMesh.visible=false;
       }
-      boss.bossPhase = 'vulnerable';
-      boss.bossPhaseTimer = 2.6;
-      if (boss.bossShieldMesh) boss.bossShieldMesh.visible = false;
-      if (boss.bossAuraMesh) boss.bossAuraMesh.visible = true;
-      this.hudDirty = true;
-    } else if (boss.bossPhase === 'vulnerable' && boss.bossPhaseTimer <= 0) {
-      boss.bossPhase = 'march';
-      boss.bossPhaseTimer = 3.6;
-      if (boss.bossAuraMesh) boss.bossAuraMesh.visible = false;
-      this.hudDirty = true;
+      this.hudDirty=true;
     }
-
-    if (boss.bossPhase === 'telegraph') return 0.35;
-    if (boss.bossPhase === 'vulnerable') return 0.55;
-    return 1.0;
+    if(boss.bossPhase==='telegraph')return .35;
+    if(boss.bossPhase==='vulnerable')return ability==='haste'&&boss.chargeTimer>0?.98:.55;
+    return 1;
   }
 
-  private spawnEnemy(role: EnemyRole, hpMult: number, lane: LaneId): void {
+  private spawnEnemy(role: EnemyRole, hpMult: number, lane: LaneId, progress=0): void {
     const spec = ENEMIES[role];
     const scale =
       role === 'boss'
@@ -1539,8 +1590,10 @@ export class GameController {
       role === 'boss' && this.stageId === 'plum_pass'
         ? 'enemy_gate_warden'
         : (`enemy_${role}` as ModelKey);
-    const model = instantiateModel(this.assets, modelKey, scale);
-    this.world.samplePath(0, lane, this.tmpVec, this.tmpTan);
+    const model = (role==='boss'&&this.stageConfig.bossAbility
+      ? makeCampaignBoss(this.stageConfig.bossAbility,this.stageConfig.bossAccent)
+      : makeCampaignEnemy(role)) ?? instantiateModel(this.assets, modelKey, scale);
+    this.world.samplePath(progress, lane, this.tmpVec, this.tmpTan);
     model.position.copy(this.tmpVec);
     this.scene.add(model);
 
@@ -1627,7 +1680,7 @@ export class GameController {
     let bossShieldMesh: THREE.Mesh | null = null;
     let bossAuraMesh: THREE.Mesh | null = null;
     if (role === 'boss') {
-      const wardCol = this.stageId === 'plum_pass' ? 0xfb7185 : 0x38bdf8;
+      const wardCol = this.stageConfig.bossAccent ?? (this.stageId === 'plum_pass' ? 0xfb7185 : 0x38bdf8);
       bossShieldMesh = new THREE.Mesh(
         new THREE.IcosahedronGeometry(1.75, 1),
         new THREE.MeshBasicMaterial({
@@ -1664,7 +1717,7 @@ export class GameController {
       lane,
       hp: maxHp,
       maxHp,
-      progress: 0,
+      progress,
       pos: this.tmpVec.clone(),
       tan: this.tmpTan.clone(),
       prevTan: this.tmpTan.clone(),
@@ -1712,23 +1765,160 @@ export class GameController {
       bossShieldMesh,
       bossAuraMesh,
       walkPhase: Math.random() * 6,
+      specialAge:0,specialPulse:1.7,underground:false,silenceTimer:0,
+      poisonTimer:0,poisonTick:.5,poisonDps:0,chargeTimer:0,bossSummons:0,
+      leftWing:model.getObjectByName('LeftWing') ?? null,
+      rightWing:model.getObjectByName('RightWing') ?? null,
     });
     this.hudDirty = true;
   }
 
-  private findBestTarget(tx: number, tz: number, range: number): ActiveEnemy | null {
+  private stepCampaignEnemy(e:ActiveEnemy,dt:number):boolean {
+    e.specialAge+=dt;
+    if(e.poisonTimer>0){
+      e.poisonTimer-=dt;
+      e.poisonTick-=dt;
+      if(e.poisonTick<=0){
+        e.poisonTick+=.5;
+        this.applyDamage(e,e.poisonDps*.5,'venom',0,0);
+        if(e.hp<=0)return true;
+      }
+      if(e.poisonTimer<=0){e.poisonDps=0;e.poisonTick=.5;}
+    }
+    e.specialPulse-=dt;
+    if(e.role==='burrower'){
+      const previous=e.underground;
+      e.underground=e.silenceTimer<=0&&e.specialAge%3.15>=1.94&&e.progress<.95;
+      if(e.underground!==previous)this.spawnPulseRing(e.pos.x,e.pos.y+.07,e.pos.z,.82,0xb99cdd,.33,.51);
+    }
+    if(e.role==='medic'&&e.specialPulse<=0&&e.silenceTimer<=0){
+      e.specialPulse=2.6;
+      const allies=this.findTargetsInRange(e.pos.x,e.pos.z,3.25)
+        .filter(a=>a!==e&&a.role!=='boss'&&a.hp<a.maxHp)
+        .sort((a,b)=>a.hp/a.maxHp-b.hp/b.maxHp).slice(0,3);
+      for(const ally of allies){
+        const healing=(ally.poisonTimer>0?.3:1)*Math.min(31,ally.maxHp*.22);
+        ally.hp=Math.min(ally.maxHp,ally.hp+healing);
+        if(!this.lowFx)this.spawnLightningArc(e.pos.clone().add(new THREE.Vector3(0,1,0)),ally.pos.clone().add(new THREE.Vector3(0,.7,0)),0x9cf3a9);
+      }
+      if(allies.length)this.spawnPulseRing(e.pos.x,e.pos.y+.08,e.pos.z,3.25,0x9cf3a9,.48,.56);
+    }
+    if(e.role==='war_drum'&&e.specialPulse<=0&&e.silenceTimer<=0){
+      e.specialPulse=1.8;
+      this.spawnPulseRing(e.pos.x,e.pos.y+.08,e.pos.z,3.7,0xff925a,.48,.62);
+    }
+    return false;
+  }
+
+  private removeMortar(s:MortarShot){
+    this.scene.remove(s.mesh);s.mesh.geometry.dispose();s.mesh.material.dispose();
+  }
+
+  private stepMortarShots(dt:number){
+    for(let i=this.mortarShots.length-1;i>=0;i--){
+      const s=this.mortarShots[i];
+      s.age+=dt;
+      const t=Math.min(1,s.age/s.flight);
+      s.mesh.position.lerpVectors(s.origin,s.destination,t);
+      s.mesh.position.y+=Math.sin(Math.PI*t)*2.3;
+      if(t<1)continue;
+      const target=s.destination;
+      this.spawnPulseRing(target.x,target.y+.07,target.z,s.radius,0xffa15c,.41);
+      this.spawnImpactSparks(target,0xffa15c,this.lowFx?2:8);
+      for(const e of this.findTargetsInRange(target.x,target.z,s.radius)){
+        const d=Math.hypot(e.pos.x-target.x,e.pos.z-target.z);
+        this.applyDamage(e,s.damage*(1-.25*d/s.radius),'mortar',0,0);
+      }
+      this.removeMortar(s);this.mortarShots.splice(i,1);
+    }
+  }
+
+  private fireCampaignTower(t:BuiltTower,sock:{x:number;z:number},baseY:number,spec:TowerTierSpec):boolean {
+    const id=t.towerId;
+    const tone=new THREE.Color(TOWERS[id].accentColor).getHex();
+    const origin=new THREE.Vector3(sock.x,baseY+1.42,sock.z);
+    if(id==='wind'){
+      const crowd=this.findTargetsInRange(sock.x,sock.z,spec.range).filter(e=>!e.underground)
+        .sort((a,b)=>b.progress-a.progress).slice(0,spec.targetLimit??4);
+      if(!crowd.length)return false;
+      this.spawnPulseRing(sock.x,baseY+.14,sock.z,spec.range,tone,.46);
+      for(const enemy of crowd){
+        if(enemy.role!=='boss')enemy.progress=Math.max(0,enemy.progress-(spec.knockback??1)/this.world.getPathLength(enemy.lane));
+        if(enemy.role==='boss'&&this.stageConfig.bossAbility==='haste'){
+          enemy.silenceTimer=Math.max(enemy.silenceTimer,1.90);
+          enemy.chargeTimer=0;
+        }
+        enemy.slowTimer=Math.max(enemy.slowTimer,spec.slowDuration??.8);
+        enemy.slowPct=Math.max(enemy.slowPct,spec.slowPct??.17);
+        this.applyDamage(enemy,spec.damage,'wind',0,0);
+      }
+      this.audio.play('frost');
+      return true;
+    }
+    const target=this.findBestTarget(sock.x,sock.z,spec.range,id);
+    if(!target)return false;
+    if(t.campaignRotor && (id==='mortar'||id==='solar'))t.campaignRotor.rotation.y=Math.atan2(target.pos.x-sock.x,target.pos.z-sock.z);
+    if(id==='mortar'){
+      const flight=.40+Math.min(.25,origin.distanceTo(target.pos)*.027);
+      const predicted=new THREE.Vector3(),tangent=new THREE.Vector3();
+      const ahead=Math.min(.995,target.progress+ENEMIES[target.role].speed*(target.slowTimer>0?1-target.slowPct:1)*flight*.85/this.world.getPathLength(target.lane));
+      this.world.samplePath(ahead,target.lane,predicted,tangent);
+      const mesh=new THREE.Mesh(new THREE.SphereGeometry(.11,8,6),new THREE.MeshBasicMaterial({color:tone}));
+      mesh.position.copy(origin);this.scene.add(mesh);
+      this.mortarShots.push({mesh,origin,destination:predicted,damage:spec.damage,radius:spec.splashRadius??1.8,age:0,flight});
+      this.audio.play('blade');return true;
+    }
+    if(id==='venom'){
+      this.spawnPulseRing(target.pos.x,target.pos.y+.12,target.pos.z,spec.splashRadius??1.3,tone,.52,.68);
+      if(!this.lowFx){
+        this.spawnPulseRing(target.pos.x,target.pos.y+.38,target.pos.z,(spec.splashRadius??1.3)*.82,tone,.84,.33);
+        this.spawnImpactSparks(target.pos.clone().add(new THREE.Vector3(0,.45,0)),tone,3);
+      }
+      for(const enemy of this.findTargetsInRange(target.pos.x,target.pos.z,spec.splashRadius??1.3)){
+        enemy.poisonTimer=Math.max(enemy.poisonTimer,spec.poisonSeconds??3);
+        enemy.poisonDps=Math.max(enemy.poisonDps,spec.poisonDps??15);
+        this.applyDamage(enemy,spec.damage,id,0,0);
+      }
+      this.audio.play('frost');return true;
+    }
+    if(id==='arcane'){
+      target.silenceTimer=Math.max(target.silenceTimer,spec.silenceSeconds??2.4);
+      target.underground=false;
+      target.chargeTimer=0;
+      this.spawnLightningArc(origin,target.pos.clone().add(new THREE.Vector3(0,.75,0)),tone);
+      this.spawnPulseRing(target.pos.x,target.pos.y+.1,target.pos.z,1.14,tone,.4,.78);
+      this.applyDamage(target,spec.damage*(target.role==='burrower'?1.26:1),id,0,0);
+      this.audio.play('thunder');return true;
+    }
+    if(id==='solar'){
+      const aim=target.pos.clone().add(new THREE.Vector3(0,target.role==='glider'?1.6:target.role==='boss'?1.5:.81,0));
+      this.spawnSolarBeam(origin,aim,tone);
+      if(!this.lowFx)this.spawnImpactSparks(aim,tone,4);
+      this.applyDamage(target,spec.damage*(this.targetScore(target,id)>1.49?(spec.eliteMult??1.30):1),id,0,0);
+      this.audio.play('arrow');return true;
+    }
+    return false;
+  }
+
+  private findBestTarget(tx: number, tz: number, range: number, source?:TowerId): ActiveEnemy | null {
     const r2 = range * range;
     let best: ActiveEnemy | null = null;
     for (const e of this.enemies) {
       const dx = e.pos.x - tx;
       const dz = e.pos.z - tz;
-      if (dx * dx + dz * dz <= r2) {
-        if (!best || e.progress > best.progress) {
+      if (dx * dx + dz * dz <= r2 && (!e.underground||source==='arcane')) {
+        if (!best || this.targetScore(e,source) > this.targetScore(best,source)) {
           best = e;
         }
       }
     }
     return best;
+  }
+
+  private targetScore(e:ActiveEnemy,source?:TowerId):number {
+    if(source==='solar'&&['boss','vanguard','glider','mirror_shield'].includes(e.role))return e.progress+1.5;
+    if(source==='arcane'&&['burrower','war_drum','medic','boss'].includes(e.role))return e.progress+(e.silenceTimer<.35?1.6:.70);
+    return e.progress;
   }
 
   private findTargetsInRange(tx: number, tz: number, range: number): ActiveEnemy[] {
@@ -1908,7 +2098,7 @@ export class GameController {
     armorBreak: number,
     armorBreakDuration: number
   ): void {
-    if (enemy.hp <= 0) return;
+    if (enemy.hp <= 0 || (enemy.underground && !['arcane','mortar','venom'].includes(source))) return;
 
     // Non-stacking exposed-armor mark: refresh duration and take max percentage
     if (armorBreak > 0) {
@@ -1941,9 +2131,19 @@ export class GameController {
     if (enemy.frostVulnTimer > 0) mult *= 1 + enemy.frostVulnPct;
     if (enemy.armorBreakTimer > 0) mult *= 1 + enemy.armorBreakPct;
 
+    if(enemy.role==='glider'){
+      if(source==='mortar')mult*=.33;
+      if(source==='wind')mult*=1.65;
+    }
+    if(enemy.role==='vanguard'&&source==='solar')mult*=1.22;
     if (enemy.role === 'boss') {
-      if (enemy.bossPhase === 'shield') mult *= 0.35;
-      else if (enemy.bossPhase === 'vulnerable') mult *= 1.5;
+      const bossAbility=this.stageConfig.bossAbility;
+      if(enemy.bossPhase==='shield'){
+        const counter=(bossAbility==='armor'&&(source==='solar'||enemy.armorBreakTimer>0))||
+          (bossAbility==='swarm'&&(source==='arcane'||enemy.silenceTimer>0))||
+          (bossAbility==='haste'&&(source==='wind'||enemy.silenceTimer>0));
+        mult*=counter ? .83 : bossAbility ? .55 : .35;
+      }else if (enemy.bossPhase === 'vulnerable') mult *= bossAbility?1.68:1.5;
     }
 
     enemy.hp -= rawDmg * mult;
@@ -1958,6 +2158,10 @@ export class GameController {
       this.scene.remove(enemy.model);
       const idx = this.enemies.indexOf(enemy);
       if (idx !== -1) this.enemies.splice(idx, 1);
+      if(enemy.role==='splitter'&&enemy.silenceTimer<=0){
+        this.spawnEnemy('swarm',.84,enemy.lane,Math.max(0,enemy.progress-.018));
+        this.spawnEnemy('swarm',.84,enemy.lane,Math.max(0,enemy.progress-.043));
+      }
       this.hudDirty = true;
     } else if (source === 'arrow') {
       this.audio.play('hit');
@@ -2024,6 +2228,25 @@ export class GameController {
     this.lightningVfx.push({ line, mat, age: 0, maxAge: 0.18 });
   }
 
+  private spawnSolarBeam(start:THREE.Vector3,end:THREE.Vector3,color:number):void{
+    const ray=end.clone().sub(start),len=ray.length();
+    if(len<.1)return;
+    const geo=new THREE.CylinderGeometry(.034,.045,len,6,1,true);
+    const outer=new THREE.CylinderGeometry(.095,.11,len,6,1,true);
+    const core=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xffefd3,transparent:true,opacity:.94,depthWrite:false}));
+    const halo=new THREE.Mesh(outer,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.64,blending:THREE.AdditiveBlending,depthWrite:false}));
+    for(const mesh of [core,halo]){
+      mesh.position.copy(start).addScaledVector(ray,.50);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),ray.clone().normalize());
+      this.scene.add(mesh);
+    }
+    this.campaignBeams.push({core,halo,age:0});
+  }
+
+  private removeBeam(v:BeamVfx):void{
+    for(const mesh of [v.core,v.halo]){this.scene.remove(mesh);mesh.material.dispose();mesh.geometry.dispose();}
+  }
+
   private spawnImpactSparks(origin: THREE.Vector3, colorHex: number, count: number): void {
     if (this.lowFx) return;
     for (let i = 0; i < count; i++) {
@@ -2046,6 +2269,15 @@ export class GameController {
   }
 
   private updateVfx(dt: number): void {
+    for(let i=this.campaignBeams.length-1;i>=0;i--){
+      const beam=this.campaignBeams[i];
+      beam.age+=dt;
+      const rest=Math.max(0,1-beam.age/.22);
+      beam.core.material.opacity=.95*rest;
+      beam.halo.material.opacity=.64*rest;
+      if(!rest){this.removeBeam(beam);this.campaignBeams.splice(i,1);}
+    }
+
     for (let i = this.pulseVfx.length - 1; i >= 0; i--) {
       const v = this.pulseVfx[i];
       v.age += dt;
@@ -2121,6 +2353,7 @@ export class GameController {
             hp: Math.max(0, Math.ceil(bossEnemy.hp)),
             maxHp: bossEnemy.maxHp,
             phase: bossEnemy.bossPhase,
+            ability: this.stageConfig.bossAbility,
           }
         : null,
     };
@@ -2156,6 +2389,8 @@ export class GameController {
       slowTimer: Number(e.slowTimer.toFixed(3)),
       shieldState: e.role === 'mirror_shield' ? e.shieldState : 'none',
       sprintState: e.role === 'mist_beast' ? e.sprintState : 'none',
+      silenced:e.silenceTimer>0,underground:e.underground,poisoned:e.poisonTimer>0,
+      bossPhase:e.role==='boss'?e.bossPhase:undefined,
     }));
   }
 

@@ -10,7 +10,7 @@ import {
 } from './config';
 import { GameController } from './game';
 import { AudioSystem } from './audio';
-import { BossPhase, HudSnapshot, TowerId, TowerTierSpec, WaveLaneBadge } from './types';
+import { BossAbility, BossPhase, HudSnapshot, TowerId, TowerTierSpec, WaveLaneBadge } from './types';
 
 const LANE_PICTOGRAMS: Record<WaveLaneBadge['kind'], string> = {
   main: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 13L7 4L10 9L12 6L14 13H2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
@@ -27,9 +27,23 @@ const TOWER_PICTOGRAMS: Record<TowerId, string> = {
   thunder: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.5 1.8L4 9H8.2L6.5 14.2L12 7H7.8L9.5 1.8Z" stroke="#c4b5fd" stroke-width="1.4" stroke-linejoin="round"/></svg>',
   blade: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="2.2" stroke="#fb923c" stroke-width="1.4"/><path d="M8 2C10.5 2 12 3.5 11.2 5.6M14 8C14 10.5 12.5 12 10.4 11.2M8 14C5.5 14 4 12.5 4.8 10.4M2 8C2 5.5 3.5 4 5.6 4.8" stroke="#fb923c" stroke-width="1.4" stroke-linecap="round"/></svg>',
   bell: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 11V7.2C4.5 5 6 3.5 8 3.5C10 3.5 11.5 5 11.5 7.2V11L13 12.5H3L4.5 11Z" stroke="#fbbf24" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="13.8" r="0.9" fill="#fbbf24"/></svg>',
+
+  mortar: '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><path d="M2 13h12M5 11l5-6 3 2-4 5M10 3l2-1 2 1" stroke="#ff9c58" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  venom: '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><path d="M8 2C7 4 4 7 4 10a4 4 0 008 0c0-3-3-6-4-8Z" stroke="#a9ef72" stroke-width="1.5"/><path d="M6 10c0 1 1 2 2 2" stroke="#a9ef72" stroke-width="1.2" stroke-linecap="round"/></svg>',
+  solar: '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="3.2" stroke="#ffe5a0" stroke-width="1.5"/><path d="M8 1v2M8 13v2M1 8h2m10 0h2M3 3l1 1m8 8 1 1m0-10-1 1M4 12l-1 1" stroke="#ffe5a0" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  wind: '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><path d="M2 6h8c3 0 3-4 0-4M1 9h12c2.5 0 2.5 4 0 4M3 12h5c2 0 2 3 0 3" stroke="#93f3f2" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  arcane: '<svg viewBox="0 0 16 16" width="15" height="15" fill="none" aria-hidden="true"><path d="m8 1 6 7-6 7-6-7 6-7Zm0 4v6M5 8h6" stroke="#dcb0ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
-const STAGE_TERRAIN = { snow_bastion: '山城', mirror_lake: '冰湖', plum_pass: '雙路關隘' } as const;
+const STAGE_TERRAIN:Record<string,string> = { snow_bastion:'山城',mirror_lake:'冰湖',plum_pass:'雙路關隘',
+jade_bamboo:'竹谷',iron_forge:'熔爐峽道',cloud_temple:'浮崖道觀',salt_marsh:'鹽澤水寨',
+sunken_ruins:'地底古陵',scarlet_city:'皇城街巷',storm_citadel:'天台絕壁' };
+
+const BOSS_ABILITY_LABELS: Record<BossAbility, Record<BossPhase,string>>={
+  armor:{march:'鐵陣行軍',telegraph:'鐵震預警 · 旋刃破甲可阻截',shield:'鐵陣護甲 · 用曜陽／破甲',vulnerable:'鐵甲破裂 · 易傷 +68%'},
+  swarm:{march:'召魂行軍',telegraph:'招魂預警 · 用鎮魂封咒',shield:'召群護咒 · 鎮魂可穿透',vulnerable:'法陣中斷 · 易傷 +68%'},
+  haste:{march:'風雷行軍',telegraph:'奔雷預警 · 用御風削弱',shield:'風雷屏障 · 御風抑制衝鋒',vulnerable:'雷陣崩解 · 易傷 +68%'},
+};
 
 const BOSS_PHASE_LABELS: Record<BossPhase, { text: string; cls: string }> = {
   march: { text: '寒霜行軍', cls: '' },
@@ -75,6 +89,7 @@ export class HudController {
   private previewTitle = document.getElementById('preview-title')!;
   private previewTerrain = document.getElementById('preview-terrain')!;
   private previewThreat = document.getElementById('preview-threat')!;
+  private previewBoss = document.getElementById('preview-boss')!;
   private btnDeploy = document.getElementById('btn-deploy') as HTMLButtonElement;
   private btnPreviewBack = document.getElementById('btn-preview-back') as HTMLButtonElement;
   private waveStatus = document.getElementById('wave-status')!;
@@ -338,13 +353,14 @@ export class HudController {
   }
 
   private renderStageGrids(snap: HudSnapshot): void {
-    const key = `${snap.stageId}|${snap.completedStages.snow_bastion ? 1 : 0}|${snap.completedStages.mirror_lake ? 1 : 0}|${snap.completedStages.plum_pass ? 1 : 0}`;
+    const key = `${snap.stageId}|${STAGE_ORDER.map(id=>Number(Boolean(snap.completedStages[id]))).join('')}`;
     if (key === this.lastStageCardsKey && this.titleStageGrid.children.length > 0 && this.modalStageGrid.children.length > 0) {
       return;
     }
     this.lastStageCardsKey = key;
 
     const buildCards = (container: HTMLElement, enterPlayingOnClick: boolean): void => {
+      const oldScroll=container.scrollTop;
       container.innerHTML = '';
       for (const stageId of STAGE_ORDER) {
         const cfg = STAGES[stageId];
@@ -358,7 +374,7 @@ export class HudController {
         card.dataset.stageId = stageId;
         if (!enterPlayingOnClick) card.setAttribute('aria-pressed', String(selected));
         card.innerHTML = `
-          <img class="stage-art" src="assets/ui/${stageId}.webp" alt="" width="512" height="768" draggable="false">
+          <img class="stage-art" src="assets/ui/${stageId}.webp" alt="" width="512" height="768" draggable="false" ${STAGE_ORDER.indexOf(stageId)>4?'loading="lazy"':''}>
           <span class="stage-chapter">第 ${chapter} 幕</span>
           ${cleared ? '<span class="stage-badge">✓ 已通關</span>' : ''}
           <span class="stage-card-copy">
@@ -386,6 +402,7 @@ export class HudController {
 
         container.appendChild(card);
       }
+      container.scrollTop=oldScroll;
     };
 
     buildCards(this.titleStageGrid, false);
@@ -437,6 +454,12 @@ export class HudController {
       this.previewTitle.textContent = cfg.title;
       this.previewTerrain.textContent = cfg.summary;
       this.previewThreat.textContent = `首波 · ${cfg.waves[0].previewText} ｜ ${cfg.waves.length} 波`;
+      this.previewBoss.hidden=!cfg.bossName;
+      const bossTip=cfg.bossAbility==='armor'?'護甲 · 曜陽／旋刃':
+        cfg.bossAbility==='swarm'?'召群 · 鎮魂／範圍攻擊':
+        cfg.bossAbility==='haste'?'衝鋒 · 御風／鎮魂':'結盾 · 破防後集火';
+      this.previewBoss.textContent=cfg.bossName?`首領 · ${cfg.bossName} ｜ ${bossTip}`:'';
+
     }
 
     this.waveStatus.dataset.phase = snap.paused ? 'paused' : snap.waveActive ? 'combat' : 'prep';
@@ -462,7 +485,7 @@ export class HudController {
       const pct = Math.max(0, Math.min(100, (snap.boss.hp / snap.boss.maxHp) * 100));
       this.bossFillEl.style.width = `${pct}%`;
       const pInfo = BOSS_PHASE_LABELS[snap.boss.phase];
-      this.bossPhaseEl.textContent = pInfo.text;
+      this.bossPhaseEl.textContent = snap.boss.ability?BOSS_ABILITY_LABELS[snap.boss.ability][snap.boss.phase]:pInfo.text;
       this.bossPhaseEl.className = `boss-phase-badge ${pInfo.cls}`;
     } else {
       this.bossBar.classList.remove('visible');
