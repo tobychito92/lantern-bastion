@@ -36,3 +36,9 @@ npm run test:browser
 - 新關每關尾段有具名首領。鐵陣可破甲、召群可封咒、奔雷可控場；招式有預警，同護盾後集火窗口。地圖同圖鑑可預覽，波次按原設計自動推進。
 
 新場景與模型為專案 Three.js 原創資產，重用既有 Pillowfort 匯出貼圖庫；新選關概念插畫由 ImageGen 生成，實際遊戲場景唔係平面插畫。瀏覽器通關測試用合法軍餉／自動波次，使用 `npm run test:campaign` 執行。實體手機效能另外驗證。
+
+### 繁中／English
+主畫面、3D 預覽、戰鬥和圖鑑都可以按語言掣。不需重新整理，唔會重置軍餉、關卡或塔。遊戲會記住上次選擇。English covers all stages, towers, enemies, wave briefs, boss warnings and results.
+
+### CrazyGames Basic Launch
+`npm run build` then `python3 scripts/package-crazygames.py` produces an English-default, bilingual, ad-free and SDK-free ZIP with a root entry point. GitHub Pages keeps Traditional Chinese as its default. See [Basic Implementation](https://docs.crazygames.com/requirements/intro/) for the two launch phases.

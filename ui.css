@@ -175,3 +175,17 @@ button:focus-visible{outline:2px solid #fff0c7;outline-offset:4px}
 @media(max-width:420px){.stage-grid{gap:6px;padding:3px}.stage-card-title{font-size:.89rem}.stage-card-copy{inset:auto 5px 8px}.stage-card-meta{font-size:.59rem}}
 @media(max-height:470px) and (orientation:landscape){.stage-grid{grid-template-columns:repeat(5,minmax(0,1fr));max-height:40dvh}.stage-card{height:clamp(88px,26dvh,104px)}}
 .preview-footer .preview-boss{color:#ffe0b0;font-size:.78rem;opacity:.96}
+
+/* Language is local-only and can change without restarting a battle. */
+.locale-toggle{color:var(--ember);border:1px solid #9f84594d}
+.hud-controls .locale-toggle{padding-inline:.75em;color:var(--ember)}
+html[lang="en"] #screen-title .game-title{font-size:clamp(40px,7.1vw,83px);letter-spacing:.035em}
+html[lang="en"] .stage-card-title{font-size:clamp(14px,1.65vw,22px);line-height:1.04;overflow-wrap:anywhere}
+html[lang="en"] .stage-card-meta{font-size:.69rem;line-height:1.12}
+html[lang="en"] .lane-chip{white-space:nowrap}
+@media(max-width:480px){
+  html[lang="en"] .stage-card-title{font-size:clamp(.74rem,3vw,1rem)}
+  html[lang="en"] .stage-card-meta{font-size:.56rem}
+  .hud-controls .btn{min-height:44px}
+  .preview-footer .modal-actions-row{gap:6px}
+}

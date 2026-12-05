@@ -4,15 +4,15 @@ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+var __defNormalProp = (obj, key2, value) => key2 in obj ? __defProp(obj, key2, { enumerable: true, configurable: true, writable: true, value }) : obj[key2] = value;
 var __commonJS = (cb, mod) => function __require() {
   return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
 };
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
-    for (let key of __getOwnPropNames(from))
-      if (!__hasOwnProp.call(to, key) && key !== except)
-        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    for (let key2 of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key2) && key2 !== except)
+        __defProp(to, key2, { get: () => from[key2], enumerable: !(desc = __getOwnPropDesc(from, key2)) || desc.enumerable });
   }
   return to;
 };
@@ -24,7 +24,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
   mod
 ));
-var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
+var __publicField = (obj, key2, value) => __defNormalProp(obj, typeof key2 !== "symbol" ? key2 + "" : key2, value);
 
 // node_modules/howler/dist/howler.js
 var require_howler = __commonJS({
@@ -1723,8 +1723,8 @@ var require_howler = __commonJS({
           xhr.withCredentials = self._xhr.withCredentials;
           xhr.responseType = "arraybuffer";
           if (self._xhr.headers) {
-            Object.keys(self._xhr.headers).forEach(function(key) {
-              xhr.setRequestHeader(key, self._xhr.headers[key]);
+            Object.keys(self._xhr.headers).forEach(function(key2) {
+              xhr.setRequestHeader(key2, self._xhr.headers[key2]);
             });
           }
           xhr.onload = function() {
@@ -2238,6 +2238,543 @@ var require_howler = __commonJS({
   }
 });
 
+// src/content.en.json
+var content_en_default = {
+  \u7FE0\u7AF9\u53E4\u9053: "Jade Bamboo Trail",
+  "\u7AF9\u6D77\u6668\u9727\u63A9\u4F4F\u86C7\u5F62\u77F3\u5F91\u3002\u7528\u8FF4\u5F4E\u7BC9\u53F0\u8B93\u7BAD\u6A13\u91CD\u8907\u6514\u622A\uFF0C\u518D\u5B88\u4F4F\u9580\u524D\u6700\u5F8C\u4E00\u500B\u8F49\u89D2\u3002": "Dawn mist hides a winding stone path. Place Arrow Towers at the bends for overlapping shots, then guard the final corner.",
+  "\u8FF4\u5F4E\u55AE\u7DDA \xB7 \u7FE0\u7532\u7AF9\u9B41": "Winding lane \xB7 Jade Bamboo Sentinel",
+  "\u958B\u5C40\u5148\u5B88\u897F\u9762\u5169\u500B\u8FF4\u5F4E\uFF0C\u7559\u93AE\u9B42\u7B26\u53F0\u61C9\u4ED8\u5F8C\u7E8C\u6F5B\u5730\u4F0F\u5175\u3002": "Cover the two western bends first. Save a Spirit Seal for burrowing ambushers.",
+  \u7FE0\u7532\u7AF9\u9B41: "Jade Bamboo Sentinel",
+  "\u7FE0\u7AF9\u53E4\u9053 \xB7 \u91CD\u660E": "Jade Bamboo Trail Secured",
+  "\u7FE0\u7532\u7AF9\u9B41\u5DF2\u6557\uFF0C\u7FE0\u7AF9\u53E4\u9053\u5605\u71C8\u706B\u518D\u5EA6\u4EAE\u8D77\u3002": "The Jade Bamboo Sentinel has fallen. Lanterns glow along the bamboo trail once more.",
+  "\u7FE0\u7AF9\u53E4\u9053 \xB7 \u5931\u5B88": "Jade Bamboo Trail Lost",
+  "\u91CD\u6574\u7BC9\u53F0\u5E03\u5C40\uFF0C\u518D\u8FD4\u56DE\u95DC\u53E3\u3002\u958B\u5C40\u63D0\u793A\uFF1A\u958B\u5C40\u5148\u5B88\u897F\u9762\u5169\u500B\u8FF4\u5F4E\uFF0C\u7559\u93AE\u9B42\u7B26\u53F0\u61C9\u4ED8\u5F8C\u7E8C\u6F5B\u5730\u4F0F\u5175\u3002": "Try a new layout. Cover the western bends first and bring a Spirit Seal for burrowers.",
+  \u8D64\u7210\u7926\u95DC: "Cinnabar Forge",
+  "\u7210\u706B\u6620\u7167\u9ED1\u77F3\u68E7\u6A4B\uFF1B\u5357\u7926\u9053\u8207\u5317\u7210\u68E7\u532F\u5165\u4E00\u689D\u9435\u6A4B\u3002\u706B\u7832\u53EF\u4EE5\u540C\u6642\u6E05\u7406\u5728\u6A4B\u4E0A\u64E0\u6210\u4E00\u7DDA\u7684\u6575\u7FA4\u3002": "Two mining walkways cross glowing basalt and merge on an iron bridge. Mortars can catch both groups at the crossing.",
+  "\u7194\u7210\u96D9\u68E7 \xB7 \u7194\u9444\u5DE8\u76E3": "Twin forge lanes \xB7 Molten Overseer",
+  "\u5317\u7210\u5148\u92D2\u8207\u5357\u9053\u65A5\u5019\u8D70\u4E0D\u540C\u8DEF\uFF0C\u9996\u6CE2\u8981\u7559\u5169\u7DDA\u706B\u529B\u3002": "Scouts enter from the south and vanguards come from the north. Cover both lanes.",
+  \u7194\u9444\u5DE8\u76E3: "Molten Overseer",
+  "\u8D64\u7210\u7926\u95DC \xB7 \u91CD\u660E": "Cinnabar Forge Secured",
+  "\u7194\u9444\u5DE8\u76E3\u5DF2\u6557\uFF0C\u8D64\u7210\u7926\u95DC\u5605\u71C8\u706B\u518D\u5EA6\u4EAE\u8D77\u3002": "The Molten Overseer has fallen and the forge lanterns shine again.",
+  "\u8D64\u7210\u7926\u95DC \xB7 \u5931\u5B88": "Cinnabar Forge Lost",
+  "\u91CD\u6574\u7BC9\u53F0\u5E03\u5C40\uFF0C\u518D\u8FD4\u56DE\u95DC\u53E3\u3002\u958B\u5C40\u63D0\u793A\uFF1A\u5317\u7210\u5148\u92D2\u8207\u5357\u9053\u65A5\u5019\u8D70\u4E0D\u540C\u8DEF\uFF0C\u9996\u6CE2\u8981\u7559\u5169\u7DDA\u706B\u529B\u3002": "Try a new layout. Cover both routes before the first wave.",
+  \u61F8\u96F2\u9053\u89C0: "Cloud Temple",
+  "\u5357\u5317\u5169\u689D\u61F8\u68E7\u7A7F\u904E\u96F2\u6D77\uFF0C\u4E0A\u5230\u4E2D\u592E\u9AD8\u81FA\u5F8C\u532F\u5165\u9053\u89C0\u3002\u98DB\u7FFC\u968A\u903C\u4F60\u5728\u8996\u91CE\u597D\u7684\u77F3\u5EA7\u5B89\u6392\u5C0D\u7A7A\u3002": "Two bridges climb over the clouds and meet at the temple. Place anti-air towers on platforms overlooking the crossings.",
+  "\u61F8\u7A7A\u68E7\u6A4B \xB7 \u5B64\u9DB4\u5F15\u98A8\u4F7F": "Sky bridges \xB7 Crane Windcaller",
+  "\u5169\u68E7\u7686\u6709\u98DB\u7FFC\uFF0C\u7B2C\u4E8C\u6CE2\u958B\u59CB\u8981\u6E96\u5099\u5FA1\u98A8\u5E61\u3002": "Gliders use both bridges. Have a Wind Banner ready for wave two.",
+  \u5B64\u9DB4\u5F15\u98A8\u4F7F: "Crane Windcaller",
+  "\u61F8\u96F2\u9053\u89C0 \xB7 \u91CD\u660E": "Cloud Temple Secured",
+  "\u5B64\u9DB4\u5F15\u98A8\u4F7F\u5DF2\u6557\uFF0C\u61F8\u96F2\u9053\u89C0\u5605\u71C8\u706B\u518D\u5EA6\u4EAE\u8D77\u3002": "The Crane Windcaller has fallen. Light returns to the Cloud Temple.",
+  "\u61F8\u96F2\u9053\u89C0 \xB7 \u5931\u5B88": "Cloud Temple Lost",
+  "\u91CD\u6574\u7BC9\u53F0\u5E03\u5C40\uFF0C\u518D\u8FD4\u56DE\u95DC\u53E3\u3002\u958B\u5C40\u63D0\u793A\uFF1A\u5169\u68E7\u7686\u6709\u98DB\u7FFC\uFF0C\u7B2C\u4E8C\u6CE2\u958B\u59CB\u8981\u6E96\u5099\u5FA1\u98A8\u5E61\u3002": "Try a new layout. Prepare Wind Banners for gliders on both bridges.",
+  \u9E7D\u6FA4\u6C34\u5BE8: "Saltmarsh Stockade",
+  "\u8606\u8466\u6DFA\u7058\u5207\u51FA\u5357\u5317\u5169\u689D\u6728\u9053\uFF0C\u6700\u5F8C\u540C\u62B5\u5BE8\u9580\u6C34\u9598\u3002\u88DD\u597D\u96D9\u7DDA\u9632\u79A6\uFF0C\u6BD4\u5B88\u4F4F\u4E00\u500B\u5165\u53E3\u91CD\u8981\u3002": "North and south boardwalks cross the shallows and meet at the floodgate. Cover both approaches, not just one.",
+  "\u6C34\u9598\u96D9\u8DEF \xB7 \u62AC\u6F6E\u8606\u738B": "Twin floodgate lanes \xB7 Reedback Tide King",
+  "\u6FA4\u5FC3\u7684\u70AE\u4F4D\u80FD\u652F\u63F4\u5169\u8DEF\u3002\u6B21\u6CE2\u7684\u4F0F\u5175\u6703\u7531\u5357\u6FA4\u5148\u51FA\u3002": "A mortar in the center can cover both lanes. The next ambush starts in the south.",
+  \u62AC\u6F6E\u8606\u738B: "Reedback Tide King",
+  "\u9E7D\u6FA4\u6C34\u5BE8 \xB7 \u91CD\u660E": "Saltmarsh Stockade Secured",
+  "\u62AC\u6F6E\u8606\u738B\u5DF2\u6557\uFF0C\u9E7D\u6FA4\u6C34\u5BE8\u5605\u71C8\u706B\u518D\u5EA6\u4EAE\u8D77\u3002": "The Reedback Tide King has fallen and the floodgate stands.",
+  "\u9E7D\u6FA4\u6C34\u5BE8 \xB7 \u5931\u5B88": "Saltmarsh Stockade Lost",
+  "\u91CD\u6574\u7BC9\u53F0\u5E03\u5C40\uFF0C\u518D\u8FD4\u56DE\u95DC\u53E3\u3002\u958B\u5C40\u63D0\u793A\uFF1A\u6FA4\u5FC3\u7684\u70AE\u4F4D\u80FD\u652F\u63F4\u5169\u8DEF\u3002\u6B21\u6CE2\u7684\u4F0F\u5175\u6703\u7531\u5357\u6FA4\u5148\u51FA\u3002": "Try a central mortar and prepare for the southern ambush.",
+  \u5E7D\u6DF5\u53E4\u9675: "Sunken Necropolis",
+  "\u51B7\u7D2B\u51A5\u71C8\u7167\u51FA\u5C64\u5C64\u4E0B\u6C89\u7684\u77F3\u5ECA\u3002\u5357\u5317\u5206\u9053\u8F49\u5165\u4E3B\u6BBF\uFF0C\u72F9\u7A84\u7684\u5408\u6D41\u53E3\u9069\u5408\u7832\u64CA\u8207\u9023\u96F7\u3002": "Violet lanterns light stone galleries that descend to one hall. The narrow junction favors mortars and chain lightning.",
+  "\u96D9\u8DEF\u4E0B\u6C89\u77F3\u5ECA \xB7 \u93AE\u9675\u77F3\u885B": "Sunken galleries \xB7 Tombstone Guardian",
+  "\u5169\u7FFC\u7BC9\u53F0\u90FD\u53EF\u6514\u622A\u5206\u88C2\u5B62\u9AD4\uFF1B\u7B2C\u4E8C\u6CE2\u518D\u5B89\u6392\u7167\u5730\u7684\u65E5\u8F2A\u5854\u3002": "Watch both flanks for splitting beetles. Add a Sun Mirror in wave two.",
+  \u93AE\u9675\u77F3\u885B: "Tombstone Guardian",
+  "\u5E7D\u6DF5\u53E4\u9675 \xB7 \u91CD\u660E": "Sunken Necropolis Secured",
+  "\u93AE\u9675\u77F3\u885B\u5DF2\u6557\uFF0C\u5E7D\u6DF5\u53E4\u9675\u5605\u71C8\u706B\u518D\u5EA6\u4EAE\u8D77\u3002": "The Tombstone Guardian has fallen and the burial hall shines again.",
+  "\u5E7D\u6DF5\u53E4\u9675 \xB7 \u5931\u5B88": "Sunken Necropolis Lost",
+  "\u91CD\u6574\u7BC9\u53F0\u5E03\u5C40\uFF0C\u518D\u8FD4\u56DE\u95DC\u53E3\u3002\u958B\u5C40\u63D0\u793A\uFF1A\u5169\u7FFC\u7BC9\u53F0\u90FD\u53EF\u6514\u622A\u5206\u88C2\u5B62\u9AD4\uFF1B\u7B2C\u4E8C\u6CE2\u518D\u5B89\u6392\u7167\u5730\u7684\u65E5\u8F2A\u5854\u3002": "Cover both flanks for splitters and raise a Sun Mirror for armored enemies.",
+  \u8D64\u71C8\u7687\u57CE: "Scarlet Lantern City",
+  "\u98DB\u6A90\u3001\u7D05\u7246\u8207\u6210\u6392\u6731\u71C8\u628A\u7687\u57CE\u5206\u6210\u5317\u8857\u53CA\u5357\u574A\u3002\u6575\u8ECD\u6CBF\u5169\u689D\u8857\u9053\u4EA4\u932F\u9032\u57CE\uFF0C\u6700\u7D42\u903C\u5411\u5167\u5BAE\u3002": "Red walls and lanterns frame two streets. Enemies alternate between the northern market and southern ward on the way to the palace.",
+  "\u5357\u5317\u574A\u5DF7 \xB7 \u8D64\u65CC\u7981\u8ECD\u7763\u738B": "Twin city streets \xB7 Crimson Guard Marshal",
+  "\u5317\u65E9\u53E3\u5148\u9020\u7BAD\u6A13\uFF1B\u7B2C\u4E8C\u5EA7\u5B88\u5357\u574A\uFF0C\u96A8\u5F8C\u9810\u7559\u8CC7\u91D1\u6DFB\u5FA1\u98A8\u5E61\u5C0D\u7A7A\u3002": "Build an Arrow Tower on the north approach, cover the southern ward next, then save for a Wind Banner.",
+  \u8D64\u65CC\u7981\u8ECD\u7763\u738B: "Crimson Guard Marshal",
+  "\u8D64\u71C8\u7687\u57CE \xB7 \u91CD\u660E": "Scarlet Lantern City Secured",
+  "\u8D64\u65CC\u7981\u8ECD\u7763\u738B\u5DF2\u6557\uFF0C\u8D64\u71C8\u7687\u57CE\u5605\u71C8\u706B\u518D\u5EA6\u4EAE\u8D77\u3002": "The Crimson Guard Marshal has fallen. Scarlet Lantern City is safe.",
+  "\u8D64\u71C8\u7687\u57CE \xB7 \u5931\u5B88": "Scarlet Lantern City Lost",
+  "\u91CD\u6574\u7BC9\u53F0\u5E03\u5C40\uFF0C\u518D\u8FD4\u56DE\u95DC\u53E3\u3002\u958B\u5C40\u63D0\u793A\uFF1A\u5317\u65E9\u53E3\u5148\u9020\u7BAD\u6A13\uFF1B\u7B2C\u4E8C\u5EA7\u5B88\u5357\u574A\uFF0C\u96A8\u5F8C\u9810\u7559\u8CC7\u91D1\u6DFB\u5FA1\u98A8\u5E61\u5C0D\u7A7A\u3002": "Cover north and south first, then save for anti-air.",
+  \u96F7\u9706\u5929\u9580: "Thundergate Citadel",
+  "\u96EA\u6697\u7FA4\u5D16\u6258\u8D77\u5357\u5317\u5169\u689D\u6298\u8C37\u68E7\u9053\u3002\u96F7\u524D\u96F2\u53F0\u662F\u806F\u9632\u95DC\u9375\uFF0C\u672B\u6BB5\u5761\u8DEF\u5247\u662F\u93AE\u738B\u9732\u6838\u6642\u7684\u6700\u5F8C\u5C04\u754C\u3002": "Two cliff walks wind through dark snow. Cover the central ridge, then focus the king from the final climb when its core opens.",
+  "\u5C94\u8C37\u7D42\u6230 \xB7 \u96F7\u7344\u93AE\u738B": "Cliffside finale \xB7 Thunder Gaoler",
+  "\u5148\u8B93\u5169\u8DEF\u5404\u6709\u8F38\u51FA\uFF0C\u518D\u5C07\u7832\u706B\u3001\u63A7\u5236\u53CA\u7834\u7532\u96C6\u4E2D\u5728\u96F7\u53F0\u3002": "Start with damage on both roads. Stack splash damage, crowd control and armor break near the Thunder Platform.",
+  \u96F7\u7344\u93AE\u738B: "Thunder Gaoler",
+  "\u96F7\u9706\u5929\u9580 \xB7 \u91CD\u660E": "Thundergate Citadel Secured",
+  "\u96F7\u7344\u93AE\u738B\u5DF2\u6557\uFF0C\u96F7\u9706\u5929\u9580\u5605\u71C8\u706B\u518D\u5EA6\u4EAE\u8D77\u3002": "The Thunder Gaoler has fallen and Thundergate Citadel holds.",
+  "\u96F7\u9706\u5929\u9580 \xB7 \u5931\u5B88": "Thundergate Citadel Lost",
+  "\u91CD\u6574\u7BC9\u53F0\u5E03\u5C40\uFF0C\u518D\u8FD4\u56DE\u95DC\u53E3\u3002\u958B\u5C40\u63D0\u793A\uFF1A\u5148\u8B93\u5169\u8DEF\u5404\u6709\u8F38\u51FA\uFF0C\u518D\u5C07\u7832\u706B\u3001\u63A7\u5236\u53CA\u7834\u7532\u96C6\u4E2D\u5728\u96F7\u53F0\u3002": "Cover both roads, then combine splash damage, control and armor break at the Thunder Platform.",
+  \u96EA\u5C71\u71C8\u57CE: "Snow Bastion",
+  "\u7D93\u5178\u516B\u6CE2\u55AE\u8DEF\u5B88\u57CE\uFF0C\u4E5D\u5EA7\u96EA\u5DBA\u7BC9\u53F0\u7E31\u6DF1\u5354\u9632\uFF0C\u7D42\u5C40\u8FCE\u6230\u971C\u5CA9\u5DE8\u50CF\u9996\u9818\u3002": "Defend one lane across eight waves. Nine platforms lead to a showdown with the Froststone Colossus.",
+  "8 \u6CE2 \u2022 \u55AE\u8DEF \u2022 \u971C\u5CA9\u5DE8\u50CF": "8 waves \xB7 Single lane \xB7 Froststone Colossus",
+  "\u6230\u8853\u5EFA\u8B70\uFF1A\u9996\u6CE2\u65A5\u5019\u8ACB\u512A\u5148\u5EFA\u9020\u300C\u7A7F\u96F2\u7BAD\u6A13\u300D\uFF1B\u65CB\u5203\u6A5F\u95DC\u5C6C\u7834\u7532\u8F14\u52A9\u5854\uFF0C\u55AE\u9760\u9CF4\u9418\u81FA\uFF0B\u65CB\u5203\u6A5F\u95DC\u7121\u6CD5\u6514\u4E0B\u9577\u968A\u65A5\u5019\u3002": "Open with an Arrow Tower. Blade Wheels strip armor, but a Bell Shrine and Blade Wheel alone will not stop the scouts.",
+  "\u958B\u5C40\u5EFA\u8B70\u5148\u7BC9\u300C\u7A7F\u96F2\u7BAD\u6A13\u300D\u524B\u5236\u65A5\u5019\uFF08\u9CF4\u9418\uFF0B\u65CB\u5203\u96E3\u7368\u64CB\u9996\u6CE2\uFF09\uFF1B\u5012\u6578\u5F8C\u6575\u8ECD\u6703\u81EA\u52D5\u4F86\u8972": "Open with an Arrow Tower against scouts. The first wave starts automatically after the countdown.",
+  \u971C\u5CA9\u5DE8\u50CF: "Froststone Colossus",
+  \u98A8\u96EA\u51F1\u65CB: "Victory in the Snow",
+  "\u516B\u6CE2\u5BD2\u6F6E\u8207\u971C\u5CA9\u5DE8\u50CF\u5DF2\u88AB\u5FB9\u5E95\u64CA\u9000\uFF0C\u71C8\u57CE\u6696\u706B\u9577\u660E\u4E0D\u6EC5\uFF01": "All eight waves and the Froststone Colossus are defeated. The bastion lanterns burn on.",
+  \u71C8\u57CE\u5931\u5B88: "Bastion Lost",
+  "\u5BD2\u6F6E\u885D\u7834\u4E86\u71C8\u57CE\u4E3B\u9580\u3002\u8ABF\u6574\u7BAD\u6A13\u3001\u971C\u71C8\u3001\u843D\u96F7\u3001\u65CB\u5203\u8207\u9CF4\u9418\u9663\u578B\u518D\u6230\u4E00\u6B21\uFF01": "The frost horde breached the gate. Try a new mix of Arrow Towers, Frost Lanterns, lightning, blades and bells.",
+  \u93E1\u6E56\u68E7\u6A4B: "Mirror Lake Trestle",
+  "\u96D9\u6E21\u53E3\u6728\u68E7\u6A4B\u5206\u8DEF\u9032\u903C\uFF0C\u65BC\u532F\u5FC3\u6C34\u69AD\u5408\u6D41\uFF01\u5584\u7528\u516D\u5EA7\u5206\u8DEF\u58A9\u53F0\u8207\u5169\u5EA7\u532F\u6D41\u6A1E\u7D10\uFF0C\u7834\u89E3\u4E94\u6CE2\u63DB\u8DEF\u593E\u64CA\u3002": "Two timber bridges converge at the lakeside pavilion. Use six lane platforms and two shared platforms to stop five shifting attacks.",
+  "5 \u6CE2 \u2022 \u96D9\u8DEF\u532F\u6D41 \u2022 \u6230\u8853\u8B0E\u984C": "5 waves \xB7 Two converging lanes \xB7 Tactical",
+  "\u6230\u8853\u5EFA\u8B70\uFF1A\u9996\u6CE2\u5317\u8DEF\u65A5\u5019\u8ACB\u5148\u914D\u7F6E\u300C\u7A7F\u96F2\u7BAD\u6A13\u300D\uFF1B\u65CB\u5203\u6A5F\u95DC\u70BA\u7834\u7532\u8F14\u52A9\u5854\uFF0C\u7559\u5F85\u91CD\u7532\u6216\u532F\u6D41\u53E3\u642D\u914D\u8F38\u51FA\u5854\u4F7F\u7528\u3002": "Open with an Arrow Tower on the north lane. Save Blade Wheels for armor at the junction and pair them with damage towers.",
+  "\u7559\u610F\u4E0A\u65B9\u4F86\u8972\u8DEF\u7DDA\u5716\u793A\uFF01\u958B\u5C40\u5148\u65BC\u5317\u8DEF\u7BC9\u300C\u7A7F\u96F2\u7BAD\u6A13\u300D\u524B\u65A5\u5019\uFF0C\u52FF\u55AE\u9760\u9CF4\u9418\uFF0B\u65CB\u5203": "Watch the lane icons. Build an Arrow Tower on the north bridge first.",
+  \u93E1\u6E56\u5B89\u703E: "Mirror Lake Secured",
+  "\u4E94\u6CE2\u96D9\u8DEF\u5947\u8972\u5DF2\u65BC\u6C34\u69AD\u524D\u5168\u6578\u74E6\u89E3\uFF0C\u93E1\u6E56\u9577\u6A4B\u71C8\u706B\u4F9D\u820A\u6EAB\u67D4\u9577\u660E\uFF01": "All five assaults fell at the pavilion. The lakeside lanterns still glow.",
+  \u68E7\u6A4B\u5931\u5B88: "Trestle Lost",
+  "\u6575\u8ECD\u7A81\u7834\u4E86\u6C34\u69AD\u8207\u68E7\u6A4B\u9632\u7DDA\u3002\u8A66\u8457\u642D\u914D\u65CB\u5203\u7834\u7532\u3001\u9CF4\u9418\u63D0\u901F\u8207\u532F\u6D41\u9632\u7DDA\u518D\u6230\uFF01": "The enemy broke through. Pair armor break with Bell Shrine buffs and concentrate damage at the junction.",
+  \u7D05\u6885\u53E4\u95DC: "Red Plum Pass",
+  "\u5317\u5EAD\u9577\u968E\u6B63\u9053\u8CAB\u7A7F\u5169\u5EA7\u4E7E\u77F3\u7515\u57CE\u76F4\u901A\u6731\u6F06\u95DC\u9580\uFF1B\u897F\u5074\u6DF1\u5CFD\u6377\u5F91\u65BC\u7B2C 3 \u6CE2\u958B\u555F\u4E26\u65BC\u9580\u524D\u5408\u6D41\uFF01\u4E5D\u5EA7\u7BC9\u53F0\u517C\u9867\u9060\u5C04\u3001\u5074\u7FFC\u4F0F\u64CA\u8207\u7D42\u672B\u5171\u9632\u3002": "The east stair crosses two stone courtyards to the gate. A western ravine opens in wave 3 and joins the main road. Nine platforms cover both approaches.",
+  "6 \u6CE2 \u2022 \u6771\u968E\u897F\u5CFD \u2022 \u7D05\u7FBD\u93AE\u95DC\u8005": "6 waves \xB7 East stair and west ravine \xB7 Redfeather Warden",
+  "\u6230\u8853\u5EFA\u8B70\uFF1A\u958B\u5C40\u5148\u65BC\u6771\u968E\u300C\u6771\u95DC\u521D\u671B\u53F0\u300D\u7BC9\u300C\u7A7F\u96F2\u7BAD\u6A13\u300D\u6514\u622A\u65A5\u5019\uFF08\u52FF\u55AE\u9760\u9CF4\u9418\uFF0B\u65CB\u5203\uFF09\uFF0C\u4E26\u9810\u7559\u897F\u5CFD\u4F0F\u5175\u53F0\u9632\u5099\u7B2C 3 \u6CE2\u5947\u8972\u3002": "Build an Arrow Tower at East Watch to stop scouts. Reserve a western platform for the wave 3 ambush.",
+  "\u958B\u5C40\u5148\u65BC\u6771\u968E\u7BC9\u300C\u7A7F\u96F2\u7BAD\u6A13\u300D\u524B\u65A5\u5019\uFF1B\u897F\u5CFD\u4F0F\u9053\uFF08\u5DE6\u4E0B\u7425\u73C0\u6A19\u8A18\uFF09\u5C07\u65BC\u7B2C 3 \u6CE2\u958B\u555F\uFF01": "Open with an Arrow Tower on the east stair. The amber-marked western ravine opens in wave 3.",
+  \u7D05\u7FBD\u93AE\u95DC\u8005: "Redfeather Warden",
+  \u53E4\u95DC\u91CD\u660E: "Red Plum Pass Secured",
+  "\u7D05\u7FBD\u93AE\u95DC\u8005\u8207\u96D9\u7DDA\u5BD2\u8ECD\u7686\u5DF2\u6557\u9000\uFF0C\u7D05\u6885\u53E4\u95DC\u6731\u9580\u6696\u71C8\u6620\u7167\u9577\u968E\u5B89\u7136\u7121\u6059\uFF01": "The Redfeather Warden and both attack columns are defeated. The lanterns at the crimson gate glow on.",
+  \u53E4\u95DC\u5931\u5B88: "Red Plum Pass Lost",
+  "\u6575\u8ECD\u653B\u7834\u4E86\u7D05\u6885\u53E4\u95DC\u6731\u6F06\u5927\u9580\u3002\u8A66\u8457\u65BC\u6771\u968E\u65E9\u6BB5\u8A2D\u7BAD\u6A13\u3001\u897F\u5CFD\u88DC\u971C\u71C8\u8207\u7BAD\u6A13\u3001\u9580\u524D\u914D\u65CB\u5203\u7834\u7532\u518D\u6230\uFF01": "Build Arrow Towers early on the east stair, add a Frost Lantern in the ravine and use a Blade Wheel at the gate.",
+  \u7AF9\u5F91\u75BE\u5F71\u65A5\u5019: "Bamboo trail scouts",
+  \u7BAD\u6A13\u6CBF\u5F4E\u4F4D\u91CD\u8907\u96C6\u706B: "Arrow Towers can fire at the same groups around the bends",
+  \u7FE0\u7532\u5148\u92D2\u8B77\u8DEF: "Jade vanguard advance",
+  "\u9707\u5C71\u7832\u53EF\u6253\u6210\u968A\u5148\u92D2\uFF0C\u66DC\u967D\u93E1\u524B\u91CD\u7532": "Use a Mortar against groups and a Sun Mirror against armor",
+  \u5730\u87EC\u7A74\u4F0F\u7A81\u8972: "Burrowing ambush",
+  \u93AE\u9B42\u7B26\u53F0\u53EF\u63ED\u9732\u6F5B\u5730\u4F0F\u5175: "Spirit Seals reveal burrowers",
+  \u7FE0\u7532\u593E\u5E36\u88C2\u5B62: "Jade armor escorts splitters",
+  \u7B49\u5B62\u9AD4\u88C2\u958B\u518D\u4EE5\u843D\u96F7\u6E05\u5834: "Use Storm Altars after the beetles split",
+  \u7AF9\u9B41\u91CD\u7532\u7834\u95DC: "The Bamboo Sentinel attacks",
+  "\u66DC\u967D\u93E1\u5C0D\u4ED8\u7AF9\u9B41\u91CD\u7532\uFF1B\u7834\u9632\u671F\u96C6\u4E2D\u8F38\u51FA": "Use Sun Mirrors against armor and focus fire when it breaks",
+  "\u5357\u7210\u65A5\u5019\uFF0C\u5317\u7926\u5148\u92D2": "South scouts, north vanguard",
+  "\u5357\u5317\u53E3\u5404\u6709\u4E00\u968A\uFF0C\u5169\u7DDA\u90FD\u7559\u706B\u529B": "Cover both entrances",
+  "\u5317\u7DDA\u539A\u7532\uFF0C\u5357\u7DDA\u88C2\u5B62": "North armor, south splitters",
+  \u7832\u5F48\u53EF\u540C\u6642\u58D3\u5236\u7D50\u968A\u7926\u5175: "Mortar shells hit clustered miners",
+  \u7210\u5320\u6148\u91AB\u8DDF\u968A: "Forge healers join the march",
+  "\u6BD2\u50B7\u6291\u5236\u540C\u968A\u6CBB\u7642\uFF0C\u5148\u524A\u91AB\u5175": "Use poison to reduce healing or focus the healers",
+  "\u6398\u571F\u8755\u706B\uFF0C\u9727\u7FBD\u593E\u653B": "Burrowers and gliders flank",
+  "\u7B26\u53F0\u63ED\u9732\u5730\u5E95\u4F0F\u5175\uFF1B\u971C\u71C8\u7559\u6162\u706B\u7DDA": "Reveal burrowers with a Spirit Seal and slow the ground push with frost",
+  "\u7194\u9444\u5DE8\u76E3\uFF0C\u5317\u7926\u589E\u63F4": "Molten Overseer and north reinforcements",
+  "\u7B26\u53F0\u5C01\u4F4F\u9996\u9818\u53EC\u7FA4\uFF0C\u9707\u5C71\u7832\u540C\u843D\u96F7\u6E05\u589E\u63F4": "Use Spirit Seals to block summons. Mortars and lightning clear reinforcements",
+  \u98A8\u68E7\u5169\u53E3\u65A5\u5019: "Scouts on both sky walks",
+  \u77F3\u53F0\u540C\u6642\u671B\u4F4F\u5317\u5357\u6728\u6A4B: "Central platforms cover both bridges",
+  \u96F2\u7FD4\u98DB\u7FFC\u51FA\u73FE: "Gliders over the clouds",
+  \u5FA1\u98A8\u5E61\u514B\u5236\u7A7A\u4E2D\u76EE\u6A19: "Wind Banners counter airborne enemies",
+  \u5FEB\u7FFC\u8B77\u9001\u5F15\u98A8\u9F13: "Gliders escort war drummers",
+  "\u5FA1\u98A8\u5E61\u6514\u98DB\u7FFC\uFF0C\u7B26\u53F0\u53EF\u5C01\u4F4F\u9F13\u624B": "Use Wind Banners against gliders and Spirit Seals against drummers",
+  "\u5169\u6A4B\u9023\u885D\uFF0C\u9F13\u8072\u8D81\u52E2": "Drums drive a twin-bridge charge",
+  \u971C\u71C8\u5854\u5C07\u63D0\u901F\u968A\u4F0D\u91CD\u65B0\u62C9\u958B: "Frost Lanterns separate the boosted formations",
+  \u5B64\u9DB4\u4F7F\u9060\u5F81: "The Crane Windcaller attacks",
+  "\u5FA1\u98A8\u5E61\u514B\u9996\u9818\u75BE\u9663\uFF0C\u7B26\u53F0\u53EF\u5C01\u4F4F\u9F13\u98A8": "Wind Banners blunt the rush; Spirit Seals can suppress it",
+  "\u5317\u5824\u65A5\u5019\uFF0C\u5357\u6FA4\u88C2\u5B62": "North scouts, south splitters",
+  "\u5169\u8DEF\u5165\u9598\uFF0C\u512A\u5148\u5728\u532F\u6D41\u53E3\u7E8C\u529B": "Reinforce the junction before both lanes meet",
+  \u8606\u5F71\u4F0F\u5175\u63DB\u7DDA: "Reed-bank ambush",
+  "\u5169\u500B\u8606\u8DEF\u53E3\u90FD\u6709\u6F5B\u5730\u4F0F\u5175\uFF1B\u7B26\u53F0\u53EF\u63ED\u9732": "Burrowers use both entrances. Reveal them with Spirit Seals",
+  \u6FA4\u5FC3\u85E5\u5E2B\u96C6\u7D50: "Marsh healers assemble",
+  \u5206\u5169\u7DDA\u7528\u6BD2\u50B7\u58D3\u4F4E\u6CBB\u7642: "Use poison on both lanes to cut healing",
+  \u534A\u9014\u98DB\u7FFC\u7A7F\u6FA4: "Gliders cross the marsh",
+  "\u5916\u5824\u914D\u7F6E\u5FA1\u98A8\u5E61\uFF1B\u7B26\u53F0\u63ED\u9732\u5730\u9762\u4F0F\u5175": "Place Wind Banners by the outer dike and reveal burrowers with Spirit Seals",
+  \u6CE5\u6FA4\u64C2\u9F13\u7A81\u570D: "War drums in the mud",
+  "\u5BC6\u96C6\u90E8\u968A\u6015\u7832\uFF1B\u6BD2\u5854\u7559\u7D66\u91AB\u5175": "Mortars punish dense groups. Keep poison on the healers",
+  "\u8606\u738B\u62AC\u6F6E\uFF0C\u88C2\u5B62\u518D\u8D77": "The Tide King rallies splitters",
+  "\u7B26\u53F0\u5C01\u53EC\u63F4\uFF1B\u843D\u96F7\u6E05\u5C0F\u602A\uFF0C\u9996\u9818\u7834\u7DBB\u518D\u96C6\u706B": "Block summons with Spirit Seals and clear adds with lightning",
+  \u77F3\u6901\u88C2\u5B62\u548C\u65A5\u5019: "Crypt splitters and scouts",
+  "\u88C2\u5B62\u4EA1\u5F8C\u518D\u5206\u88C2\uFF0C\u5B88\u597D\u8F49\u89D2": "Guard the turns; beetles split when defeated",
+  \u51A5\u5ECA\u6F5B\u5730\u63DB\u7DDA: "Burrowers switch galleries",
+  \u5169\u5074\u9577\u5ECA\u7528\u7B26\u53F0\u63ED\u9732\u4F0F\u5175: "Use Spirit Seals to reveal them in both long corridors",
+  \u93E1\u76FE\u63A9\u8B77\u51A5\u91AB: "Mirror guards escort crypt healers",
+  "\u6BD2\u5854\u58D3\u6CBB\u7642\uFF0C\u7834\u7532\u5854\u7559\u5C0D\u93E1\u76FE": "Poison counters healing; use Blade Wheels to break mirror armor",
+  \u53E4\u9F13\u62C9\u5FEB\u51B7\u71C8\u4F0F\u7DDA: "Drums speed up the crypt ambush",
+  \u7832\u53F0\u6D88\u6EC5\u5BC6\u96C6\u7A81\u64CA\u968A: "Mortars clear dense assault groups",
+  \u4E03\u91CD\u77F3\u9580\u91CD\u7532: "Heavy armor at the seventh gate",
+  "\u66DC\u967D\u93E1\u5C0D\u9AD8\u8840\u91CF\u5B88\u885B\uFF1B\u5FA1\u98A8\u5E61\u5B88\u98DB\u7FFC": "Use Sun Mirrors against armored guards and Wind Banners against flyers",
+  \u93AE\u9675\u77F3\u885B\u9589\u7532: "The Tombstone Guardian closes its armor",
+  "\u66DC\u967D\u93E1\u5C0D\u4ED8\u9589\u7532\uFF0C\u77F3\u885B\u9732\u6838\u6642\u518D\u96C6\u706B": "Use Sun Mirrors against armor and focus the exposed core",
+  \u96D9\u574A\u5DE1\u8072: "Patrols in both wards",
+  \u5148\u7A69\u4F4F\u5169\u689D\u9032\u57CE\u8DEF: "Hold both approaches into the city",
+  "\u5357\u5DF7\u88C2\u5B62\uFF0C\u5317\u8857\u93E1\u76FE": "South splitters, north mirror guards",
+  "\u9023\u96F7\u6536\u5B62\u5B50\uFF0C\u65CB\u5203\u62C6\u93E1\u7532": "Lightning clears the splitters; blades break mirror armor",
+  \u98DB\u7FFC\u968A\u7A7F\u71C8\u9663: "Gliders through the lanterns",
+  \u5169\u8DEF\u7528\u5FA1\u98A8\u5E61\u5C0D\u7A7A: "Use Wind Banners on both streets",
+  \u5BAE\u9580\u539A\u7532\u91AB\u968A: "Armored medics at the palace",
+  "\u6291\u5236\u91AB\u5175\u6CBB\u7642\uFF0C\u518D\u7528\u66DC\u967D\u93E1\u653B\u539A\u7532": "Suppress healing, then focus armored enemies with Sun Mirrors",
+  \u5317\u8857\u4E09\u5C64\u4F0F\u64CA: "Triple ambush on the north street",
+  "\u7B26\u53F0\u63ED\u9732\u6F5B\u5730\uFF0C\u7832\u5854\u6253\u6210\u5718\u968A\u4F0D": "Spirit Seals reveal burrowers while mortars clear their groups",
+  \u5FA1\u8857\u98DB\u7532\u7E3D\u653B: "Final assault on the imperial road",
+  "\u5FA1\u98A8\u5E61\u653B\u98DB\u7FFC\uFF0C\u7B26\u53F0\u53EF\u5C01\u4F4F\u9F13\u540C\u91AB": "Wind Banners counter gliders; Spirit Seals suppress healing and drums",
+  \u7981\u8ECD\u7763\u738B\u6230\u9F13: "The Marshal sounds its war drum",
+  "\u5FA1\u98A8\u5E61\u524B\u9996\u9818\u75BE\u9663\uFF0C\u7B26\u53F0\u5C01\u4F4F\u9F13\u98A8": "Use Wind Banners or Spirit Seals to blunt the boss rush",
+  \u5169\u9053\u5148\u92D2\u5171\u9032: "Vanguard on both trails",
+  "\u8FD1\u53E3\u5148\u901F\u5C04\uFF0C\u7832\u9663\u8B77\u5169\u7FFC\u4E2D\u6BB5": "Open with rapid fire and support both routes with mortars",
+  \u96F7\u9053\u7834\u77F3\u8207\u88C2\u5B62: "Thunder road splitters",
+  \u843D\u96F7\u6355\u6349\u5206\u88C2\u5F8C\u7684\u5C0F\u7FA4: "Chain lightning catches smaller enemies after they split",
+  \u4F0F\u5175\u8207\u9060\u7FFC\u540C\u95D6: "Burrowers and gliders advance",
+  "\u7B26\u53F0\u63ED\u9732\u6F5B\u5730\uFF0C\u5FA1\u98A8\u5E61\u5B88\u7A7A": "Reveal burrowers with Spirit Seals and use Wind Banners against gliders",
+  "\u98A8\u9698\u64C2\u9F13\uFF0C\u91AB\u5175\u58D3\u9663": "War drums and healers at the pass",
+  "\u7528\u6E1B\u7642\u6291\u5236\u88DC\u7D66\uFF0C\u52FF\u8B93\u9F13\u624B\u904E\u4E2D\u6A4B": "Reduce healing and stop drummers before the central bridge",
+  \u5C71\u53E3\u88C2\u5B62\u8207\u98DB\u7FFC: "Splitters and gliders at the gate",
+  \u5C0D\u7A7A\u540C\u7BC4\u570D\u5854\u4EA4\u53C9\u5C01\u9396\u532F\u6D41: "Overlap your splash damage and anti-air near the junction",
+  \u96D9\u8DEF\u91CD\u76FE\u9589\u9396: "Twin shield columns",
+  \u7834\u7532\u548C\u66DC\u967D\u9060\u5C04\u5148\u6253\u539A\u76FE: "Use armor break and long-range Sun Mirrors against heavy shields",
+  \u96F7\u5EAD\u7E3D\u653B: "Assault on the Thunder Court",
+  "\u7832\u706B\u58D3\u7FA4\uFF1B\u7B26\u53F0\u63ED\u9732\u3001\u5FA1\u98A8\u5E61\u5C0D\u7A7A": "Mortars clear crowds. Bring Spirit Seals and Wind Banners for special enemies",
+  \u96F7\u7344\u93AE\u738B\u64F2\u4EE4: "The Thunder Gaoler gives the signal",
+  "\u66DC\u967D\u93E1\u514B\u96F7\u7532\uFF1B\u6838\u5FC3\u7834\u9632\u6642\u5168\u529B\u96C6\u706B": "Sun Mirrors hurt thunder armor. Focus the core when it opens",
+  "\u65A5\u5019 \xD710": "Scouts \xD710",
+  "\u7A7F\u96F2\u7BAD\u6A13\u901F\u5C04\uFF08\u52FF\u55AE\u9760\u9CF4\u9418\uFF0B\u65CB\u5203\uFF09": "Open with an Arrow Tower rather than bells and blades alone",
+  "\u65A5\u5019 \xD78 \u2022 \u76FE\u885B \xD74": "Scouts \xD78 \xB7 Shield Guards \xD74",
+  "\u843D\u96F7\uFF0F\u65CB\u5203\u7834\u7532": "Use lightning or break armor with blades",
+  "\u7FA4\u87F2 \xD716 \u2022 \u65A5\u5019 \xD76": "Frost Swarm \xD716 \xB7 Scouts \xD76",
+  \u843D\u96F7\u6E05\u7FA4: "Use chain lightning on groups",
+  "\u93E1\u76FE\u885B \xD72 \u2022 \u76FE\u885B \xD74 \u2022 \u7FA4\u87F2 \xD712": "Mirror Guards \xD72 \xB7 Shield Guards \xD74 \xB7 Frost Swarm \xD712",
+  \u65CB\u5203\u7834\u7532\u8F14\u52A9: "Blade Wheels break armor",
+  "\u9727\u7FBD\u7378 \xD73 \u2022 \u93E1\u76FE\u885B \xD73 \u2022 \u76FE\u885B \xD75": "Mist Beasts \xD73 \xB7 Mirror Guards \xD73 \xB7 Shield Guards \xD75",
+  \u971C\u71C8\u7DE9\u901F\u6291\u885D: "Frost Lanterns slow charging beasts",
+  "\u9727\u7FBD\u7378 \xD74 \u2022 \u93E1\u76FE\u885B \xD74 \u2022 \u7FA4\u87F2 \xD720": "Mist Beasts \xD74 \xB7 Mirror Guards \xD74 \xB7 Frost Swarm \xD720",
+  "\u843D\u96F7\uFF0B\u971C\u71C8\u63A7\u5834": "Combine chain lightning with frost",
+  "\u93E1\u76FE\u885B \xD75 \u2022 \u9727\u7FBD\u7378 \xD75 \u2022 \u76FE\u885B \xD79": "Mirror Guards \xD75 \xB7 Mist Beasts \xD75 \xB7 Shield Guards \xD79",
+  "\u9CF4\u9418\u63D0\u901F\uFF0B\u65CB\u5203\u7834\u7532": "Buff nearby towers with a bell and break armor with blades",
+  "\u971C\u5CA9\u5DE8\u50CF\uFF08\u9996\u9818\uFF09\u2022 \u93E1\u76FE\uFF0F\u9727\u7FBD\u8B77\u885B": "Froststone Colossus \xB7 Mirror Guards and Mist Beasts",
+  "\u7834\u9632\u671F\u7BAD\u6A13\uFF0B\u843D\u96F7\u96C6\u706B": "Focus the exposed core with arrows and lightning",
+  "\u5317\u8DEF\u8A66\u63A2\uFF1A\u65A5\u5019 \xD78": "North bridge: Scouts \xD78",
+  "\u5357\u8DEF\u7834\u6D6A\uFF1A\u93E1\u76FE\u885B \xD71 \u2022 \u76FE\u885B \xD72 \u2022 \u65A5\u5019 \xD76": "South bridge: Mirror Guard \xD71 \xB7 Shield Guards \xD72 \xB7 Scouts \xD76",
+  "\u96D9\u6A4B\u9F4A\u9032\uFF1A\u7FA4\u87F2 \xD716 \u2022 \u93E1\u76FE\u885B \xD72": "Both bridges: Frost Swarm \xD716 \xB7 Mirror Guards \xD72",
+  "\u843D\u96F7\u6E05\u7FA4\uFF0B\u532F\u6D41\u5B88\u5099": "Use lightning at the junction",
+  "\u5357\u5317\u8F2A\u653B\uFF1A\u9727\u7FBD\u7378 \xD74 \u2022 \u93E1\u76FE\u885B \xD72": "Alternating lanes: Mist Beasts \xD74 \xB7 Mirror Guards \xD72",
+  "\u93E1\u6E56\u6C7A\u6230\uFF1A\u96D9\u8DEF\u7E3D\u653B \u2022 \u93E1\u76FE \xD74 \u2022 \u9727\u7FBD \xD74": "Lake finale: Mirror Guards \xD74 \xB7 Mist Beasts \xD74",
+  "\u9CF4\u9418\uFF0B\u65CB\u5203\uFF0B\u6C34\u69AD\u96C6\u706B": "Buff and break armor near the pavilion",
+  "\u6771\u968E\u65A5\u5019 \xD79\uFF08\u897F\u5CFD\u7B2C3\u6CE2\u958B\u555F\uFF09": "East scouts \xD79 \xB7 West ravine opens in wave 3",
+  "\u6771\u968E\u91CD\u7532\uFF1A\u76FE\u885B \xD73 \u2022 \u93E1\u76FE \xD71 \u2022 \u65A5\u5019 \xD75": "East armor: Shield Guards \xD73 \xB7 Mirror Guard \xD71 \xB7 Scouts \xD75",
+  "\u65CB\u5203\u7834\u7532\uFF0F\u843D\u96F7\uFF08\u4E0B\u6CE2\u897F\u5CFD\u555F\u52D5\uFF01\uFF09": "Use blades or lightning; the west ravine opens next",
+  "\u897F\u5CFD\u958B\u555F\uFF1A\u65A5\u5019 \xD76\u30FB\u9727\u7FBD \xD72 \uFF0B \u6771\u968E\u7FA4\u87F2 \xD78": "West: Scouts \xD76 and Mist Beasts \xD72 \xB7 East: Frost Swarm \xD78",
+  "\u897F\u5CFD\u7BAD\u6A13\uFF0B\u971C\u71C8\u7DE9\u901F": "Cover the west with arrows and frost",
+  "\u96D9\u7DDA\u6DF7\u7DE8\uFF1A\u93E1\u76FE \xD74 \u2022 \u76FE\u885B \xD73 \u2022 \u9727\u7FBD \xD72 \u2022 \u7FA4\u87F2 \xD710": "Mirror Guards \xD74 \xB7 Shield Guards \xD73 \xB7 Mist Beasts \xD72 \xB7 Frost Swarm \xD710",
+  "\u843D\u96F7\u6E05\u7FA4\uFF0B\u65CB\u5203\u7834\u7532": "Chain lightning clears crowds while blades break armor",
+  "\u91CD\u76FE\u7A81\u9032\uFF1A\u93E1\u76FE \xD75 \u2022 \u76FE\u885B \xD74 \u2022 \u9727\u7FBD \xD76": "Heavy push: Mirror Guards \xD75 \xB7 Shield Guards \xD74 \xB7 Mist Beasts \xD76",
+  "\u971C\u71C8\u6291\u885D\uFF0B\u65CB\u5203\u7834\u7532\uFF0B\u9CF4\u9418\u63D0\u901F": "Slow with frost, break armor, and buff towers with a bell",
+  "\u7D05\u7FBD\u93AE\u95DC\u8005\uFF08\u9996\u9818\uFF09\uFF0B \u897F\u5CFD\u9727\u7FBD\u7A81\u9032": "Redfeather Warden \xB7 Mist Beasts in the west",
+  "\u65CB\u5203\u7834\u7532\u30FB\u971C\u71C8\u7DE9\u901F\u30FB\u7834\u9632\u671F\u96C6\u706B": "Break armor, slow with frost and focus the exposed boss",
+  \u9752\u7AF9\u5916\u54E8: "Bamboo Outpost",
+  \u5C71\u5F91\u65E9\u9632: "Trail Lookout",
+  \u5317\u9A5B\u77F3\u58A9: "North Road Pillar",
+  \u77F3\u968E\u5148\u92D2: "Stone Stair Vanguard",
+  \u56DE\u98A8\u53F0: "Wind Platform",
+  \u66F2\u5F91\u8F49\u89D2: "Winding Turn",
+  \u7AF9\u5F71\u5F8C\u885B: "Bamboo Rearguard",
+  \u95DC\u9580\u5357\u7FFC: "South Gate Wing",
+  \u53E4\u9053\u77AD\u81FA: "Old Road Watch",
+  \u5357\u7210\u5916\u67B6: "South Forge Scaffold",
+  \u7194\u9435\u68E7\u53F0: "Foundry Trestle",
+  \u5317\u7926\u521D\u54E8: "North Mine Watch",
+  \u5317\u5CA9\u9AD8\u53F0: "North Ridge Platform",
+  \u7210\u908A\u77AD\u53F0: "Forge Lookout",
+  \u9435\u6A4B\u4E2D\u6A1E: "Iron Bridge Junction",
+  \u96D9\u8DEF\u706B\u53E3: "Twin Flues",
+  \u8D64\u7210\u5B88\u53F0: "Cinnabar Guard Post",
+  \u7926\u9580\u5074\u5854: "Mine Gate Flank",
+  \u5357\u68E7\u521D\u671B: "South Skywalk",
+  \u96F2\u6E21\u7D22\u6A4B: "Cloud Crossing",
+  \u5317\u5D16\u807D\u98A8: "North Wind Cliff",
+  \u5317\u98A8\u5DD6\u81FA: "North Cliff Platform",
+  \u5169\u6A4B\u6CD5\u58C7: "Twin Bridge Altar",
+  \u61F8\u7A7A\u6CD5\u5EA7: "High Shrine",
+  \u89C0\u661F\u5074\u81FA: "Stargazer Platform",
+  \u9053\u89C0\u524D\u57D5: "Temple Approach",
+  \u6BBF\u9580\u5916\u885B: "Outer Temple Guard",
+  \u5317\u6FA4\u671B\u81FA: "North Marsh Watch",
+  \u8606\u8569\u5317\u5EA7: "North Reed Platform",
+  \u5357\u6FA4\u671B\u81FA: "South Marsh Watch",
+  \u6728\u6A4B\u5357\u5EA7: "South Boardwalk",
+  \u8606\u9593\u4E2D\u81FA: "Reed Center",
+  \u6FA4\u5FC3\u70AE\u4F4D: "Marsh Mortar Post",
+  \u6C34\u5BE8\u5317\u5074: "Stockade North",
+  \u6C34\u9598\u5357\u5074: "South Floodgate",
+  \u5BE8\u9580\u5F29\u4F4D: "Gate Crossbow Post",
+  \u672B\u6BB5\u77AD\u81FA: "Final Lookout",
+  \u77F3\u6901\u524D\u5BA4: "Sarcophagus Antechamber",
+  \u6C89\u9675\u6A6B\u5ECA: "Burial Gallery",
+  \u51B7\u71C8\u5165\u53E3: "Cold Lantern Entrance",
+  \u5BD2\u77F3\u5893\u5ECA: "Froststone Passage",
+  \u4E2D\u6BBF\u77F3\u67F1: "Central Hall Pillar",
+  \u51A5\u71ED\u81FA\u5EA7: "Crypt Lantern Platform",
+  \u53E4\u9675\u6298\u8FD4: "Necropolis Bend",
+  \u77F3\u885B\u9577\u58A9: "Stone Guard Dais",
+  \u5C01\u9675\u5F8C\u5EA7: "Sealed Tomb Rear",
+  \u7D42\u9580\u5916\u53F0: "Inner Gate Approach",
+  \u5317\u8857\u524D\u6A13: "North Street Watch",
+  \u6731\u96C0\u8857\u53E3: "Vermilion Junction",
+  \u5357\u5DF7\u524D\u6A13: "South Alley Watch",
+  \u5357\u8857\u5F29\u9663: "South Crossbow Post",
+  \u9418\u6A13\u4EA4\u53C9\u53E3: "Bell Tower Crossing",
+  \u5FA1\u8857\u5074\u574A: "Imperial Street Flank",
+  \u7D2B\u91D1\u5DF7\u5916: "Gilded Alley",
+  \u7687\u9580\u4E0B\u81FA: "Palace Gate Platform",
+  \u5167\u57CE\u71C8\u5EA7: "Inner Lantern Post",
+  \u7687\u57CE\u672B\u81FA: "City Rearguard",
+  \u96F7\u5D16\u5317\u9996: "North Thunder Cliff",
+  \u88C2\u98A8\u6A4B\u81FA: "Windbreak Bridge",
+  \u5357\u5DBA\u524D\u92D2: "South Ridge Vanguard",
+  \u61F8\u5D16\u5357\u5EA7: "South Cliff Platform",
+  \u96D9\u5CF0\u5019\u98A8: "Twin Peaks Watch",
+  \u5929\u9580\u4E2D\u6A1E: "Thundergate Junction",
+  \u96F7\u81FA\u61F8\u58C1: "Thunder Platform",
+  \u6298\u8C37\u5F8C\u81FA: "Ravine Rearguard",
+  \u672B\u57CE\u80CC\u98A8: "Leeward Watch",
+  \u5929\u9580\u5916\u810A: "Outer Citadel Ridge",
+  \u5317\u5DBA\u54E8\u53F0: "North Ridge Watch",
+  \u96EA\u5761\u9AD8\u53F0: "Snow Slope Platform",
+  \u6771\u5D16\u7BC9\u53F0: "East Cliff Platform",
+  \u4E2D\u5EAD\u8981\u885D: "Courtyard Junction",
+  \u5BD2\u8C37\u5167\u53F0: "Inner Ravine",
+  \u897F\u5DBA\u8F49\u89D2: "West Ridge Turn",
+  \u4E0B\u5761\u77F3\u53F0: "Downhill Platform",
+  \u9580\u524D\u885B\u53F0: "Gate Guard Post",
+  \u5357\u57A3\u671B\u53F0: "South Wall Lookout",
+  "\u5317\u5CB8\u6A4B\u982D (\u5317\u8DEF)": "North Bank (North)",
+  "\u5317\u68E7\u66F2\u58A9 (\u5317\u8DEF)": "North Trestle Bend (North)",
+  "\u7FE0\u5DBC\u5317\u54E8 (\u5317\u8DEF)": "Jade Isle Watch (North)",
+  "\u5357\u6C40\u6A4B\u982D (\u5357\u8DEF)": "South Bank (South)",
+  "\u5357\u68E7\u6708\u58A9 (\u5357\u8DEF)": "Moon Trestle (South)",
+  "\u5BD2\u6C40\u5357\u54E8 (\u5357\u8DEF)": "Cold Shore Watch (South)",
+  "\u532F\u6D41\u524D\u6A1E (\u96D9\u8DEF\u5171\u7528)": "Bridge Junction (Shared)",
+  "\u6C34\u69AD\u5F8C\u885B (\u96D9\u8DEF\u5171\u7528)": "Pavilion Rearguard (Shared)",
+  "\u6771\u95DC\u521D\u671B\u53F0 (\u6771\u6B63\u9053)": "East Watch (East)",
+  "\u4E0A\u7515\u77F3\u53F0 (\u6771\u6B63\u9053)": "Upper Barbican (East)",
+  "\u6885\u5F71\u8F49\u89D2\u53F0 (\u6771\u6B63\u9053)": "Plumshade Bend (East)",
+  "\u4E8C\u7515\u5167\u5EAD\u53F0 (\u4E2D\u6A1E)": "Inner Courtyard (Center)",
+  "\u897F\u5CFD\u4F0F\u5175\u53F0 (\u897F\u5CFD\u9053)": "West Ravine Ambush (West)",
+  "\u897F\u5D16\u65B7\u5F8C\u53F0 (\u897F\u5CFD\u9053)": "West Cliff Rearguard (West)",
+  "\u5408\u6D41\u93AE\u77F3\u53F0 (\u5408\u6D41\u524D)": "Junction Watch (Before Merge)",
+  "\u6731\u9580\u5317\u885B\u53F0 (\u5408\u6D41\u5F8C)": "Crimson Gate North (After Merge)",
+  "\u6731\u9580\u5357\u8B77\u53F0 (\u5408\u6D41\u5F8C)": "Crimson Gate South (After Merge)",
+  \u9707\u5C71\u7832: "Siege Mortar",
+  \u9060\u7A0B\u5EF6\u6642\u7206\u7834: "Long-range delayed blast",
+  "\u7FA4\u6575\u30FB\u5206\u88C2": "Crowds \xB7 Splitters",
+  \u9707\u5C71\u9676\u7832: "Ceramic Mortar",
+  "\u7832\u5F48\u5EF6\u6642\u843D\u5730\uFF0C\u70B8\u50B7\u5708\u5167\u5730\u9762\u6575\u8ECD\uFF1B\u98DB\u884C\u6575\u8ECD\u53EA\u53D7\u5C11\u91CF\u50B7\u5BB3\u3002": "Shells land after a short delay and damage nearby ground units. Airborne enemies take less damage.",
+  \u8D64\u7210\u81FC\u70AE: "Cinnabar Mortar",
+  "\u88DD\u85E5\u5347\u7D1A\uFF0C\u7206\u70B8\u76F4\u5F91\u52A0\u5927\uFF0C\u5C0D\u5217\u968A\u91CD\u7532\u6709\u6548\u3002": "A larger blast hits clustered armor harder.",
+  \u5D29\u5DBD\u5DE8\u70AE: "Mountainbreaker Mortar",
+  "\u539A\u58C1\u91CD\u70AE\u58D3\u5236\u5927\u7FA4\u6575\u8ECD\uFF0C\u7206\u5FC3\u50B7\u5BB3\u6700\u9AD8\u3002": "Wide bombardment suppresses large groups. Hits hardest at the center.",
+  \u9752\u7634\u7F48: "Venom Jar",
+  "\u6301\u7E8C\u6BD2\u50B7\u30FB\u7981\u7642": "Poison damage \xB7 Anti-healing",
+  "\u85E5\u5E2B\u30FB\u91CD\u7532": "Healers \xB7 Armor",
+  \u9752\u7634\u8349\u7F48: "Herbal Venom Jar",
+  "\u6BD2\u6C23\u8513\u5EF6\u5230\u76EE\u6A19\u8EAB\u65C1\uFF0C\u6301\u7E8C\u6263\u8840\uFF1B\u53D7\u6BD2\u8005\u7372\u5F97\u5605\u6CBB\u7642\u6E1B\u5C11\u4E03\u6210\u3002": "Poison spreads around the target and cuts healing received by 70%.",
+  \u767E\u8349\u6BD2\u9F0E: "Hundred-Herb Cauldron",
+  "\u66F4\u5927\u6BD2\u9727\uFF0C\u6301\u7E8C\u6642\u9593\u589E\u52A0\uFF1B\u540C\u985E\u4E2D\u6BD2\u5237\u65B0\u800C\u5514\u758A\u52A0\u3002": "A bigger cloud poisons for longer. Reapplying poison refreshes it instead of stacking.",
+  \u842C\u8831\u9752\u9F0E: "Emerald Blight Cauldron",
+  "\u6BD2\u6C23\u53EF\u8986\u84CB\u9577\u968A\uFF0C\u5F37\u529B\u524A\u5F31\u91AB\u7642\u652F\u63F4\u3002": "A wide poison cloud shuts down healing across long enemy lines.",
+  \u66DC\u967D\u93E1: "Sun Mirror",
+  "\u9577\u5C04\u7A0B\u5149\u675F\u30FB\u7834\u9663": "Long-range beam \xB7 Anti-armor",
+  "\u98DB\u884C\u30FB\u91CD\u7532\u9996\u9818": "Flyers \xB7 Armored bosses",
+  \u66DC\u967D\u9285\u9451: "Bronze Sun Mirror",
+  "\u805A\u7126\u7167\u5C04\u55AE\u4E00\u76EE\u6A19\uFF0C\u512A\u5148\u653B\u64CA\u98DB\u6575\u3001\u91CD\u7532\u540C\u9996\u9818\u3002": "Focuses a beam on one target. Prioritizes flyers, armor and bosses.",
+  \u6D41\u91D1\u7167\u9B44\u93E1: "Gilded Soul Mirror",
+  "\u51DD\u7DF4\u5149\u675F\uFF0C\u5C0D\u9996\u9818\u8B77\u7532\u9663\u66F4\u6709\u6548\u3002": "A stronger beam counters boss armor.",
+  \u4E5D\u65E5\u795E\u93E1: "Nine-Sun Mirror",
+  "\u9060\u7A0B\u9AD8\u50B7\uFF0C\u6349\u7DCA\u9996\u9818\u7834\u9632\u6642\u96C6\u706B\u3002": "Long-range heavy damage. Focus bosses when their armor breaks.",
+  \u5FA1\u98A8\u5E61: "Wind Banner",
+  "\u77ED\u8DDD\u63A7\u5834\u30FB\u64CA\u9000": "Short-range control \xB7 Knockback",
+  "\u98DB\u884C\u30FB\u885D\u92D2": "Flyers \xB7 Chargers",
+  \u5FA1\u98A8\u9748\u5E61: "Spirit Wind Banner",
+  "\u9663\u98A8\u63A8\u9000\u8FD1\u6575\uFF0C\u984D\u5916\u50B7\u5BB3\u98DB\u6575\uFF1B\u9996\u9818\u5514\u6703\u88AB\u63A8\u9000\u3002": "Gusts knock back nearby enemies and deal extra damage to flyers. Bosses cannot be pushed.",
+  \u7834\u6D6A\u65CB\u5E61: "Wavebreaker Banner",
+  "\u4E00\u53E3\u6C23\u63A8\u9000\u66F4\u591A\u6575\u4EBA\uFF0C\u7DE9\u901F\u66F4\u5F37\u3002": "Pushes back more enemies at once and slows them more.",
+  \u8FF4\u5929\u98DB\u5E61: "Skyturn Banner",
+  "\u70C8\u98A8\u6253\u6563\u8ECD\u9663\uFF1B\u547D\u4E2D\u96F7\u9663\u9996\u9818\u53EF\u524A\u5F31\u885D\u92D2\u3002": "Scatters formations and can blunt a storm boss rush.",
+  \u93AE\u9B42\u7B26\u53F0: "Spirit Seal",
+  "\u9A45\u6563\u30FB\u63ED\u96B1": "Dispels \xB7 Reveals",
+  "\u6F5B\u884C\u30FB\u6230\u9F13": "Burrowers \xB7 Drummers",
+  \u93AE\u9B42\u77F3\u53F0: "Stone Spirit Seal",
+  "\u512A\u5148\u6253\u6F5B\u884C\u8005\u6216\u6230\u9F13\u5175\uFF1B\u63ED\u9732\u3001\u5C01\u4F4F\u6575\u8ECD\u7279\u6B8A\u80FD\u529B\u4E00\u6BB5\u6642\u9593\u3002": "Prioritizes burrowers and drummers. Reveals enemies and suppresses special abilities.",
+  \u93AE\u9B42\u6CD5\u8F2A: "Spirit Wheel",
+  "\u63ED\u9732\u6642\u9593\u5EF6\u9577\uFF0C\u7834\u9664\u53EC\u7FA4\u9996\u9818\u8B77\u5492\u3002": "Reveals for longer and disrupts summoning shields.",
+  \u93AE\u9B42\u5929\u58C7: "Sky Seal Shrine",
+  "\u9060\u7A0B\u9A45\u6563\uFF0C\u514B\u5236\u6F5B\u884C\u3001\u91AB\u7642\u3001\u6230\u9F13\u540C\u53EC\u7FA4\u9996\u9818\u3002": "Long-range dispel counters burrowers, healers, drummers and summoners.",
+  \u7A7F\u96F2\u7BAD\u6A13: "Arrow Tower",
+  "\u901F\u5C04\u55AE\u9AD4 \u2022 \u514B\u5236\u65A5\u5019": "Rapid fire \xB7 Anti-scout",
+  "\u524B\u65A5\u5019\uFF0F\u7834\u76FE\u5F8C\u96C6\u706B": "Scouts \xB7 Exposed shield guards",
+  "\u9AD8\u5C04\u901F\u55AE\u9AD4\u5F29\u7BAD\uFF0C\u5C0D\u75BE\u884C\u65A5\u5019\u9020\u6210\u984D\u5916 35% \u50B7\u5BB3\uFF1B\u9996\u6CE2\u958B\u5C40\u9996\u9078\u3002": "Rapid crossbow bolts deal 35% extra damage to scouts. A reliable first tower.",
+  \u96D9\u5F26\u9023\u5F29: "Twin Crossbow",
+  "\u9285\u88FD\u96D9\u5F13\u5C04\u901F\u63D0\u5347\uFF0C\u5C04\u7A0B\u64F4\u5927\u4E26\u52A0\u639B\u6696\u71C8\u3002": "Twin bronze bows fire faster and farther beneath a warm lantern.",
+  \u9F8D\u541F\u91CD\u5F29: "Dragonbolt Tower",
+  "\u6731\u91D1\u91CD\u6A13\u9748\u7BAD\uFF0C\u7834\u7532\u4F7F\u76EE\u6A19\u53D7\u64CA\u50B7\u5BB3 +15%\uFF08\u4E0D\u758A\u52A0\uFF09\u3002": "Heavy enchanted bolts apply 15% vulnerability. Does not stack.",
+  \u971C\u71C8\u5854: "Frost Lantern",
+  "\u7BC4\u570D\u7DE9\u901F \u2022 \u63A7\u5834\u8F14\u52A9": "Area slow \xB7 Support",
+  "\u524B\u9727\u7FBD\u7378\u885D\u523A\uFF0F\u7FA4\u602A\u7DE9\u901F": "Mist Beast charges \xB7 Crowds",
+  "\u91CB\u653E\u5BD2\u971C\u8108\u885D\uFF0C\u6E1B\u901F\u7BC4\u570D\u5167\u6575\u8ECD 38% \u5229\u65BC\u96C6\u706B\u3002": "Emits frost pulses that slow nearby enemies by 38%.",
+  \u5BD2\u74B0\u51B0\u71C8: "Ice Ring Lantern",
+  "\u61F8\u6D6E\u51B0\u74B0\u64F4\u5F35\u51CD\u57DF\uFF0C\u6E1B\u901F\u5F37\u5316\u81F3 48%\u3002": "A floating ice ring expands the area and slows enemies by 48%.",
+  \u96EA\u84EE\u7384\u5854: "Snow Lotus Spire",
+  "\u96D9\u74B0\u971C\u84EE\u91CD\u7DE9 56%\uFF0C\u4E26\u4F7F\u53D7\u51CD\u6575\u8ECD\u627F\u53D7\u50B7\u5BB3 +25%\u3002": "Twin frost rings slow by 56% and make chilled enemies take 25% extra damage.",
+  \u843D\u96F7\u53F0: "Storm Altar",
+  "\u9023\u9396\u96F7\u64CA \u2022 \u514B\u5236\u7FA4\u602A": "Chain lightning \xB7 Crowd damage",
+  "\u524B\u5BD2\u971C\u7FA4\u87F2\uFF0F\u7384\u9435\u76FE\u885B": "Frost Swarm \xB7 Shield Guards",
+  "\u559A\u8D77\u6700\u591A 3 \u6B21\u9023\u9396\u96F7\u5F27\uFF0C\u64C5\u9577\u6E05\u527F\u87F2\u7FA4\u8207\u76FE\u885B\u3002": "Chain lightning jumps up to three times. Effective against swarms and shield guards.",
+  \u4E09\u67F1\u5F15\u96F7: "Triple Lightning Spire",
+  "\u4E09\u67F1\u9285\u89D2\u589E\u5E45\u96F7\u58D3\uFF0C\u5F48\u5C04\u81F3 4 \u500B\u76EE\u6A19\u4E26\u63D0\u5347\u50B7\u5BB3\u3002": "Three bronze prongs strengthen the lightning, which jumps to four targets.",
+  \u4E5D\u9704\u5929\u96F7\u53F0: "Celestial Storm Altar",
+  "\u56DB\u9F8D\u91D1\u67F1\u5288\u843D 6 \u9023\u5929\u96F7\uFF0C\u4E26\u9644\u5E36\u77ED\u66AB\u9EBB\u75FA\u5B9A\u8EAB\u3002": "Six-hit chain lightning briefly stuns its targets.",
+  \u65CB\u5203\u6A5F\u95DC: "Blade Wheel",
+  "\u77ED\u8DDD\u7834\u7532\u8F14\u52A9 \u2022 \u524B\u76FE\u885B\uFF0F\u91CD\u7532": "Close-range armor break",
+  "\u7834\u7532\u8F14\u52A9 \u2022 \u524B\u93E1\u76FE\u885B\uFF0F\u76FE\u885B": "Mirror Guards \xB7 Shield Guards",
+  "\u77ED\u8DDD\u7834\u7532\u8F14\u52A9\u5854\uFF0C\u65BD\u52A0\u300C\u7834\u7532\u300D+25% \u6613\u50B7\u4E26\u74E6\u89E3\u76FE\u885B\u6E1B\u50B7\uFF1B\u9700\u642D\u914D\u7BAD\u6A13\u6216\u843D\u96F7\u6536\u5272\uFF08\u55AE\u9760\u65CB\u5203\u8207\u9CF4\u9418\u96E3\u64CB\u9996\u6CE2\u65A5\u5019\uFF09\u3002": "Applies 25% vulnerability and disrupts shield armor. Pair with arrows or lightning; it cannot hold the first scout wave with bells alone.",
+  \u96D9\u8F2A\u7D5E\u5203: "Twin Blade Wheel",
+  "\u96D9\u5C64\u9006\u8F49\u6708\u5203\u64F4\u5927\u65AC\u8DDD\u81F3 3.5\uFF0C\u7834\u7532\u6613\u50B7\u5F37\u5316\u81F3 +30%\uFF08\u5237\u65B0\u4E0D\u758A\u52A0\uFF09\u3002": "Counter-rotating blades reach 3.5 range and apply 30% vulnerability. Refreshes instead of stacking.",
+  \u7834\u7532\u5929\u6A5F\u8F2A: "Armorbreaker Wheel",
+  "\u56DB\u5203\u96D9\u8F2A\u9AD8\u983B\u7D5E\u6BBA\uFF0C\u7834\u7532\u6613\u50B7\u63D0\u5347\u81F3 +38%\uFF0C\u91CD\u5275\u91CD\u7532\u8207\u93E1\u76FE\uFF08\u4E0D\u758A\u52A0\uFF09\u3002": "Four blades apply 38% vulnerability to heavily armored guards. Does not stack.",
+  \u9CF4\u9418\u81FA: "Bell Shrine",
+  "\u5B9A\u6642\u9F13\u821E \u2022 \u9130\u5854\u63D0\u901F +15%": "Periodic buff \xB7 +15% attack speed",
+  "\u8F14\u52A9\u9130\u5854 +15% \u653B\u901F\uFF08\u4E0D\u758A\u52A0\uFF09": "Nearby towers attack 15% faster \xB7 No stacking",
+  "\u6BCF 5.0s \u9CF4\u97FF\u9285\u9418\uFF0C\u4F7F 4.4 \u7BC4\u570D\u5167\u653B\u64CA\u5854\u653B\u901F +15% \u6301\u7E8C 3.2s\uFF08\u4E0D\u758A\u52A0\uFF0C\u9700\u5148\u6709\u4E3B\u8F38\u51FA\u5854\u518D\u914D\u5408\u5EFA\u9020\uFF09\u3002": "Grants +15% attack speed for 3.2s within 4.4 range. Rings every 5.0s. Does not stack.",
+  \u91D1\u9298\u9418\u6A13: "Gilded Bell Tower",
+  "\u91CD\u7C37\u9418\u6A13\u64F4\u5927\u9F13\u821E\u7BC4\u570D\u81F3 5.2\uFF0C\u6BCF 4.6s \u9CF4\u9418\u63D0\u4F9B 3.8s +15% \u653B\u901F\uFF08\u4E0D\u758A\u52A0\uFF09\u3002": "Buffs towers within 5.2 range for 3.8s. Rings every 4.6s. Does not stack.",
+  \u9707\u9704\u5DE8\u9418\u81FA: "Heaven Bell",
+  "\u5B8F\u9418\u8986\u84CB\u5EE3\u57DF 6.0\uFF0C\u6BCF 4.2s \u9CF4\u9418\u6301\u7E8C 4.1s\uFF08\u8FD1\u5E38\u99D0 +15% \u653B\u901F\uFF0C\u4E0D\u758A\u52A0\uFF09\u3002": "Buffs towers within 6.0 range for 4.1s. Rings every 4.2s. Does not stack.",
+  \u71FC\u7532\u5148\u92D2: "Ember Vanguard",
+  "\u91CD\u7532\u885D\u92D2 \xB7 \u5F31\u9EDE\uFF1A\u66DC\u967D\u93E1": "Armored charge \xB7 Counter: Sun Mirror",
+  "\u524D\u6BB5\u9010\u6B65\u52A0\u901F\uFF1B\u91CD\u7532\u53EF\u64CB\u7BAD\u540C\u65AC\u64CA\uFF0C\u66DC\u967D\u5149\u675F\u6216\u65CB\u5203\u7834\u7532\u53EF\u4EE5\u5C0D\u4ED8\u3002": "Accelerates on the first stretch. Heavy armor resists arrows and blades; use a Sun Mirror or break its armor.",
+  \u947D\u5730\u5F71\u730A: "Shadow Burrower",
+  "\u9593\u6B47\u6F5B\u884C \xB7 \u5F31\u9EDE\uFF1A\u93AE\u9B42\u7B26\u53F0": "Periodic burrowing \xB7 Counter: Spirit Seal",
+  "\u6D88\u5931\u55BA\u6CE5\u9762\u4E4B\u4E0B\uFF0C\u5927\u90E8\u5206\u5854\u66AB\u6642\u7121\u6CD5\u9396\u5B9A\uFF1B\u7B26\u53F0\u53EF\u76F4\u63A5\u63ED\u9732\uFF0C\u7832\u64CA\u8207\u6BD2\u6C23\u53EF\u6CE2\u53CA\u3002": "Most towers lose their target when it burrows. Spirit Seals reveal it; shell blasts and poison still catch it.",
+  \u56DE\u751F\u85E5\u5E2B: "Revival Medic",
+  "\u8FD1\u8DDD\u6CBB\u7642 \xB7 \u5F31\u9EDE\uFF1A\u9752\u7634\u7F48": "Nearby healing \xB7 Counter: Venom Jar",
+  "\u5B9A\u671F\u6CBB\u7642\u9644\u8FD1\u53D7\u50B7\u540C\u4F34\uFF1B\u9752\u7634\u6E1B\u5C11\u7372\u5F97\u5605\u6CBB\u7642\uFF0C\u93AE\u9B42\u53EF\u4EE4\u85E5\u5E2B\u66AB\u505C\u65BD\u6CD5\u3002": "Heals nearby allies. Poison reduces incoming healing and Spirit Seals interrupt its ability.",
+  \u98DB\u7FCE\u7FFC\u6C11: "Feather Glider",
+  "\u4F4E\u7A7A\u6ED1\u7FD4 \xB7 \u5F31\u9EDE\uFF1A\u5FA1\u98A8\u5E61\uFF0F\u66DC\u967D\u93E1": "Low flight \xB7 Counter: Wind Banner or Sun Mirror",
+  "\u98DB\u904E\u5730\u9762\u7832\u706B\u540C\u5200\u9663\uFF0C\u4F7F\u7528\u5FA1\u98A8\u5E61\u64CA\u9000\uFF0C\u6216\u8005\u805A\u5149\u540C\u843D\u96F7\u64CA\u843D\u3002": "Flies over ground attacks. Knock it back with wind or bring it down with focused light and lightning.",
+  \u88C2\u6676\u7532\u87F2: "Shard Beetle",
+  "\u5012\u4E0B\u5206\u88C2 \xB7 \u5F31\u9EDE\uFF1A\u9707\u5C71\u7832": "Splits on defeat \xB7 Counter: Siege Mortar",
+  "\u88AB\u64CA\u7834\u5F8C\u5206\u6210\u5169\u96BB\u5C0F\u578B\u7FA4\u87F2\uFF0C\u7BC4\u570D\u653B\u64CA\u53EF\u4E00\u6B21\u6E05\u8D70\uFF1B\u5DF2\u5C01\u5492\u5C31\u5514\u6703\u5206\u88C2\u3002": "Splits into two small beetles when defeated. Splash damage clears them; silencing prevents the split.",
+  \u8E0F\u9663\u9F13\u624B: "War Drummer",
+  "\u8ECD\u9F13\u52A0\u901F \xB7 \u5F31\u9EDE\uFF1A\u93AE\u9B42\u7B26\u53F0": "Speed aura \xB7 Counter: Spirit Seal",
+  "\u9644\u8FD1\u6575\u8ECD\u7372\u5F97\u52A0\u901F\uFF0C\u96E2\u958B\u7BC4\u570D\u6548\u679C\u6D88\u5931\u3002\u7B26\u53F0\u6703\u5C01\u4F4F\u9F13\u624B\u80FD\u529B\u3002": "Speeds up nearby allies. Spirit Seals suppress the drum.",
+  \u75BE\u5F71\u65A5\u5019: "Swift Scout",
+  "\u9AD8\u901F\u8F15\u7532 \u2022 \u5F31\u9EDE\uFF1A\u7A7F\u96F2\u7BAD\u6A13": "Fast, light armor \xB7 Counter: Arrow Tower",
+  "\u79FB\u52D5\u8FC5\u901F\u3001\u8840\u91CF\u504F\u4F4E\uFF0C\u53D7\u7A7F\u96F2\u7BAD\u6A13\u984D\u5916 35% \u50B7\u5BB3\uFF1B\u9996\u6CE2\u5207\u8A18\u5148\u9020\u7BAD\u6A13\u61C9\u5C0D\u3002": "Moves quickly with low health. Takes 35% extra damage from Arrow Towers.",
+  \u7384\u9435\u76FE\u885B: "Iron Shield Guard",
+  "\u91CD\u7532\u76FE\u5175 \u2022 \u5F31\u9EDE\uFF1A\u65CB\u5203\u7834\u7532\uFF0F\u843D\u96F7": "Heavy armor \xB7 Counter: blades or lightning",
+  "\u539A\u91CD\u93A7\u7532\u6E1B\u514D\u7BAD\u77E2\u50B7\u5BB3\uFF0C\u5B9C\u7528\u843D\u96F7\u53F0\u6216\u65CB\u5203\u6A5F\u95DC\u7834\u7532\u3002": "Heavy armor reduces arrow damage. Use a Storm Altar or a Blade Wheel to break it.",
+  \u93E1\u76FE\u885B: "Mirror Guard",
+  "\u6301\u93E1\u6297\u7BAD \u2022 \u5F31\u9EDE\uFF1A\u65CB\u5203\u7834\u7532\uFF0F\u5782\u76FE\u7834\u7DBB": "Reflective shield \xB7 Counter: blades or exposed opening",
+  "\u8209\u76FE\u6642\u5927\u5E45\u62B5\u79A6\u6B63\u9762\u7BAD\u77E2\u8207\u96F7\u5F27\uFF0C\u4F46\u6703\u9031\u671F\u6027\u5782\u76FE\u63DB\u6C23\u9732\u51FA\u7834\u7DBB\uFF1B\u6216\u4EE5\u65CB\u5203\u6A5F\u95DC\u76F4\u63A5\u65BD\u52A0\u300C\u7834\u7532\u300D\u74E6\u89E3\u8B77\u76FE\u3002": "Its raised shield resists arrows and lightning. Wait for it to lower or strip the armor with a Blade Wheel.",
+  \u5BD2\u971C\u7FA4\u87F2: "Frost Swarm",
+  "\u5BC6\u96C6\u87F2\u7FA4 \u2022 \u5F31\u9EDE\uFF1A\u843D\u96F7\uFF0F\u971C\u71C8\uFF0F\u65CB\u5203": "Crowd \xB7 Counter: lightning, frost, or blades",
+  "\u6210\u7FA4\u7D50\u968A\u6E67\u5165\uFF0C\u55AE\u9AD4\u8840\u8584\uFF0C\u61FC\u6015\u9023\u9396\u96F7\u64CA\u8207\u7BC4\u570D\u65AC\u64CA\u3002": "Weak individually, dangerous in groups. Chain lightning and area attacks clear them.",
+  \u9727\u7FBD\u7378: "Mist Beast",
+  "\u904E\u5F4E\u7A81\u9032 \u2022 \u5F31\u9EDE\uFF1A\u971C\u71C8\u7DE9\u901F\uFF0F\u96C6\u706B": "Charges after turns \xB7 Counter: frost and focused damage",
+  "\u56DB\u8DB3\u96EA\u7378\uFF0C\u904E\u5F4E\u5F8C\u6703\u77ED\u66AB\u4F0F\u8EAB\u84C4\u529B\u4E26\u52A0\u901F\u885D\u523A\uFF1B\u53EF\u6B63\u5E38\u88AB\u5730\u9762\u5854\u9396\u5B9A\u8207\u971C\u71C8\u5854\u7DE9\u901F\u3002": "Pauses briefly at bends, then sprints. Ground towers can target it and frost slows it.",
+  "\u9996\u9818\u5DE8\u7378 \u2022 \u7D50\u76FE\u6E1B\u50B7\u5F8C\u9032\u5165\u7834\u9632\u6613\u50B7": "Boss \xB7 Shield, then exposed core",
+  "\u84C4\u529B\u7D50\u76FE\u671F\u9593\u6E1B\u50B7\u4E26\u7DE9\u901F\u9130\u8FD1\u9632\u79A6\u5854\uFF0C\u8B77\u76FE\u7D50\u675F\u5F8C\u9032\u5165\u6838\u5FC3\u7834\u9632\u6613\u50B7\u671F\uFF0C\u52D9\u5FC5\u6293\u7DCA\u96C6\u706B\uFF08\u7D05\u6885\u53E4\u95DC\u7531\u7D05\u7FBD\u93AE\u95DC\u8005\u93AE\u5B88\uFF09\u3002": "Its shield reduces incoming damage and slows nearby towers. Focus the vulnerable core after the shield ends. Red Plum Pass has its own Redfeather Warden.",
+  \u7AF9\u5F91: "Bamboo trail",
+  \u5357\u7926\u9053: "South mine",
+  \u5317\u7210\u68E7: "North forge",
+  \u5357\u96F2\u68E7: "South sky walk",
+  \u5317\u77F3\u6A4B: "North stone bridge",
+  \u5317\u8606\u7058: "North reed bank",
+  \u5357\u6728\u78BC\u982D: "South dock",
+  \u5357\u69E8\u5ECA: "South gallery",
+  \u5317\u51B7\u71C8\u9580: "North crypt gate",
+  \u5317\u5E02\u8857: "North market",
+  \u5357\u5BAE\u574A: "South ward",
+  \u5317\u96F7\u9698: "North thunder pass",
+  \u5357\u96F2\u88C2: "South cloud rift",
+  \u96EA\u5C71\u4E3B\u9053: "Mountain road",
+  \u5317\u6A4B\u4F86\u8972: "North bridge",
+  \u5357\u6A4B\u4F86\u8972: "South bridge",
+  \u5357\u5317\u96D9\u6A4B: "Both bridges",
+  \u5357\u5317\u8F2A\u653B: "Alternating lanes",
+  \u96D9\u6A4B\u7E3D\u653B: "Twin bridge assault",
+  \u6771\u968E\u6B63\u9053: "East stair",
+  \u897F\u5CFD\u5947\u8972\u555F\u52D5: "West ravine opens",
+  \u6771\u968E\u727D\u5236: "East diversion",
+  \u6771\u968E\u91CD\u88DD: "East heavy armor",
+  \u897F\u5CFD\u7A81\u8972: "West ravine ambush",
+  "\u6771\u968E\uFF0B\u897F\u5CFD\u5F37\u653B": "East and west assault",
+  \u93AE\u95DC\u9996\u9818: "Gate boss",
+  \u897F\u5CFD\u5305\u6284: "West flank",
+  \u5C71\u57CE: "Mountain fort",
+  \u51B0\u6E56: "Frozen lake",
+  \u96D9\u8DEF\u95DC\u9698: "Twin lanes",
+  \u7AF9\u8C37: "Bamboo valley",
+  \u7194\u7210\u5CFD\u9053: "Forge ravine",
+  \u6D6E\u5D16\u9053\u89C0: "Cliff monastery",
+  \u5730\u5E95\u53E4\u9675: "Underground tomb",
+  \u7687\u57CE\u8857\u5DF7: "Imperial streets",
+  \u5929\u53F0\u7D55\u58C1: "High cliffs",
+  \u9435\u9663\u884C\u8ECD: "Iron march",
+  "\u9435\u9707\u9810\u8B66 \xB7 \u65CB\u5203\u7834\u7532\u53EF\u963B\u622A": "Shockwave warning \xB7 Break armor",
+  "\u9435\u9663\u8B77\u7532 \xB7 \u7528\u66DC\u967D\uFF0F\u7834\u7532": "Iron armor \xB7 Use Sun Mirrors or armor break",
+  "\u9435\u7532\u7834\u88C2 \xB7 \u6613\u50B7 +68%": "Armor broken \xB7 +68% damage taken",
+  \u53EC\u9B42\u884C\u8ECD: "Summoner march",
+  "\u62DB\u9B42\u9810\u8B66 \xB7 \u7528\u93AE\u9B42\u5C01\u5492": "Summon warning \xB7 Use Spirit Seals",
+  "\u53EC\u7FA4\u8B77\u5492 \xB7 \u93AE\u9B42\u53EF\u7A7F\u900F": "Summon shield \xB7 Use Spirit Seals",
+  "\u6CD5\u9663\u4E2D\u65B7 \xB7 \u6613\u50B7 +68%": "Ritual interrupted \xB7 +68% damage taken",
+  \u98A8\u96F7\u884C\u8ECD: "Storm march",
+  "\u5954\u96F7\u9810\u8B66 \xB7 \u7528\u5FA1\u98A8\u524A\u5F31": "Charge warning \xB7 Use Wind Banners",
+  "\u98A8\u96F7\u5C4F\u969C \xB7 \u5FA1\u98A8\u6291\u5236\u885D\u92D2": "Storm barrier \xB7 Use Wind Banners",
+  "\u96F7\u9663\u5D29\u89E3 \xB7 \u6613\u50B7 +68%": "Storm broken \xB7 +68% damage taken",
+  \u5BD2\u971C\u884C\u8ECD: "Frost march",
+  "\u84C4\u529B\u7D50\u76FE\u9810\u8B66\uFF01": "Shield charging!",
+  "\u5BD2\u971C\u8B77\u76FE\uFF08\u6E1B\u50B7\uFF09": "Frost shield \xB7 Reduced damage",
+  "\u6838\u5FC3\u7834\u9632\uFF08\u6613\u50B7 +50%\uFF09": "Core exposed \xB7 +50% damage taken",
+  "\u8B77\u7532 \xB7 \u66DC\u967D\uFF0F\u65CB\u5203": "Armor \xB7 Sun Mirror or Blade Wheel",
+  "\u53EC\u7FA4 \xB7 \u93AE\u9B42\uFF0F\u7BC4\u570D\u653B\u64CA": "Summons \xB7 Spirit Seal or splash damage",
+  "\u885D\u92D2 \xB7 \u5FA1\u98A8\uFF0F\u93AE\u9B42": "Charge \xB7 Wind Banner or Spirit Seal",
+  "\u7D50\u76FE \xB7 \u7834\u9632\u5F8C\u96C6\u706B": "Shield \xB7 Focus fire when the core opens"
+};
+
+// src/locale.ts
+var key = "lantern_bastion_language";
+var language = "zh-Hant";
+var listeners = /* @__PURE__ */ new Set();
+var original = /* @__PURE__ */ new WeakMap();
+function tr(chinese, translated) {
+  return language === "en" ? translated : chinese;
+}
+function localize(value) {
+  return language === "en" ? content_en_default[value] ?? value : value;
+}
+function onLocaleChange(fn) {
+  listeners.add(fn);
+}
+function applyLanguage() {
+  document.documentElement.lang = language;
+  document.title = tr("\u98A8\u96EA\u71C8\u57CE \xB7 Lantern Bastion", "Lantern Bastion");
+  for (const node of document.querySelectorAll("[data-en]")) {
+    if (!original.has(node)) original.set(node, node.textContent ?? "");
+    node.textContent = tr(original.get(node), node.dataset.en);
+  }
+  for (const node of document.querySelectorAll("[data-en-aria]")) {
+    const initial = node.dataset.zhAria ?? node.getAttribute("aria-label") ?? "";
+    node.dataset.zhAria = initial;
+    node.setAttribute("aria-label", tr(initial, node.dataset.enAria));
+  }
+  for (const button of document.querySelectorAll("[data-language-toggle]")) {
+    button.textContent = tr("English", "\u7E41\u9AD4\u4E2D\u6587");
+    button.lang = tr("en", "zh-Hant");
+    button.setAttribute("aria-label", tr("Switch to English", "\u5207\u63DB\u81F3\u7E41\u9AD4\u4E2D\u6587"));
+  }
+  for (const callback of listeners) callback();
+}
+function initLocale() {
+  const configured = document.documentElement.dataset.defaultLang === "en" ? "en" : "zh-Hant";
+  let selected = null;
+  try {
+    selected = localStorage.getItem(key);
+  } catch {
+  }
+  language = selected === "en" || selected === "zh-Hant" ? selected : configured;
+  for (const button of document.querySelectorAll("[data-language-toggle]")) {
+    button.addEventListener("click", () => {
+      language = language === "en" ? "zh-Hant" : "en";
+      try {
+        localStorage.setItem(key, language);
+      } catch {
+      }
+      applyLanguage();
+    });
+  }
+  applyLanguage();
+}
+
 // src/main.ts
 import * as THREE9 from "three";
 
@@ -2475,18 +3012,18 @@ async function loadAllAssets() {
   mistPuffTex.colorSpace = THREE.SRGBColorSpace;
   mistPuffTex.needsUpdate = true;
   const modelEntries = await Promise.all(
-    Object.entries(MODEL_PATHS).map(async ([key, path]) => {
+    Object.entries(MODEL_PATHS).map(async ([key2, path]) => {
       try {
         const gltf = await gltfLoader.loadAsync(path);
         const group = new THREE.Group();
         group.add(gltf.scene);
-        normalizeGroundedModel(group, DECK_ANCHOR_NAMES[key]);
-        if (LAKE_GLB_KEYS.has(key)) {
+        normalizeGroundedModel(group, DECK_ANCHOR_NAMES[key2]);
+        if (LAKE_GLB_KEYS.has(key2)) {
           applyLakePbrTextures(group, darkTimberTex, jadeIceTex);
-        } else if (PASS_GLB_KEYS.has(key)) {
+        } else if (PASS_GLB_KEYS.has(key2)) {
           applyPassPbrTextures(group, passGraniteTex, cinnabarLacquerTex, charcoalTileTex, darkTimberTex);
         }
-        return [key, group];
+        return [key2, group];
       } catch {
         const fallback = new THREE.Group();
         const mesh = new THREE.Mesh(
@@ -2497,7 +3034,7 @@ async function loadAllAssets() {
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         fallback.add(mesh);
-        return [key, fallback];
+        return [key2, fallback];
       }
     })
   );
@@ -2516,8 +3053,8 @@ async function loadAllAssets() {
     mistPuffTex
   };
 }
-function instantiateModel(assets, key, scale = 1) {
-  const template = assets.models.get(key);
+function instantiateModel(assets, key2, scale = 1) {
+  const template = assets.models.get(key2);
   if (!template) return new THREE.Group();
   const cloned = cloneSkeleton(template);
   cloned.scale.setScalar(scale);
@@ -2550,9 +3087,9 @@ var AudioSystem = class {
     __publicField(this, "bgm", null);
     __publicField(this, "sfx", /* @__PURE__ */ new Map());
     __publicField(this, "lastPlayed", /* @__PURE__ */ new Map());
-    for (const [key, cfg] of Object.entries(SFX_FILES)) {
+    for (const [key2, cfg] of Object.entries(SFX_FILES)) {
       this.sfx.set(
-        key,
+        key2,
         new import_howler.Howl({
           src: [cfg.src],
           volume: cfg.vol,
@@ -2597,14 +3134,14 @@ var AudioSystem = class {
     }
     return this.muted;
   }
-  play(key) {
+  play(key2) {
     if (!this.unlocked || this.muted) return;
     const now = performance.now();
-    const minGap = SFX_FILES[key].minGapMs;
-    const prev = this.lastPlayed.get(key) ?? 0;
+    const minGap = SFX_FILES[key2].minGapMs;
+    const prev = this.lastPlayed.get(key2) ?? 0;
     if (now - prev < minGap) return;
-    this.lastPlayed.set(key, now);
-    const howl = this.sfx.get(key);
+    this.lastPlayed.set(key2, now);
+    const howl = this.sfx.get(key2);
     if (howl) {
       howl.play();
     }
@@ -6271,12 +6808,12 @@ function createCampaignWorld(scene, assets, stage) {
   const matGem = new THREE5.MeshStandardMaterial({ roughness: 0.31, emissive: theme.accent, emissiveIntensity: id === "iron_forge" ? 0.86 : 0.44 });
   const matLeaf = new THREE5.MeshStandardMaterial({ roughness: 0.86, side: THREE5.DoubleSide });
   function use(shape, p, s, c, r = [0, 0, 0], surface = "wall") {
-    const key = shape + surface;
-    let b = batch.get(key);
+    const key2 = shape + surface;
+    let b = batch.get(key2);
     if (!b) {
       const geo = { box, rock, log, cone, drop, leaf }[shape], mat = surface === "gem" ? matGem : surface === "leaf" ? matLeaf : surface === "wood" ? matWood : surface === "metal" ? matMetal : surface === "roof" ? matRoof : surface === "road" ? matRoad : matWall;
       b = { geo, mat, items: [] };
-      batch.set(key, b);
+      batch.set(key2, b);
     }
     b.items.push({ p, s, r, c });
   }
@@ -6542,10 +7079,10 @@ function createCampaignWorld(scene, assets, stage) {
     return distanceToPath(x, z) > padding && stage.sockets.every((s) => Math.hypot(x - s.x, z - s.z) > 1.53);
   }
   const minFloor = Math.min(...samples.map((p) => p.y));
-  const prop = (cx, cz, key, density) => {
+  const prop = (cx, cz, key2, density) => {
     if (!safe(cx, cz)) return;
     const gy = floorY(cx, cz);
-    switch (key) {
+    switch (key2) {
       case "jade_bamboo": {
         for (let n = 0; n < 5; n++) {
           const dx = (rand() - 0.5) * 1.07, dz = (rand() - 0.5) * 0.89, x = cx + dx, z = cz + dz, y = floorY(x, z), h = 1.55 + rand() * 1.8;
@@ -7083,13 +7620,13 @@ function shadowOxide() {
   return 6504507;
 }
 function makeCampaignTower(id, level) {
-  const key = `tower:${id}:${level}`;
-  if (!prefabs.has(key)) {
+  const key2 = `tower:${id}:${level}`;
+  if (!prefabs.has(key2)) {
     const item = towerDesign(id, level);
     if (!item) return null;
-    prefabs.set(key, item);
+    prefabs.set(key2, item);
   }
-  return prefabs.get(key).clone(true);
+  return prefabs.get(key2).clone(true);
 }
 var hues = {
   vanguard: [3822682, 12042658, 16169572],
@@ -7216,13 +7753,13 @@ function enemyDesign(role) {
   return g;
 }
 function makeCampaignEnemy(role) {
-  const key = `enemy:${role}`;
-  if (!prefabs.has(key)) {
+  const key2 = `enemy:${role}`;
+  if (!prefabs.has(key2)) {
     const item = enemyDesign(role);
     if (!item) return null;
-    prefabs.set(key, item);
+    prefabs.set(key2, item);
   }
-  return prefabs.get(key).clone(true);
+  return prefabs.get(key2).clone(true);
 }
 function bossDesign(ability, lit) {
   const g = new THREE6.Group();
@@ -7302,9 +7839,9 @@ function bossDesign(ability, lit) {
 }
 function makeCampaignBoss(ability, accent) {
   const lit = accent ?? { armor: 16756069, swarm: 15308779, haste: 10213119 }[ability];
-  const key = `boss:${ability}:${lit}`;
-  if (!prefabs.has(key)) prefabs.set(key, bossDesign(ability, lit));
-  return prefabs.get(key).clone(true);
+  const key2 = `boss:${ability}:${lit}`;
+  if (!prefabs.has(key2)) prefabs.set(key2, bossDesign(ability, lit));
+  return prefabs.get(key2).clone(true);
 }
 
 // src/game.ts
@@ -7863,8 +8400,8 @@ var GameController = class {
   }
   spawnTowerModel(socketId, towerId, level, investedGold) {
     const sock = this.world.sockets[socketId];
-    const key = `tower_${towerId}_${level}`;
-    const model = makeCampaignTower(towerId, level) ?? instantiateModel(this.assets, key, 1);
+    const key2 = `tower_${towerId}_${level}`;
+    const model = makeCampaignTower(towerId, level) ?? instantiateModel(this.assets, key2, 1);
     model.position.y = sock.towerMountY;
     sock.root.add(model);
     sock.towerGroup = model;
@@ -9304,20 +9841,20 @@ function formatTierStatsLine(towerId, tier) {
   if (towerId === "bell") {
     const pct = Math.round((tier.buffRatePct ?? 0.15) * 100);
     const dur = (tier.buffDuration ?? 3.2).toFixed(1);
-    return `\u9F13\u821E\u7BC4\u570D ${tier.range} \u2022 \u653B\u901F +${pct}% \u2022 \u6301\u7E8C ${dur}s / \u9593\u9694 ${tier.cooldown.toFixed(1)}s\uFF08\u4E0D\u758A\u52A0\uFF09`;
+    return `${tr("\u9F13\u821E\u7BC4\u570D", "Buff radius")} ${tier.range} \u2022 ${tr("\u653B\u901F", "Attack speed")} +${pct}% \u2022 ${tr("\u6301\u7E8C", "Duration")} ${dur}s / ${tr("\u9593\u9694", "Cooldown")} ${tier.cooldown.toFixed(1)}s ${tr("\uFF08\u4E0D\u758A\u52A0\uFF09", "(does not stack)")}`;
   }
   if (towerId === "blade") {
     const brk = Math.round((tier.armorBreak ?? 0.25) * 100);
-    return `\u50B7\u5BB3 ${tier.damage} \u2022 \u9593\u9694 ${tier.cooldown.toFixed(2)}s \u2022 \u5C04\u7A0B ${tier.range} \u2022 \u7834\u7532 +${brk}%`;
+    return `${tr("\u50B7\u5BB3", "Damage")} ${tier.damage} \u2022 ${tr("\u9593\u9694", "Cooldown")} ${tier.cooldown.toFixed(2)}s \u2022 ${tr("\u5C04\u7A0B", "Range")} ${tier.range} \u2022 ${tr("\u7834\u7532", "Armor break")} +${brk}%`;
   }
   if (towerId === "frost" && tier.slowPct) {
     const slow = Math.round(tier.slowPct * 100);
-    return `\u50B7\u5BB3 ${tier.damage} \u2022 \u9593\u9694 ${tier.cooldown.toFixed(2)}s \u2022 \u5C04\u7A0B ${tier.range} \u2022 \u7DE9\u901F ${slow}%`;
+    return `${tr("\u50B7\u5BB3", "Damage")} ${tier.damage} \u2022 ${tr("\u9593\u9694", "Cooldown")} ${tier.cooldown.toFixed(2)}s \u2022 ${tr("\u5C04\u7A0B", "Range")} ${tier.range} \u2022 ${tr("\u7DE9\u901F", "Slow")} ${slow}%`;
   }
   if (towerId === "thunder" && tier.chainCount) {
-    return `\u50B7\u5BB3 ${tier.damage} \u2022 \u9593\u9694 ${tier.cooldown.toFixed(2)}s \u2022 \u5C04\u7A0B ${tier.range} \u2022 ${tier.chainCount} \u9023\u96F7`;
+    return `${tr("\u50B7\u5BB3", "Damage")} ${tier.damage} \u2022 ${tr("\u9593\u9694", "Cooldown")} ${tier.cooldown.toFixed(2)}s \u2022 ${tr("\u5C04\u7A0B", "Range")} ${tier.range} \u2022 ${tier.chainCount} ${tr("\u9023\u96F7", "chain hits")}`;
   }
-  return `\u50B7\u5BB3 ${tier.damage} \u2022 \u9593\u9694 ${tier.cooldown.toFixed(2)}s \u2022 \u5C04\u7A0B ${tier.range}`;
+  return `${tr("\u50B7\u5BB3", "Damage")} ${tier.damage} \u2022 ${tr("\u9593\u9694", "Cooldown")} ${tier.cooldown.toFixed(2)}s \u2022 ${tr("\u5C04\u7A0B", "Range")} ${tier.range}`;
 }
 var HudController = class {
   constructor(game, audio, camera) {
@@ -9385,7 +9922,10 @@ var HudController = class {
     this.audio = audio;
     this.camera = camera;
     this.btnStartGame.disabled = false;
-    this.btnStartGame.innerHTML = '\u9810\u89BD\u6230\u5834 <span aria-hidden="true">\u2197</span>';
+    const renderStart = () => {
+      this.btnStartGame.innerHTML = tr("\u9810\u89BD\u6230\u5834", "Preview battlefield") + ' <span aria-hidden="true">\u2197</span>';
+    };
+    renderStart();
     this.btnTitleGuide.disabled = false;
     for (const el of [
       this.socketMenu,
@@ -9494,6 +10034,12 @@ var HudController = class {
       this.openStageModal();
     });
     this.renderGuideContent();
+    onLocaleChange(() => {
+      renderStart();
+      this.lastMenuKey = this.lastStageCardsKey = this.lastWavePreviewKey = "";
+      this.renderGuideContent();
+      if (this.lastSnap) this.render(this.game.getHudSnapshot());
+    });
   }
   openStageModal() {
     this.guideModalOpen = false;
@@ -9542,11 +10088,11 @@ var HudController = class {
         card.className = "guide-card";
         card.innerHTML = `
           <div class="guide-card-head">
-            <span class="tower-name ${tId}">${TOWER_PICTOGRAMS[tId]} ${spec.title}</span>
-            <span class="guide-cost">${t1.cost} \u91D1\u8D77</span>
+            <span class="tower-name ${tId}">${TOWER_PICTOGRAMS[tId]} ${localize(spec.title)}</span>
+            <span class="guide-cost">${tr(`${t1.cost} \u91D1\u8D77`, `From ${t1.cost} gold`)}</span>
           </div>
-          <div class="guide-tag">${spec.counterTag}</div>
-          <div class="guide-desc">${t1.desc}</div>
+          <div class="guide-tag">${localize(spec.counterTag)}</div>
+          <div class="guide-desc">${localize(t1.desc)}</div>
         `;
         this.guideContent.appendChild(card);
       }
@@ -9557,22 +10103,22 @@ var HudController = class {
         card.className = "guide-card";
         card.innerHTML = `
           <div class="guide-card-head">
-            <span class="guide-enemy-name">${spec.name}</span>
-            <span class="guide-cost">\u751F\u547D ${spec.baseHp} \u2022 \u8CDE\u91D1 ${spec.gold}</span>
+            <span class="guide-enemy-name">${localize(spec.name)}</span>
+            <span class="guide-cost">${tr("\u751F\u547D", "HP")} ${spec.baseHp} \xB7 ${tr("\u8CDE\u91D1", "Bounty")} ${spec.gold}</span>
           </div>
-          <div class="guide-tag">${spec.shortTag}</div>
-          <div class="guide-desc">${spec.guideDesc}</div>
+          <div class="guide-tag">${localize(spec.shortTag)}</div>
+          <div class="guide-desc">${localize(spec.guideDesc)}</div>
         `;
         this.guideContent.appendChild(card);
       }
     }
   }
   renderStageGrids(snap) {
-    const key = `${snap.stageId}|${STAGE_ORDER.map((id) => Number(Boolean(snap.completedStages[id]))).join("")}`;
-    if (key === this.lastStageCardsKey && this.titleStageGrid.children.length > 0 && this.modalStageGrid.children.length > 0) {
+    const key2 = `${snap.stageId}|${STAGE_ORDER.map((id) => Number(Boolean(snap.completedStages[id]))).join("")}`;
+    if (key2 === this.lastStageCardsKey && this.titleStageGrid.children.length > 0 && this.modalStageGrid.children.length > 0) {
       return;
     }
-    this.lastStageCardsKey = key;
+    this.lastStageCardsKey = key2;
     const buildCards = (container, enterPlayingOnClick) => {
       const oldScroll = container.scrollTop;
       container.innerHTML = "";
@@ -9588,11 +10134,11 @@ var HudController = class {
         if (!enterPlayingOnClick) card.setAttribute("aria-pressed", String(selected));
         card.innerHTML = `
           <img class="stage-art" src="assets/ui/${stageId}.webp" alt="" width="512" height="768" draggable="false" ${STAGE_ORDER.indexOf(stageId) > 4 ? 'loading="lazy"' : ""}>
-          <span class="stage-chapter">\u7B2C ${chapter} \u5E55</span>
-          ${cleared ? '<span class="stage-badge">\u2713 \u5DF2\u901A\u95DC</span>' : ""}
+          <span class="stage-chapter">${tr(`\u7B2C ${chapter} \u5E55`, `Chapter ${chapter}`)}</span>
+          ${cleared ? `<span class="stage-badge">\u2713 ${tr("\u5DF2\u901A\u95DC", "Cleared")}</span>` : ""}
           <span class="stage-card-copy">
-            <strong class="stage-card-title">${cfg.title}</strong>
-            <span class="stage-card-meta">${cfg.waves.length} \u6CE2 \xB7 ${STAGE_TERRAIN[stageId]}</span>
+            <strong class="stage-card-title">${localize(cfg.title)}</strong>
+            <span class="stage-card-meta">${cfg.waves.length} ${tr("\u6CE2", "waves")} \xB7 ${localize(STAGE_TERRAIN[stageId])}</span>
           </span>
         `;
         card.addEventListener("click", (e) => {
@@ -9623,20 +10169,20 @@ var HudController = class {
     if (previewKey === this.lastWavePreviewKey) return;
     this.lastWavePreviewKey = previewKey;
     const laneHtml = (snap.waveLaneBadges ?? []).map(
-      (b) => `<span class="lane-chip ${b.kind}">${LANE_PICTOGRAMS[b.kind] ?? ""}<span>${b.label}</span></span>`
+      (b) => `<span class="lane-chip ${b.kind}">${LANE_PICTOGRAMS[b.kind] ?? ""}<span>${localize(b.label)}</span></span>`
     ).join("");
-    const counterHtml = snap.waveCounterTower && snap.waveCounterLabel ? `<span class="counter-chip">${TOWER_PICTOGRAMS[snap.waveCounterTower]}<span>\u63A8\u85A6\uFF1A${snap.waveCounterLabel}</span></span>` : "";
+    const counterHtml = snap.waveCounterTower && snap.waveCounterLabel ? `<span class="counter-chip">${TOWER_PICTOGRAMS[snap.waveCounterTower]}<span>${tr("\u63A8\u85A6\uFF1A", "Tip: ")}${localize(snap.waveCounterLabel)}</span></span>` : "";
     if (snap.waveActive) {
-      this.elWavePreview.innerHTML = `${laneHtml}<span class="wave-live-txt">\u6230\u9B25\u4E2D</span>${counterHtml}`;
+      this.elWavePreview.innerHTML = `${laneHtml}<span class="wave-live-txt">${tr("\u6230\u9B25\u4E2D", "In combat")}</span>${counterHtml}`;
     } else {
-      this.elWavePreview.innerHTML = `${laneHtml}<span class="wave-txt">${snap.wavePreview}</span>${counterHtml}`;
+      this.elWavePreview.innerHTML = `${laneHtml}<span class="wave-txt">${localize(snap.wavePreview)}</span>${counterHtml}`;
     }
   }
   render(snap) {
     const previousScreen = this.lastSnap?.screen;
     this.lastSnap = snap;
     const cfg = STAGES[snap.stageId];
-    this.elStageName.textContent = snap.stageTitle;
+    this.elStageName.textContent = localize(snap.stageTitle);
     this.elGold.textContent = String(snap.gold);
     this.elHp.textContent = `${snap.coreHp}/${snap.maxCoreHp}`;
     this.elWave.textContent = `${snap.wave}/${snap.totalWaves}`;
@@ -9649,32 +10195,32 @@ var HudController = class {
     this.preview.inert = !previewing;
     this.screenTitle.inert = snap.screen !== "title" || this.guideModalOpen;
     if (previewing) {
-      this.previewTitle.textContent = cfg.title;
-      this.previewTerrain.textContent = cfg.summary;
-      this.previewThreat.textContent = `\u9996\u6CE2 \xB7 ${cfg.waves[0].previewText} \uFF5C ${cfg.waves.length} \u6CE2`;
+      this.previewTitle.textContent = localize(cfg.title);
+      this.previewTerrain.textContent = localize(cfg.summary);
+      this.previewThreat.textContent = `${tr("\u9996\u6CE2", "First wave")} \xB7 ${localize(cfg.waves[0].previewText)} | ${cfg.waves.length} ${tr("\u6CE2", "waves")}`;
       this.previewBoss.hidden = !cfg.bossName;
       const bossTip = cfg.bossAbility === "armor" ? "\u8B77\u7532 \xB7 \u66DC\u967D\uFF0F\u65CB\u5203" : cfg.bossAbility === "swarm" ? "\u53EC\u7FA4 \xB7 \u93AE\u9B42\uFF0F\u7BC4\u570D\u653B\u64CA" : cfg.bossAbility === "haste" ? "\u885D\u92D2 \xB7 \u5FA1\u98A8\uFF0F\u93AE\u9B42" : "\u7D50\u76FE \xB7 \u7834\u9632\u5F8C\u96C6\u706B";
-      this.previewBoss.textContent = cfg.bossName ? `\u9996\u9818 \xB7 ${cfg.bossName} \uFF5C ${bossTip}` : "";
+      this.previewBoss.textContent = cfg.bossName ? `${tr("\u9996\u9818", "Boss")} \xB7 ${localize(cfg.bossName)} | ${localize(bossTip)}` : "";
     }
     this.waveStatus.dataset.phase = snap.paused ? "paused" : snap.waveActive ? "combat" : "prep";
-    const waveCopy = snap.paused ? "\u6230\u5C40\u66AB\u505C" : snap.waveActive ? `\u7B2C ${snap.wave} \u6CE2\u4F86\u8972` : snap.wave === 1 ? "\u958B\u6230\u5012\u6578" : "\u4E0B\u6CE2\u5012\u6578";
+    const waveCopy = snap.paused ? tr("\u6230\u5C40\u66AB\u505C", "Paused") : snap.waveActive ? tr(`\u7B2C ${snap.wave} \u6CE2\u4F86\u8972`, `Wave ${snap.wave} incoming`) : snap.wave === 1 ? tr("\u958B\u6230\u5012\u6578", "First wave in") : tr("\u4E0B\u6CE2\u5012\u6578", "Next wave in");
     if (this.waveStatusCopy.textContent !== waveCopy) this.waveStatusCopy.textContent = waveCopy;
-    this.waveCountdown.textContent = snap.waveActive ? "" : `${Math.ceil(snap.prepRemaining)} \u79D2`;
+    this.waveCountdown.textContent = snap.waveActive ? "" : tr(`${Math.ceil(snap.prepRemaining)} \u79D2`, `${Math.ceil(snap.prepRemaining)}s`);
     this.waveTimeline.style.transform = `scaleX(${snap.prepDuration > 0 ? snap.prepRemaining / snap.prepDuration : 0})`;
     this.btnSpeed.textContent = `${snap.speed}\xD7`;
     this.btnSpeed.classList.toggle("btn-active", snap.speed === 2);
-    this.btnPause.textContent = snap.paused ? "\u7E7C\u7E8C" : "\u66AB\u505C";
+    this.btnPause.textContent = snap.paused ? tr("\u7E7C\u7E8C", "Resume") : tr("\u66AB\u505C", "Pause");
     this.btnPause.classList.toggle("btn-active", snap.paused);
-    this.btnLowFx.textContent = snap.lowFx ? "\u4F4E\u7279\u6548" : "\u7279\u6548";
+    this.btnLowFx.textContent = snap.lowFx ? tr("\u4F4E\u7279\u6548", "Low FX") : tr("\u7279\u6548", "FX");
     this.btnLowFx.classList.toggle("btn-active", snap.lowFx);
     this.btnLowFx.setAttribute("aria-pressed", String(snap.lowFx));
     if (snap.boss && snap.boss.active) {
       this.bossBar.classList.add("visible");
-      this.bossNameEl.textContent = snap.boss.name;
+      this.bossNameEl.textContent = localize(snap.boss.name);
       const pct = Math.max(0, Math.min(100, snap.boss.hp / snap.boss.maxHp * 100));
       this.bossFillEl.style.width = `${pct}%`;
       const pInfo = BOSS_PHASE_LABELS[snap.boss.phase];
-      this.bossPhaseEl.textContent = snap.boss.ability ? BOSS_ABILITY_LABELS[snap.boss.ability][snap.boss.phase] : pInfo.text;
+      this.bossPhaseEl.textContent = localize(snap.boss.ability ? BOSS_ABILITY_LABELS[snap.boss.ability][snap.boss.phase] : pInfo.text);
       this.bossPhaseEl.className = `boss-phase-badge ${pInfo.cls}`;
     } else {
       this.bossBar.classList.remove("visible");
@@ -9682,13 +10228,13 @@ var HudController = class {
     const hideHintForMobileMenu = window.innerWidth <= 640 && snap.selectedSocketId !== null;
     this.elHint.style.display = snap.screen === "playing" && !hideHintForMobileMenu ? "" : "none";
     if (snap.paused) {
-      this.elHint.textContent = "\u904A\u6232\u5DF2\u66AB\u505C \u2014 \u53EF\u96A8\u6642\u5EFA\u9020\u3001\u5347\u7D1A\u6216\u9EDE\u64CA\u7E7C\u7E8C";
+      this.elHint.textContent = tr("\u904A\u6232\u5DF2\u66AB\u505C \u2014 \u53EF\u96A8\u6642\u5EFA\u9020\u3001\u5347\u7D1A\u6216\u9EDE\u64CA\u7E7C\u7E8C", "Paused. You can build, upgrade or resume.");
     } else if (snap.waveActive) {
-      this.elHint.textContent = `\u7B2C ${snap.wave} \u6CE2\u4F86\u8972\uFF01\u9EDE\u64CA\u7BC9\u53F0\u53EF\u96A8\u6642\u589E\u63F4\u6216\u5347\u7D1A`;
+      this.elHint.textContent = tr(`\u7B2C ${snap.wave} \u6CE2\u4F86\u8972\uFF01\u9EDE\u64CA\u7BC9\u53F0\u53EF\u96A8\u6642\u589E\u63F4\u6216\u5347\u7D1A`, `Wave ${snap.wave} is here! Select a platform to reinforce or upgrade.`);
     } else if (snap.stageId === "plum_pass" && snap.wave === 3 && !snap.waveActive) {
-      this.elHint.textContent = "\u26A0\uFE0F \u8B66\u6212\uFF1A\u7B2C 3 \u6CE2\u300C\u897F\u5CFD\u4F0F\u9053\u300D\u5373\u5C07\u958B\u555F\uFF01\u8ACB\u5148\u65BC\u5DE6\u4E0B\u897F\u5CFD\u7BC9\u53F0\u914D\u7F6E\u9632\u7DDA";
+      this.elHint.textContent = tr("\u26A0\uFE0F \u8B66\u6212\uFF1A\u7B2C 3 \u6CE2\u300C\u897F\u5CFD\u4F0F\u9053\u300D\u5373\u5C07\u958B\u555F\uFF01\u8ACB\u5148\u65BC\u5DE6\u4E0B\u897F\u5CFD\u7BC9\u53F0\u914D\u7F6E\u9632\u7DDA", "Warning: Wave 3 opens the west ravine. Prepare the platforms at lower left.");
     } else {
-      this.elHint.textContent = cfg.readyHint;
+      this.elHint.textContent = localize(cfg.readyHint);
     }
     this.renderStageGrids(snap);
     this.screenTitle.classList.toggle("open", snap.screen === "title");
@@ -9703,13 +10249,13 @@ var HudController = class {
       this.screenEnd.classList.add("open");
       this.socketMenu.classList.remove("open");
       if (snap.screen === "victory") {
-        this.endTitle.textContent = cfg.victoryTitle;
+        this.endTitle.textContent = localize(cfg.victoryTitle);
         this.endSubtitle.textContent = cfg.victorySubtitle;
-        this.endDesc.textContent = cfg.victoryDesc;
+        this.endDesc.textContent = localize(cfg.victoryDesc);
       } else {
-        this.endTitle.textContent = cfg.defeatTitle;
+        this.endTitle.textContent = localize(cfg.defeatTitle);
         this.endSubtitle.textContent = cfg.defeatSubtitle;
-        this.endDesc.textContent = cfg.defeatDesc;
+        this.endDesc.textContent = localize(cfg.defeatDesc);
       }
       this.endWave.textContent = `${snap.wave}/${snap.totalWaves}`;
       this.endKills.textContent = String(snap.kills);
@@ -9758,12 +10304,12 @@ var HudController = class {
     const built = this.game.getTowerAt(socketId);
     const info = built ? this.game.getTowersInfo().find((t) => t.socketId === socketId) : void 0;
     const buffed = Boolean(info && info.bellBuffTimer > 0);
-    const key = `${snap.stageId}|${socketId}|${built ? `${built.towerId}_${built.level}_${buffed ? 1 : 0}` : "empty"}|${snap.gold}`;
-    if (key === this.lastMenuKey && this.socketMenu.classList.contains("open")) {
+    const key2 = `${snap.stageId}|${socketId}|${built ? `${built.towerId}_${built.level}_${buffed ? 1 : 0}` : "empty"}|${snap.gold}`;
+    if (key2 === this.lastMenuKey && this.socketMenu.classList.contains("open")) {
       this.updateAnchoredMenuPosition();
       return;
     }
-    this.lastMenuKey = key;
+    this.lastMenuKey = key2;
     const sockDef = this.game.stageConfig.sockets[socketId];
     if (!sockDef) {
       this.socketMenu.classList.remove("open");
@@ -9774,11 +10320,12 @@ var HudController = class {
     header.className = "menu-header";
     const title = document.createElement("div");
     title.className = "menu-title";
-    title.textContent = built ? `${TOWERS[built.towerId].tiers[built.level - 1].name} (Lv.${built.level})` : `${sockDef.label} \u2014 \u5EFA\u9020\u9632\u79A6\u5854`;
+    title.textContent = built ? `${localize(TOWERS[built.towerId].tiers[built.level - 1].name)} (Lv.${built.level})` : `${localize(sockDef.label)} \xB7 ${tr("\u5EFA\u9020\u9632\u79A6\u5854", "Build a tower")}`;
     const closeBtn = document.createElement("button");
     closeBtn.className = "menu-close";
     closeBtn.type = "button";
     closeBtn.textContent = "\xD7";
+    closeBtn.setAttribute("aria-label", tr("\u95DC\u9589\u5854\u9078\u55AE", "Close tower menu"));
     closeBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       this.game.selectSocket(null);
@@ -9795,15 +10342,15 @@ var HudController = class {
         card.type = "button";
         card.className = "tower-card";
         card.disabled = snap.gold < t1.cost;
-        const statSummary = tId === "bell" ? `\u7BC4\u570D ${t1.range} \u2022 \u63D0\u901F +${Math.round((t1.buffRatePct ?? 0.15) * 100)}% \u2022 \u6301\u7E8C ${t1.buffDuration}s` : tId === "blade" ? `\u5C04\u7A0B ${t1.range} \u2022 \u50B7\u5BB3 ${t1.damage} \u2022 \u7834\u7532 +${Math.round((t1.armorBreak ?? 0.25) * 100)}%` : `${spec.shortRole} \u2022 \u5C04\u7A0B ${t1.range}`;
+        const statSummary = tId === "bell" ? `${tr("\u7BC4\u570D", "Radius")} ${t1.range} \u2022 ${tr("\u63D0\u901F", "Speed")} +${Math.round((t1.buffRatePct ?? 0.15) * 100)}% \u2022 ${tr("\u6301\u7E8C", "Duration")} ${t1.buffDuration}s` : tId === "blade" ? `${tr("\u5C04\u7A0B", "Range")} ${t1.range} \u2022 ${tr("\u50B7\u5BB3", "Damage")} ${t1.damage} \u2022 ${tr("\u7834\u7532", "Armor break")} +${Math.round((t1.armorBreak ?? 0.25) * 100)}%` : `${localize(spec.shortRole)} \u2022 ${tr("\u5C04\u7A0B", "Range")} ${t1.range}`;
         card.innerHTML = `
           <div class="tower-card-top">
-            <span class="tower-name ${tId}"><span class="tower-symbol">${TOWER_PICTOGRAMS[tId]}</span>${spec.title}</span>
-            <span class="tower-counter">${spec.counterTag}</span>
-            <span class="tower-cost">${t1.cost} \u91D1</span>
+            <span class="tower-name ${tId}"><span class="tower-symbol">${TOWER_PICTOGRAMS[tId]}</span>${localize(spec.title)}</span>
+            <span class="tower-counter">${localize(spec.counterTag)}</span>
+            <span class="tower-cost">${t1.cost} ${tr("\u91D1", "gold")}</span>
           </div>
           <div class="tower-desc">${statSummary}</div>
-          <div class="tower-desc">${t1.desc}</div>
+          <div class="tower-desc">${localize(t1.desc)}</div>
         `;
         card.addEventListener("mouseenter", () => this.game.previewTowerRange(socketId, tId));
         card.addEventListener("focus", () => this.game.previewTowerRange(socketId, tId));
@@ -9822,9 +10369,9 @@ var HudController = class {
       const statsBox = document.createElement("div");
       statsBox.className = "upgrade-stats";
       statsBox.innerHTML = `
-        <div>\u76EE\u524D\u6027\u80FD\uFF1A${formatTierStatsLine(built.towerId, curTier)}</div>
-        ${buffed ? '<div style="margin-top:3px;color:#fcd34d;font-weight:700">\u{1F514} \u9CF4\u9418\u9F13\u821E\u4E2D\uFF1A\u653B\u901F +15%</div>' : ""}
-        <div style="margin-top:4px;color:#e2e8f0">${nextTier ? `\u4E0B\u968E\u300C${nextTier.name}\u300D\uFF1A${nextTier.desc}` : "\u5DF2\u9054\u6700\u9AD8\u968E\u300C\u5B97\u5E2B\u5F62\u614B\u300D\uFF0C\u767C\u63EE\u6700\u5F37\u5A01\u529B\uFF01"}</div>
+        <div>${tr("\u76EE\u524D\u6027\u80FD\uFF1A", "Current stats: ")}${formatTierStatsLine(built.towerId, curTier)}</div>
+        ${buffed ? `<div style="margin-top:3px;color:#fcd34d;font-weight:700">\u{1F514} ${tr("\u9CF4\u9418\u9F13\u821E\u4E2D\uFF1A\u653B\u901F +15%", "Bell buff: +15% attack speed")}</div>` : ""}
+        <div style="margin-top:4px;color:#e2e8f0">${nextTier ? tr(`\u4E0B\u968E\u300C${localize(nextTier.name)}\u300D\uFF1A${localize(nextTier.desc)}`, `Next tier: ${localize(nextTier.name)}. ${localize(nextTier.desc)}`) : tr("\u5DF2\u9054\u6700\u9AD8\u968E\u300C\u5B97\u5E2B\u5F62\u614B\u300D\uFF0C\u767C\u63EE\u6700\u5F37\u5A01\u529B\uFF01", "Maximum tier reached.")}</div>
       `;
       this.socketMenu.appendChild(statsBox);
       const actions = document.createElement("div");
@@ -9834,19 +10381,19 @@ var HudController = class {
       upgBtn.className = "btn btn-primary";
       if (nextTier) {
         upgBtn.disabled = snap.gold < nextTier.cost;
-        upgBtn.textContent = `\u5347\u7D1A (${nextTier.cost} \u91D1)`;
+        upgBtn.textContent = tr(`\u5347\u7D1A (${nextTier.cost} \u91D1)`, `Upgrade (${nextTier.cost} gold)`);
         upgBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           this.game.upgradeTower(socketId);
         });
       } else {
         upgBtn.disabled = true;
-        upgBtn.textContent = "\u5DF2\u9054\u6EFF\u7D1A";
+        upgBtn.textContent = tr("\u5DF2\u9054\u6EFF\u7D1A", "Max tier");
       }
       const sellBtn = document.createElement("button");
       sellBtn.type = "button";
       sellBtn.className = "btn btn-sell";
-      sellBtn.textContent = `\u62C6\u8CE3 +${refund}`;
+      sellBtn.textContent = tr(`\u62C6\u8CE3 +${refund}`, `Sell +${refund}`);
       sellBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         this.game.sellTower(socketId);
@@ -9862,24 +10409,24 @@ var HudController = class {
 // src/platform.ts
 var memoryStore = /* @__PURE__ */ new Map();
 var STORAGE_PREFIX = "lantern_bastion_";
-async function saveRecord(key, value) {
-  memoryStore.set(key, value);
+async function saveRecord(key2, value) {
+  memoryStore.set(key2, value);
   try {
-    window.localStorage.setItem(`${STORAGE_PREFIX}${key}`, JSON.stringify(value));
+    window.localStorage.setItem(`${STORAGE_PREFIX}${key2}`, JSON.stringify(value));
   } catch {
   }
   if (window.pillowfort?.storage) {
     try {
-      await window.pillowfort.storage.set(key, value);
+      await window.pillowfort.storage.set(key2, value);
     } catch {
     }
   }
 }
-async function loadRecord(key, fallback) {
+async function loadRecord(key2, fallback) {
   if (window.pillowfort?.storage) {
     try {
       const res = await Promise.race([
-        window.pillowfort.storage.get(key, fallback),
+        window.pillowfort.storage.get(key2, fallback),
         new Promise((resolve) => setTimeout(() => resolve(fallback), 350))
       ]);
       if (res !== null && res !== void 0) {
@@ -9888,11 +10435,11 @@ async function loadRecord(key, fallback) {
     } catch {
     }
   }
-  if (memoryStore.has(key)) {
-    return memoryStore.get(key);
+  if (memoryStore.has(key2)) {
+    return memoryStore.get(key2);
   }
   try {
-    const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${key}`);
+    const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${key2}`);
     if (raw) return JSON.parse(raw);
   } catch {
   }
@@ -10193,12 +10740,13 @@ async function bootstrap() {
   };
   requestAnimationFrame(loop);
 }
+initLocale();
 void bootstrap().catch((error) => {
   console.error("Lantern Bastion could not start", error);
   const start = document.getElementById("btn-start-game");
-  if (start) start.textContent = "\u672A\u80FD\u8F09\u5165\u6230\u5834";
+  if (start) start.textContent = tr("\u672A\u80FD\u8F09\u5165\u6230\u5834", "Battlefield failed to load");
   const message = document.querySelector(".title-desc");
-  if (message) message.textContent = "\u8ACB\u78BA\u8A8D\u700F\u89BD\u5668\u652F\u63F4 WebGL 2\uFF0C\u7136\u5F8C\u91CD\u65B0\u6574\u7406\u3002";
+  if (message) message.textContent = tr("\u8ACB\u78BA\u8A8D\u700F\u89BD\u5668\u652F\u63F4 WebGL 2\uFF0C\u7136\u5F8C\u91CD\u65B0\u6574\u7406\u3002", "Check that your browser supports WebGL 2, then reload.");
 });
 /*! Bundled license information:
 

@@ -6,7 +6,7 @@
   <meta name="pillowfort:mobile-ready">
   <title>風雪燈城 — Lantern Bastion</title>
   <script type="importmap">{"imports": {"three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/"}}</script>
-  <link rel="stylesheet" href="ui.css?v=lantern-campaign">
+  <link rel="stylesheet" href="ui.css?v=lantern-locales">
 </head>
 <body>
   <div id="game-root">
@@ -19,31 +19,32 @@
             <span id="hud-stage-name">雪山燈城</span>
           </div>
           <div class="stat-pill gold interactive" id="hud-gold-pill">
-            <span class="stat-label"><i aria-hidden="true">◈</i> 軍餉</span>
+            <span class="stat-label"><i aria-hidden="true">◈</i> <span data-en="Gold">軍餉</span></span>
             <span class="stat-val" id="hud-gold">180</span>
           </div>
           <div class="stat-pill hp interactive" id="hud-hp-pill">
-            <span class="stat-label"><i aria-hidden="true">♜</i> 城門</span>
+            <span class="stat-label"><i aria-hidden="true">♜</i> <span data-en="Gate">城門</span></span>
             <span class="stat-val" id="hud-hp">20/20</span>
           </div>
           <div class="stat-pill wave interactive" id="hud-wave-pill">
-            <span class="stat-label"><i aria-hidden="true">↟</i> 波次</span>
+            <span class="stat-label"><i aria-hidden="true">↟</i> <span data-en="Wave">波次</span></span>
             <span class="stat-val" id="hud-wave">1/8</span>
             <span class="wave-preview-tag" id="hud-wave-preview">斥候 ×10</span>
           </div>
         </div>
 
         <div class="hud-controls">
-          <button class="btn interactive" id="btn-speed" type="button" aria-label="切換戰鬥速度">1×</button>
+          <button class="btn interactive" id="btn-speed" type="button" aria-label="切換戰鬥速度" data-en-aria="Change battle speed">1×</button>
           <button class="btn interactive" id="btn-pause" type="button">暫停</button>
-          <button class="btn interactive" id="btn-guide" type="button">圖鑑</button>
-          <button class="btn interactive" id="btn-stage-select" type="button">選關</button>
+          <button class="btn interactive" id="btn-guide" type="button"><span data-en="Guide">圖鑑</span></button>
+          <button class="btn interactive" id="btn-stage-select" type="button"><span data-en="Stages">選關</span></button>
           <button class="btn interactive" id="btn-low-fx" type="button" aria-pressed="false">特效</button>
-          <button class="btn interactive" id="btn-mute" type="button" aria-label="切換音效">🔊</button>
+          <button class="btn interactive" id="btn-mute" type="button" aria-label="切換音效" data-en-aria="Toggle sound">🔊</button>
+          <button type="button" class="btn locale-toggle interactive" data-language-toggle lang="en" aria-label="Switch to English">English</button>
         </div>
       </div>
 
-      <div class="wave-status" id="wave-status" aria-label="自動波次">
+      <div class="wave-status" id="wave-status" aria-label="自動波次" data-en-aria="Automatic waves">
         <span class="wave-signal" aria-hidden="true"></span>
         <span id="wave-status-copy" role="status"></span>
         <strong id="wave-countdown"></strong>
@@ -62,70 +63,74 @@
       <div class="hud-bottom-hint" id="hud-hint">點擊雪原上的青藍築台基座建造或升級防禦塔</div>
     </div>
 
-    <div id="socket-menu" class="interactive" role="dialog" aria-label="防禦塔選單"></div>
+    <div id="socket-menu" class="interactive" role="dialog" aria-label="防禦塔選單" data-en-aria="Tower menu"></div>
 
     <!-- Title + Stage Select Screen -->
     <div class="modal-overlay open interactive" id="screen-title">
       <div class="modal-panel">
         <div class="masthead"><span class="lantern-mark" aria-hidden="true"></span><div class="game-subtitle">LANTERN BASTION</div></div>
-        <h1 class="game-title">風雪燈城</h1>
-        <p class="modal-desc title-desc">十道城關，守住風雪裏最後一盞燈。</p>
-        <div class="chapter-label">選擇戰場</div>
+        <h1 class="game-title"><span data-en="Lantern Bastion">風雪燈城</span></h1>
+        <p class="modal-desc title-desc"><span data-en="Ten fortresses. Keep the last lantern burning.">十道城關，守住風雪裏最後一盞燈。</span></p>
+        <div class="chapter-label"><span data-en="Choose a battlefield">選擇戰場</span></div>
         <div class="stage-grid" id="title-stage-grid"></div>
         <div class="modal-actions-row">
-          <button class="btn btn-primary cta-big" id="btn-start-game" type="button" disabled>戰場載入中…</button>
-          <button class="btn cta-big" id="btn-title-guide" type="button" disabled>兵械圖鑑</button>
+          <button class="btn btn-primary cta-big" id="btn-start-game" type="button" disabled><span data-en="Loading battlefield…">戰場載入中…</span></button>
+          <button class="btn cta-big" id="btn-title-guide" type="button" disabled><span data-en="Field Guide">兵械圖鑑</span></button>
+          <button type="button" class="btn locale-toggle interactive" data-language-toggle lang="en" aria-label="Switch to English">English</button>
         </div>
       </div>
     </div>
 
     <section class="battle-preview" id="battle-preview" aria-labelledby="preview-title" hidden inert>
       <header class="preview-header">
-        <div class="preview-kicker"><span class="lantern-mark" aria-hidden="true"></span> 行軍斥候 · 即時 3D</div>
+        <div class="preview-kicker"><span class="lantern-mark" aria-hidden="true"></span> <span data-en="Scout view · Live 3D">行軍斥候 · 即時 3D</span></div>
         <h1 id="preview-title"></h1>
         <p id="preview-terrain"></p>
       </header>
       <footer class="preview-footer">
         <p id="preview-threat"></p>
         <p class="preview-boss" id="preview-boss" hidden></p>
-        <p class="preview-help">留意敵軍路線同青藍築台。部署前唔會出怪。</p>
+        <p class="preview-help"><span data-en="Look for enemy routes and glowing platforms. Enemies wait until you deploy.">留意敵軍路線同青藍築台。部署前唔會出怪。</span></p>
         <div class="modal-actions-row">
-          <button class="btn btn-primary" id="btn-deploy" type="button">部署防線 <span aria-hidden="true">→</span></button>
-          <button class="btn" id="btn-preview-back" type="button">返回選關</button>
+          <button class="btn btn-primary" id="btn-deploy" type="button"><span data-en="Deploy defenses">部署防線</span> <span aria-hidden="true">→</span></button>
+          <button class="btn" id="btn-preview-back" type="button"><span data-en="Back to stages">返回選關</span></button>
+          <button type="button" class="btn locale-toggle interactive" data-language-toggle lang="en" aria-label="Switch to English">English</button>
         </div>
       </footer>
     </section>
 
     <!-- In-Game Stage Switch Modal -->
-    <div class="modal-overlay interactive" id="screen-stages" role="dialog" aria-modal="true" aria-label="選擇關卡">
+    <div class="modal-overlay interactive" id="screen-stages" role="dialog" aria-modal="true" aria-label="選擇關卡" data-en-aria="Choose a stage">
       <div class="modal-panel">
-        <h1 class="game-title" style="font-size:clamp(24px,4vw,34px)">選擇關卡</h1>
-        <div class="game-subtitle">SELECT STAGE</div>
+        <h1 class="game-title" style="font-size:clamp(24px,4vw,34px)"><span data-en="Choose a stage">選擇關卡</span></h1>
+        <div class="game-subtitle" aria-hidden="true">LANTERN BASTION</div>
         <p class="modal-desc">
-          切換關卡將重置目前戰局的軍餉、波次與防禦塔配置，並載入所選場景。
+          <span data-en="Changing stages restarts the battle and resets gold, waves and towers.">切換關卡將重置目前戰局的軍餉、波次與防禦塔配置，並載入所選場景。</span>
         </p>
         <div class="stage-grid" id="modal-stage-grid"></div>
         <div class="modal-actions-row">
-          <button class="btn cta-big" id="btn-close-stages" type="button">返回戰局</button>
+          <button class="btn cta-big" id="btn-close-stages" type="button"><span data-en="Return to battle">返回戰局</span></button>
+          <button type="button" class="btn locale-toggle interactive" data-language-toggle lang="en" aria-label="Switch to English">English</button>
         </div>
       </div>
     </div>
 
     <!-- Field Guide Modal -->
-    <div class="modal-overlay interactive" id="screen-guide" role="dialog" aria-modal="true" aria-label="兵械與敵軍圖鑑">
+    <div class="modal-overlay interactive" id="screen-guide" role="dialog" aria-modal="true" aria-label="兵械與敵軍圖鑑" data-en-aria="Towers and enemies">
       <div class="modal-panel">
-        <h1 class="game-title" style="font-size:clamp(24px,4vw,34px)">兵械與敵軍圖鑑</h1>
-        <div class="game-subtitle">FIELD GUIDE</div>
+        <h1 class="game-title" style="font-size:clamp(24px,4vw,34px)"><span data-en="Towers and enemies">兵械與敵軍圖鑑</span></h1>
+        <div class="game-subtitle" aria-hidden="true">LANTERN BASTION</div>
         <div class="guide-tip-banner">
-          戰術要訣：穿雲箭樓攔首波斥候，曜陽鏡攻厚甲，御風幡擋飛翼。留意每波建議；首領出招會預警，破防後先係集火時機。
+          <span data-en="Start with an Arrow Tower against scouts. Sun Mirrors counter armor and Wind Banners counter flyers. Watch for boss warnings and focus fire when the core opens.">戰術要訣：穿雲箭樓攔首波斥候，曜陽鏡攻厚甲，御風幡擋飛翼。留意每波建議；首領出招會預警，破防後先係集火時機。</span>
         </div>
         <div class="guide-tabs">
-          <button class="btn btn-active" id="guide-tab-towers" type="button">防禦塔（10座）</button>
-          <button class="btn" id="guide-tab-enemies" type="button">敵軍（12種）</button>
+          <button class="btn btn-active" id="guide-tab-towers" type="button"><span data-en="Towers (10)">防禦塔（10座）</span></button>
+          <button class="btn" id="guide-tab-enemies" type="button"><span data-en="Enemies (12)">敵軍（12種）</span></button>
         </div>
         <div class="guide-grid" id="guide-content"></div>
         <div class="modal-actions-row">
-          <button class="btn cta-big" id="btn-close-guide" type="button">關閉圖鑑</button>
+          <button class="btn cta-big" id="btn-close-guide" type="button"><span data-en="Close guide">關閉圖鑑</span></button>
+          <button type="button" class="btn locale-toggle interactive" data-language-toggle lang="en" aria-label="Switch to English">English</button>
         </div>
       </div>
     </div>
@@ -138,26 +143,27 @@
         <p class="modal-desc" id="end-desc"></p>
         <div class="modal-summary">
           <div class="summary-cell">
-            <div class="s-k">抵禦波次</div>
+            <div class="s-k"><span data-en="Waves defended">抵禦波次</span></div>
             <div class="s-v" id="end-wave">8/8</div>
           </div>
           <div class="summary-cell">
-            <div class="s-k">擊退敵軍</div>
+            <div class="s-k"><span data-en="Enemies defeated">擊退敵軍</span></div>
             <div class="s-v" id="end-kills">0</div>
           </div>
           <div class="summary-cell">
-            <div class="s-k">剩餘城門</div>
+            <div class="s-k"><span data-en="Gate health">剩餘城門</span></div>
             <div class="s-v" id="end-hp">20</div>
           </div>
         </div>
         <div class="modal-actions-row">
-          <button class="btn btn-primary cta-big" id="btn-restart" type="button">重新守城</button>
-          <button class="btn cta-big" id="btn-end-stages" type="button">切換關卡</button>
+          <button class="btn btn-primary cta-big" id="btn-restart" type="button"><span data-en="Play again">重新守城</span></button>
+          <button class="btn cta-big" id="btn-end-stages" type="button"><span data-en="Change stage">切換關卡</span></button>
+          <button type="button" class="btn locale-toggle interactive" data-language-toggle lang="en" aria-label="Switch to English">English</button>
         </div>
       </div>
     </div>
   </div>
 
-  <script type="module" src="dist/bundle.js?v=lantern-campaign"></script>
+  <script type="module" src="dist/bundle.js?v=lantern-locales"></script>
 </body>
 </html>

@@ -1,3 +1,4 @@
+import { localize, onLocaleChange, tr } from './locale';
 import * as THREE from 'three';
 import {
   ENEMIES,
@@ -56,20 +57,20 @@ function formatTierStatsLine(towerId: string, tier: TowerTierSpec): string {
   if (towerId === 'bell') {
     const pct = Math.round((tier.buffRatePct ?? 0.15) * 100);
     const dur = (tier.buffDuration ?? 3.2).toFixed(1);
-    return `鼓舞範圍 ${tier.range} • 攻速 +${pct}% • 持續 ${dur}s / 間隔 ${tier.cooldown.toFixed(1)}s（不疊加）`;
+    return `${tr("鼓舞範圍","Buff radius")} ${tier.range} • ${tr("攻速","Attack speed")} +${pct}% • ${tr("持續","Duration")} ${dur}s / ${tr("間隔","Cooldown")} ${tier.cooldown.toFixed(1)}s ${tr("（不疊加）","(does not stack)")}`;
   }
   if (towerId === 'blade') {
     const brk = Math.round((tier.armorBreak ?? 0.25) * 100);
-    return `傷害 ${tier.damage} • 間隔 ${tier.cooldown.toFixed(2)}s • 射程 ${tier.range} • 破甲 +${brk}%`;
+    return `${tr("傷害","Damage")} ${tier.damage} • ${tr("間隔","Cooldown")} ${tier.cooldown.toFixed(2)}s • ${tr("射程","Range")} ${tier.range} • ${tr("破甲","Armor break")} +${brk}%`;
   }
   if (towerId === 'frost' && tier.slowPct) {
     const slow = Math.round(tier.slowPct * 100);
-    return `傷害 ${tier.damage} • 間隔 ${tier.cooldown.toFixed(2)}s • 射程 ${tier.range} • 緩速 ${slow}%`;
+    return `${tr("傷害","Damage")} ${tier.damage} • ${tr("間隔","Cooldown")} ${tier.cooldown.toFixed(2)}s • ${tr("射程","Range")} ${tier.range} • ${tr("緩速","Slow")} ${slow}%`;
   }
   if (towerId === 'thunder' && tier.chainCount) {
-    return `傷害 ${tier.damage} • 間隔 ${tier.cooldown.toFixed(2)}s • 射程 ${tier.range} • ${tier.chainCount} 連雷`;
+    return `${tr("傷害","Damage")} ${tier.damage} • ${tr("間隔","Cooldown")} ${tier.cooldown.toFixed(2)}s • ${tr("射程","Range")} ${tier.range} • ${tier.chainCount} ${tr("連雷","chain hits")}`;
   }
-  return `傷害 ${tier.damage} • 間隔 ${tier.cooldown.toFixed(2)}s • 射程 ${tier.range}`;
+  return `${tr("傷害","Damage")} ${tier.damage} • ${tr("間隔","Cooldown")} ${tier.cooldown.toFixed(2)}s • ${tr("射程","Range")} ${tier.range}`;
 }
 
 export class HudController {
@@ -146,7 +147,8 @@ export class HudController {
     this.audio = audio;
     this.camera = camera;
     this.btnStartGame.disabled = false;
-    this.btnStartGame.innerHTML = '預覽戰場 <span aria-hidden="true">↗</span>';
+    const renderStart = () => { this.btnStartGame.innerHTML = tr('預覽戰場', 'Preview battlefield') + ' <span aria-hidden="true">↗</span>'; };
+    renderStart();
     this.btnTitleGuide.disabled = false;
 
     for (const el of [
@@ -272,6 +274,12 @@ export class HudController {
     });
 
     this.renderGuideContent();
+    onLocaleChange(() => {
+      renderStart();
+      this.lastMenuKey = this.lastStageCardsKey = this.lastWavePreviewKey = '';
+      this.renderGuideContent();
+      if (this.lastSnap) this.render(this.game.getHudSnapshot());
+    });
   }
 
   public openStageModal(): void {
@@ -326,11 +334,11 @@ export class HudController {
         card.className = 'guide-card';
         card.innerHTML = `
           <div class="guide-card-head">
-            <span class="tower-name ${tId}">${TOWER_PICTOGRAMS[tId]} ${spec.title}</span>
-            <span class="guide-cost">${t1.cost} 金起</span>
+            <span class="tower-name ${tId}">${TOWER_PICTOGRAMS[tId]} ${localize(spec.title)}</span>
+            <span class="guide-cost">${tr(`${t1.cost} 金起`, `From ${t1.cost} gold`)}</span>
           </div>
-          <div class="guide-tag">${spec.counterTag}</div>
-          <div class="guide-desc">${t1.desc}</div>
+          <div class="guide-tag">${localize(spec.counterTag)}</div>
+          <div class="guide-desc">${localize(t1.desc)}</div>
         `;
         this.guideContent.appendChild(card);
       }
@@ -341,11 +349,11 @@ export class HudController {
         card.className = 'guide-card';
         card.innerHTML = `
           <div class="guide-card-head">
-            <span class="guide-enemy-name">${spec.name}</span>
-            <span class="guide-cost">生命 ${spec.baseHp} • 賞金 ${spec.gold}</span>
+            <span class="guide-enemy-name">${localize(spec.name)}</span>
+            <span class="guide-cost">${tr("生命", "HP")} ${spec.baseHp} · ${tr("賞金", "Bounty")} ${spec.gold}</span>
           </div>
-          <div class="guide-tag">${spec.shortTag}</div>
-          <div class="guide-desc">${spec.guideDesc}</div>
+          <div class="guide-tag">${localize(spec.shortTag)}</div>
+          <div class="guide-desc">${localize(spec.guideDesc)}</div>
         `;
         this.guideContent.appendChild(card);
       }
@@ -375,11 +383,11 @@ export class HudController {
         if (!enterPlayingOnClick) card.setAttribute('aria-pressed', String(selected));
         card.innerHTML = `
           <img class="stage-art" src="assets/ui/${stageId}.webp" alt="" width="512" height="768" draggable="false" ${STAGE_ORDER.indexOf(stageId)>4?'loading="lazy"':''}>
-          <span class="stage-chapter">第 ${chapter} 幕</span>
-          ${cleared ? '<span class="stage-badge">✓ 已通關</span>' : ''}
+          <span class="stage-chapter">${tr(`第 ${chapter} 幕`, `Chapter ${chapter}`)}</span>
+          ${cleared ? `<span class="stage-badge">✓ ${tr("已通關", "Cleared")}</span>` : ''}
           <span class="stage-card-copy">
-            <strong class="stage-card-title">${cfg.title}</strong>
-            <span class="stage-card-meta">${cfg.waves.length} 波 · ${STAGE_TERRAIN[stageId]}</span>
+            <strong class="stage-card-title">${localize(cfg.title)}</strong>
+            <span class="stage-card-meta">${cfg.waves.length} ${tr("波", "waves")} · ${localize(STAGE_TERRAIN[stageId])}</span>
           </span>
         `;
 
@@ -417,18 +425,18 @@ export class HudController {
     const laneHtml = (snap.waveLaneBadges ?? [])
       .map(
         (b) =>
-          `<span class="lane-chip ${b.kind}">${LANE_PICTOGRAMS[b.kind] ?? ''}<span>${b.label}</span></span>`
+          `<span class="lane-chip ${b.kind}">${LANE_PICTOGRAMS[b.kind] ?? ''}<span>${localize(b.label)}</span></span>`
       )
       .join('');
     const counterHtml =
       snap.waveCounterTower && snap.waveCounterLabel
-        ? `<span class="counter-chip">${TOWER_PICTOGRAMS[snap.waveCounterTower]}<span>推薦：${snap.waveCounterLabel}</span></span>`
+        ? `<span class="counter-chip">${TOWER_PICTOGRAMS[snap.waveCounterTower]}<span>${tr("推薦：","Tip: ")}${localize(snap.waveCounterLabel)}</span></span>`
         : '';
 
     if (snap.waveActive) {
-      this.elWavePreview.innerHTML = `${laneHtml}<span class="wave-live-txt">戰鬥中</span>${counterHtml}`;
+      this.elWavePreview.innerHTML = `${laneHtml}<span class="wave-live-txt">${tr("戰鬥中","In combat")}</span>${counterHtml}`;
     } else {
-      this.elWavePreview.innerHTML = `${laneHtml}<span class="wave-txt">${snap.wavePreview}</span>${counterHtml}`;
+      this.elWavePreview.innerHTML = `${laneHtml}<span class="wave-txt">${localize(snap.wavePreview)}</span>${counterHtml}`;
     }
   }
 
@@ -437,7 +445,7 @@ export class HudController {
     this.lastSnap = snap;
     const cfg = STAGES[snap.stageId];
 
-    this.elStageName.textContent = snap.stageTitle;
+    this.elStageName.textContent = localize(snap.stageTitle);
     this.elGold.textContent = String(snap.gold);
     this.elHp.textContent = `${snap.coreHp}/${snap.maxCoreHp}`;
     this.elWave.textContent = `${snap.wave}/${snap.totalWaves}`;
@@ -451,41 +459,41 @@ export class HudController {
     this.preview.inert = !previewing;
     this.screenTitle.inert = snap.screen !== 'title' || this.guideModalOpen;
     if (previewing) {
-      this.previewTitle.textContent = cfg.title;
-      this.previewTerrain.textContent = cfg.summary;
-      this.previewThreat.textContent = `首波 · ${cfg.waves[0].previewText} ｜ ${cfg.waves.length} 波`;
+      this.previewTitle.textContent = localize(cfg.title);
+      this.previewTerrain.textContent = localize(cfg.summary);
+      this.previewThreat.textContent = `${tr("首波", "First wave")} · ${localize(cfg.waves[0].previewText)} | ${cfg.waves.length} ${tr("波","waves")}`;
       this.previewBoss.hidden=!cfg.bossName;
       const bossTip=cfg.bossAbility==='armor'?'護甲 · 曜陽／旋刃':
         cfg.bossAbility==='swarm'?'召群 · 鎮魂／範圍攻擊':
         cfg.bossAbility==='haste'?'衝鋒 · 御風／鎮魂':'結盾 · 破防後集火';
-      this.previewBoss.textContent=cfg.bossName?`首領 · ${cfg.bossName} ｜ ${bossTip}`:'';
+      this.previewBoss.textContent=cfg.bossName?`${tr("首領","Boss")} · ${localize(cfg.bossName)} | ${localize(bossTip)}`:'';
 
     }
 
     this.waveStatus.dataset.phase = snap.paused ? 'paused' : snap.waveActive ? 'combat' : 'prep';
-    const waveCopy = snap.paused ? '戰局暫停' : snap.waveActive ? `第 ${snap.wave} 波來襲` : snap.wave === 1 ? '開戰倒數' : '下波倒數';
+    const waveCopy = snap.paused ? tr("戰局暫停","Paused") : snap.waveActive ? tr(`第 ${snap.wave} 波來襲`, `Wave ${snap.wave} incoming`) : snap.wave === 1 ? tr("開戰倒數","First wave in") : tr("下波倒數","Next wave in");
     if (this.waveStatusCopy.textContent !== waveCopy) this.waveStatusCopy.textContent = waveCopy;
-    this.waveCountdown.textContent = snap.waveActive ? '' : `${Math.ceil(snap.prepRemaining)} 秒`;
+    this.waveCountdown.textContent = snap.waveActive ? '' : tr(`${Math.ceil(snap.prepRemaining)} 秒`, `${Math.ceil(snap.prepRemaining)}s`);
     this.waveTimeline.style.transform = `scaleX(${snap.prepDuration > 0 ? snap.prepRemaining / snap.prepDuration : 0})`;
 
     this.btnSpeed.textContent = `${snap.speed}×`;
     this.btnSpeed.classList.toggle('btn-active', snap.speed === 2);
 
-    this.btnPause.textContent = snap.paused ? '繼續' : '暫停';
+    this.btnPause.textContent = snap.paused ? tr("繼續","Resume") : tr("暫停","Pause");
     this.btnPause.classList.toggle('btn-active', snap.paused);
 
-    this.btnLowFx.textContent = snap.lowFx ? '低特效' : '特效';
+    this.btnLowFx.textContent = snap.lowFx ? tr("低特效","Low FX") : tr("特效","FX");
     this.btnLowFx.classList.toggle('btn-active', snap.lowFx);
     this.btnLowFx.setAttribute('aria-pressed', String(snap.lowFx));
 
     // Boss bar
     if (snap.boss && snap.boss.active) {
       this.bossBar.classList.add('visible');
-      this.bossNameEl.textContent = snap.boss.name;
+      this.bossNameEl.textContent = localize(snap.boss.name);
       const pct = Math.max(0, Math.min(100, (snap.boss.hp / snap.boss.maxHp) * 100));
       this.bossFillEl.style.width = `${pct}%`;
       const pInfo = BOSS_PHASE_LABELS[snap.boss.phase];
-      this.bossPhaseEl.textContent = snap.boss.ability?BOSS_ABILITY_LABELS[snap.boss.ability][snap.boss.phase]:pInfo.text;
+      this.bossPhaseEl.textContent = localize(snap.boss.ability?BOSS_ABILITY_LABELS[snap.boss.ability][snap.boss.phase]:pInfo.text);
       this.bossPhaseEl.className = `boss-phase-badge ${pInfo.cls}`;
     } else {
       this.bossBar.classList.remove('visible');
@@ -495,13 +503,13 @@ export class HudController {
     const hideHintForMobileMenu = window.innerWidth <= 640 && snap.selectedSocketId !== null;
     this.elHint.style.display = snap.screen === 'playing' && !hideHintForMobileMenu ? '' : 'none';
     if (snap.paused) {
-      this.elHint.textContent = '遊戲已暫停 — 可隨時建造、升級或點擊繼續';
+      this.elHint.textContent = tr("遊戲已暫停 — 可隨時建造、升級或點擊繼續","Paused. You can build, upgrade or resume.");
     } else if (snap.waveActive) {
-      this.elHint.textContent = `第 ${snap.wave} 波來襲！點擊築台可隨時增援或升級`;
+      this.elHint.textContent = tr(`第 ${snap.wave} 波來襲！點擊築台可隨時增援或升級`, `Wave ${snap.wave} is here! Select a platform to reinforce or upgrade.`);
     } else if (snap.stageId === 'plum_pass' && snap.wave === 3 && !snap.waveActive) {
-      this.elHint.textContent = '⚠️ 警戒：第 3 波「西峽伏道」即將開啟！請先於左下西峽築台配置防線';
+      this.elHint.textContent = tr("⚠️ 警戒：第 3 波「西峽伏道」即將開啟！請先於左下西峽築台配置防線","Warning: Wave 3 opens the west ravine. Prepare the platforms at lower left.");
     } else {
-      this.elHint.textContent = cfg.readyHint;
+      this.elHint.textContent = localize(cfg.readyHint);
     }
 
     this.renderStageGrids(snap);
@@ -521,13 +529,13 @@ export class HudController {
       this.screenEnd.classList.add('open');
       this.socketMenu.classList.remove('open');
       if (snap.screen === 'victory') {
-        this.endTitle.textContent = cfg.victoryTitle;
+        this.endTitle.textContent = localize(cfg.victoryTitle);
         this.endSubtitle.textContent = cfg.victorySubtitle;
-        this.endDesc.textContent = cfg.victoryDesc;
+        this.endDesc.textContent = localize(cfg.victoryDesc);
       } else {
-        this.endTitle.textContent = cfg.defeatTitle;
+        this.endTitle.textContent = localize(cfg.defeatTitle);
         this.endSubtitle.textContent = cfg.defeatSubtitle;
-        this.endDesc.textContent = cfg.defeatDesc;
+        this.endDesc.textContent = localize(cfg.defeatDesc);
       }
       this.endWave.textContent = `${snap.wave}/${snap.totalWaves}`;
       this.endKills.textContent = String(snap.kills);
@@ -606,13 +614,14 @@ export class HudController {
     const title = document.createElement('div');
     title.className = 'menu-title';
     title.textContent = built
-      ? `${TOWERS[built.towerId].tiers[built.level - 1].name} (Lv.${built.level})`
-      : `${sockDef.label} — 建造防禦塔`;
+      ? `${localize(TOWERS[built.towerId].tiers[built.level - 1].name)} (Lv.${built.level})`
+      : `${localize(sockDef.label)} · ${tr("建造防禦塔","Build a tower")}`;
 
     const closeBtn = document.createElement('button');
     closeBtn.className = 'menu-close';
     closeBtn.type = 'button';
     closeBtn.textContent = '×';
+    closeBtn.setAttribute('aria-label', tr('關閉塔選單', 'Close tower menu'));
     closeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       this.game.selectSocket(null);
@@ -632,18 +641,18 @@ export class HudController {
         card.disabled = snap.gold < t1.cost;
         const statSummary =
           tId === 'bell'
-            ? `範圍 ${t1.range} • 提速 +${Math.round((t1.buffRatePct ?? 0.15) * 100)}% • 持續 ${t1.buffDuration}s`
+            ? `${tr("範圍","Radius")} ${t1.range} • ${tr("提速","Speed")} +${Math.round((t1.buffRatePct ?? 0.15) * 100)}% • ${tr("持續","Duration")} ${t1.buffDuration}s`
             : tId === 'blade'
-              ? `射程 ${t1.range} • 傷害 ${t1.damage} • 破甲 +${Math.round((t1.armorBreak ?? 0.25) * 100)}%`
-              : `${spec.shortRole} • 射程 ${t1.range}`;
+              ? `${tr("射程","Range")} ${t1.range} • ${tr("傷害","Damage")} ${t1.damage} • ${tr("破甲","Armor break")} +${Math.round((t1.armorBreak ?? 0.25) * 100)}%`
+              : `${localize(spec.shortRole)} • ${tr("射程","Range")} ${t1.range}`;
         card.innerHTML = `
           <div class="tower-card-top">
-            <span class="tower-name ${tId}"><span class="tower-symbol">${TOWER_PICTOGRAMS[tId]}</span>${spec.title}</span>
-            <span class="tower-counter">${spec.counterTag}</span>
-            <span class="tower-cost">${t1.cost} 金</span>
+            <span class="tower-name ${tId}"><span class="tower-symbol">${TOWER_PICTOGRAMS[tId]}</span>${localize(spec.title)}</span>
+            <span class="tower-counter">${localize(spec.counterTag)}</span>
+            <span class="tower-cost">${t1.cost} ${tr("金","gold")}</span>
           </div>
           <div class="tower-desc">${statSummary}</div>
-          <div class="tower-desc">${t1.desc}</div>
+          <div class="tower-desc">${localize(t1.desc)}</div>
         `;
         card.addEventListener('mouseenter', () => this.game.previewTowerRange(socketId, tId));
         card.addEventListener('focus', () => this.game.previewTowerRange(socketId, tId));
@@ -663,12 +672,12 @@ export class HudController {
       const statsBox = document.createElement('div');
       statsBox.className = 'upgrade-stats';
       statsBox.innerHTML = `
-        <div>目前性能：${formatTierStatsLine(built.towerId, curTier)}</div>
-        ${buffed ? '<div style="margin-top:3px;color:#fcd34d;font-weight:700">🔔 鳴鐘鼓舞中：攻速 +15%</div>' : ''}
+        <div>${tr("目前性能：","Current stats: ")}${formatTierStatsLine(built.towerId, curTier)}</div>
+        ${buffed ? `<div style="margin-top:3px;color:#fcd34d;font-weight:700">🔔 ${tr("鳴鐘鼓舞中：攻速 +15%","Bell buff: +15% attack speed")}</div>` : ''}
         <div style="margin-top:4px;color:#e2e8f0">${
           nextTier
-            ? `下階「${nextTier.name}」：${nextTier.desc}`
-            : '已達最高階「宗師形態」，發揮最強威力！'
+            ? tr(`下階「${localize(nextTier.name)}」：${localize(nextTier.desc)}`, `Next tier: ${localize(nextTier.name)}. ${localize(nextTier.desc)}`)
+            : tr("已達最高階「宗師形態」，發揮最強威力！","Maximum tier reached.")
         }</div>
       `;
       this.socketMenu.appendChild(statsBox);
@@ -681,20 +690,20 @@ export class HudController {
       upgBtn.className = 'btn btn-primary';
       if (nextTier) {
         upgBtn.disabled = snap.gold < nextTier.cost;
-        upgBtn.textContent = `升級 (${nextTier.cost} 金)`;
+        upgBtn.textContent = tr(`升級 (${nextTier.cost} 金)`, `Upgrade (${nextTier.cost} gold)`);
         upgBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           this.game.upgradeTower(socketId);
         });
       } else {
         upgBtn.disabled = true;
-        upgBtn.textContent = '已達滿級';
+        upgBtn.textContent = tr("已達滿級","Max tier");
       }
 
       const sellBtn = document.createElement('button');
       sellBtn.type = 'button';
       sellBtn.className = 'btn btn-sell';
-      sellBtn.textContent = `拆賣 +${refund}`;
+      sellBtn.textContent = tr(`拆賣 +${refund}`, `Sell +${refund}`);
       sellBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         this.game.sellTower(socketId);

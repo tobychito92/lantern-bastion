@@ -1,3 +1,4 @@
+import { initLocale, tr } from './locale';
 import * as THREE from 'three';
 
 import { loadAllAssets } from './assets';
@@ -307,10 +308,11 @@ async function bootstrap(): Promise<void> {
   requestAnimationFrame(loop);
 }
 
+initLocale();
 void bootstrap().catch((error: unknown) => {
   console.error('Lantern Bastion could not start', error);
   const start = document.getElementById('btn-start-game');
-  if (start) start.textContent = '未能載入戰場';
+  if (start) start.textContent = tr("未能載入戰場","Battlefield failed to load");
   const message = document.querySelector('.title-desc');
-  if (message) message.textContent = '請確認瀏覽器支援 WebGL 2，然後重新整理。';
+  if (message) message.textContent = tr("請確認瀏覽器支援 WebGL 2，然後重新整理。","Check that your browser supports WebGL 2, then reload.");
 });
