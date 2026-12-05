@@ -1,0 +1,622 @@
+import * as THREE from 'three';
+import {
+  ENEMIES,
+  ENEMY_ORDER,
+  SELL_REFUND_RATE,
+  STAGE_ORDER,
+  STAGES,
+  TOWER_ORDER,
+  TOWERS,
+} from './config';
+import { GameController } from './game';
+import { AudioSystem } from './audio';
+import { BossPhase, HudSnapshot, TowerId, TowerTierSpec, WaveLaneBadge } from './types';
+
+const LANE_PICTOGRAMS: Record<WaveLaneBadge['kind'], string> = {
+  main: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 13L7 4L10 9L12 6L14 13H2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+  north: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 13V3M8 3L4.5 6.5M8 3L11.5 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  south: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 3V13M8 13L4.5 9.5M8 13L11.5 9.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  east: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 12H7V8H11V4H14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  west: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5L14.2 13.5H1.8L8 2.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.5V9.5M8 11.4V11.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+  dual: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4H8L11 8M2 12H8L11 8M11 8H14.5M12.5 5.8L14.7 8L12.5 10.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+
+const TOWER_PICTOGRAMS: Record<TowerId, string> = {
+  arrow: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 13L13 3M13 3H8.5M13 3V7.5" stroke="#fcd34d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  frost: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2V14M2 8H14M4 4L12 12M12 4L4 12" stroke="#67e8f9" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  thunder: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.5 1.8L4 9H8.2L6.5 14.2L12 7H7.8L9.5 1.8Z" stroke="#c4b5fd" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+  blade: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="2.2" stroke="#fb923c" stroke-width="1.4"/><path d="M8 2C10.5 2 12 3.5 11.2 5.6M14 8C14 10.5 12.5 12 10.4 11.2M8 14C5.5 14 4 12.5 4.8 10.4M2 8C2 5.5 3.5 4 5.6 4.8" stroke="#fb923c" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  bell: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 11V7.2C4.5 5 6 3.5 8 3.5C10 3.5 11.5 5 11.5 7.2V11L13 12.5H3L4.5 11Z" stroke="#fbbf24" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="13.8" r="0.9" fill="#fbbf24"/></svg>',
+};
+
+const BOSS_PHASE_LABELS: Record<BossPhase, { text: string; cls: string }> = {
+  march: { text: '寒霜行軍', cls: '' },
+  telegraph: { text: '蓄力結盾預警！', cls: 'telegraph' },
+  shield: { text: '寒霜護盾（減傷）', cls: '' },
+  vulnerable: { text: '核心破防（易傷 +50%）', cls: 'vulnerable' },
+};
+
+function formatTierStatsLine(towerId: string, tier: TowerTierSpec): string {
+  if (towerId === 'bell') {
+    const pct = Math.round((tier.buffRatePct ?? 0.15) * 100);
+    const dur = (tier.buffDuration ?? 3.2).toFixed(1);
+    return `鼓舞範圍 ${tier.range} • 攻速 +${pct}% • 持續 ${dur}s / 間隔 ${tier.cooldown.toFixed(1)}s（不疊加）`;
+  }
+  if (towerId === 'blade') {
+    const brk = Math.round((tier.armorBreak ?? 0.25) * 100);
+    return `傷害 ${tier.damage} • 間隔 ${tier.cooldown.toFixed(2)}s • 射程 ${tier.range} • 破甲 +${brk}%`;
+  }
+  if (towerId === 'frost' && tier.slowPct) {
+    const slow = Math.round(tier.slowPct * 100);
+    return `傷害 ${tier.damage} • 間隔 ${tier.cooldown.toFixed(2)}s • 射程 ${tier.range} • 緩速 ${slow}%`;
+  }
+  if (towerId === 'thunder' && tier.chainCount) {
+    return `傷害 ${tier.damage} • 間隔 ${tier.cooldown.toFixed(2)}s • 射程 ${tier.range} • ${tier.chainCount} 連雷`;
+  }
+  return `傷害 ${tier.damage} • 間隔 ${tier.cooldown.toFixed(2)}s • 射程 ${tier.range}`;
+}
+
+export class HudController {
+  private game: GameController;
+  private audio: AudioSystem;
+  private camera: THREE.Camera;
+
+  private elStageName = document.getElementById('hud-stage-name')!;
+  private elGold = document.getElementById('hud-gold')!;
+  private elHp = document.getElementById('hud-hp')!;
+  private elWave = document.getElementById('hud-wave')!;
+  private elWavePreview = document.getElementById('hud-wave-preview')!;
+  private elHint = document.getElementById('hud-hint')!;
+
+  private btnStartWave = document.getElementById('btn-start-wave') as HTMLButtonElement;
+  private btnSpeed = document.getElementById('btn-speed') as HTMLButtonElement;
+  private btnPause = document.getElementById('btn-pause') as HTMLButtonElement;
+  private btnGuide = document.getElementById('btn-guide') as HTMLButtonElement;
+  private btnStageSelect = document.getElementById('btn-stage-select') as HTMLButtonElement;
+  private btnLowFx = document.getElementById('btn-low-fx') as HTMLButtonElement;
+  private btnMute = document.getElementById('btn-mute') as HTMLButtonElement;
+
+  private bossBar = document.getElementById('boss-bar')!;
+  private bossNameEl = document.getElementById('boss-name')!;
+  private bossPhaseEl = document.getElementById('boss-phase')!;
+  private bossFillEl = document.getElementById('boss-fill')!;
+
+  private socketMenu = document.getElementById('socket-menu')!;
+  private screenTitle = document.getElementById('screen-title')!;
+  private screenStages = document.getElementById('screen-stages')!;
+  private screenGuide = document.getElementById('screen-guide')!;
+  private screenEnd = document.getElementById('screen-end')!;
+  private titleStageGrid = document.getElementById('title-stage-grid')!;
+  private modalStageGrid = document.getElementById('modal-stage-grid')!;
+  private guideContent = document.getElementById('guide-content')!;
+
+  private endTitle = document.getElementById('end-title')!;
+  private endSubtitle = document.getElementById('end-subtitle')!;
+  private endDesc = document.getElementById('end-desc')!;
+  private endWave = document.getElementById('end-wave')!;
+  private endKills = document.getElementById('end-kills')!;
+  private endHp = document.getElementById('end-hp')!;
+
+  private btnStartGame = document.getElementById('btn-start-game') as HTMLButtonElement;
+  private btnTitleGuide = document.getElementById('btn-title-guide') as HTMLButtonElement;
+  private btnCloseStages = document.getElementById('btn-close-stages') as HTMLButtonElement;
+  private btnCloseGuide = document.getElementById('btn-close-guide') as HTMLButtonElement;
+  private btnGuideTabTowers = document.getElementById('guide-tab-towers') as HTMLButtonElement;
+  private btnGuideTabEnemies = document.getElementById('guide-tab-enemies') as HTMLButtonElement;
+  private btnRestart = document.getElementById('btn-restart') as HTMLButtonElement;
+  private btnEndStages = document.getElementById('btn-end-stages') as HTMLButtonElement;
+
+  private lastSnap: HudSnapshot | null = null;
+  private lastMenuKey = '';
+  private lastStageCardsKey = '';
+  private lastWavePreviewKey = '';
+  private stageModalOpen = false;
+  private guideModalOpen = false;
+  private guideTab: 'towers' | 'enemies' = 'towers';
+
+  constructor(game: GameController, audio: AudioSystem, camera: THREE.Camera) {
+    this.game = game;
+    this.audio = audio;
+    this.camera = camera;
+
+    for (const el of [
+      this.socketMenu,
+      this.screenTitle,
+      this.screenStages,
+      this.screenGuide,
+      this.screenEnd,
+    ]) {
+      el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    }
+
+    this.btnStartGame.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.stageModalOpen = false;
+      this.guideModalOpen = false;
+      this.screenStages.classList.remove('open');
+      this.screenGuide.classList.remove('open');
+      this.game.startGame();
+    });
+
+    this.btnTitleGuide.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.audio.unlock();
+      this.audio.play('ui');
+      this.openGuideModal();
+    });
+
+    this.btnGuide.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.audio.unlock();
+      this.audio.play('ui');
+      this.openGuideModal();
+    });
+
+    this.btnCloseGuide.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.audio.play('ui');
+      this.closeGuideModal();
+    });
+
+    this.btnGuideTabTowers.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.audio.play('ui');
+      this.guideTab = 'towers';
+      this.renderGuideContent();
+    });
+
+    this.btnGuideTabEnemies.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.audio.play('ui');
+      this.guideTab = 'enemies';
+      this.renderGuideContent();
+    });
+
+    this.btnStartWave.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.game.startWave();
+    });
+
+    this.btnSpeed.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.game.toggleSpeed();
+    });
+
+    this.btnPause.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.game.togglePause();
+    });
+
+    this.btnStageSelect.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.audio.unlock();
+      this.audio.play('ui');
+      this.openStageModal();
+    });
+
+    this.btnCloseStages.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.audio.play('ui');
+      this.closeStageModal();
+    });
+
+    this.btnLowFx.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.audio.unlock();
+      this.game.toggleLowFx();
+    });
+
+    this.btnMute.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.audio.unlock();
+      const muted = this.audio.toggleMute();
+      this.btnMute.textContent = muted ? '🔇' : '🔊';
+    });
+
+    this.btnRestart.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.lastMenuKey = '';
+      this.stageModalOpen = false;
+      this.screenStages.classList.remove('open');
+      this.game.restart();
+    });
+
+    this.btnEndStages.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.audio.play('ui');
+      this.openStageModal();
+    });
+
+    this.renderGuideContent();
+  }
+
+  public openStageModal(): void {
+    this.guideModalOpen = false;
+    this.screenGuide.classList.remove('open');
+    this.stageModalOpen = true;
+    this.screenStages.classList.add('open');
+    if (this.lastSnap) {
+      this.render(this.lastSnap);
+    }
+  }
+
+  public closeStageModal(): void {
+    this.stageModalOpen = false;
+    this.screenStages.classList.remove('open');
+    if (this.lastSnap) {
+      this.render(this.lastSnap);
+    }
+  }
+
+  public openGuideModal(): void {
+    this.guideModalOpen = true;
+    this.renderGuideContent();
+    this.screenGuide.classList.add('open');
+  }
+
+  public closeGuideModal(): void {
+    this.guideModalOpen = false;
+    this.screenGuide.classList.remove('open');
+  }
+
+  private renderGuideContent(): void {
+    this.btnGuideTabTowers.classList.toggle('btn-active', this.guideTab === 'towers');
+    this.btnGuideTabEnemies.classList.toggle('btn-active', this.guideTab === 'enemies');
+
+    this.guideContent.innerHTML = '';
+    if (this.guideTab === 'towers') {
+      for (const tId of TOWER_ORDER) {
+        const spec = TOWERS[tId];
+        const t1 = spec.tiers[0];
+        const card = document.createElement('div');
+        card.className = 'guide-card';
+        card.innerHTML = `
+          <div class="guide-card-head">
+            <span class="tower-name ${tId}">${TOWER_PICTOGRAMS[tId]} ${spec.title}</span>
+            <span class="guide-cost">${t1.cost} 金起</span>
+          </div>
+          <div class="guide-tag">${spec.counterTag}</div>
+          <div class="guide-desc">${t1.desc}</div>
+        `;
+        this.guideContent.appendChild(card);
+      }
+    } else {
+      for (const role of ENEMY_ORDER) {
+        const spec = ENEMIES[role];
+        const card = document.createElement('div');
+        card.className = 'guide-card';
+        card.innerHTML = `
+          <div class="guide-card-head">
+            <span class="guide-enemy-name">${spec.name}</span>
+            <span class="guide-cost">生命 ${spec.baseHp} • 賞金 ${spec.gold}</span>
+          </div>
+          <div class="guide-tag">${spec.shortTag}</div>
+          <div class="guide-desc">${spec.guideDesc}</div>
+        `;
+        this.guideContent.appendChild(card);
+      }
+    }
+  }
+
+  private renderStageGrids(snap: HudSnapshot): void {
+    const key = `${snap.stageId}|${snap.completedStages.snow_bastion ? 1 : 0}|${snap.completedStages.mirror_lake ? 1 : 0}|${snap.completedStages.plum_pass ? 1 : 0}`;
+    if (key === this.lastStageCardsKey && this.titleStageGrid.children.length > 0 && this.modalStageGrid.children.length > 0) {
+      return;
+    }
+    this.lastStageCardsKey = key;
+
+    const buildCards = (container: HTMLElement, enterPlayingOnClick: boolean): void => {
+      container.innerHTML = '';
+      for (const stageId of STAGE_ORDER) {
+        const cfg = STAGES[stageId];
+        const cleared = snap.completedStages[stageId];
+        const selected = snap.stageId === stageId;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `stage-card${selected ? ' selected' : ''}`;
+        card.dataset.stageId = stageId;
+
+        card.innerHTML = `
+          <div class="stage-card-head">
+            <span class="stage-card-title">${cfg.title}</span>
+            <span class="stage-badge${cleared ? ' cleared' : ''}">${cleared ? '★ 已通關' : '未通關'}</span>
+          </div>
+          <div class="stage-card-meta">${cfg.tag}</div>
+          <div class="stage-card-desc">${cfg.summary}</div>
+        `;
+
+        card.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.audio.unlock();
+          this.lastMenuKey = '';
+          this.lastStageCardsKey = '';
+          if (enterPlayingOnClick) {
+            this.stageModalOpen = false;
+            this.screenStages.classList.remove('open');
+            this.game.selectStage(stageId, true);
+          } else {
+            this.game.selectStage(stageId, false);
+          }
+        });
+
+        container.appendChild(card);
+      }
+    };
+
+    buildCards(this.titleStageGrid, false);
+    buildCards(this.modalStageGrid, true);
+  }
+
+  private renderWavePreview(snap: HudSnapshot): void {
+    const previewKey = `${snap.stageId}|${snap.wave}|${snap.waveActive ? 1 : 0}|${snap.wavePreview}`;
+    if (previewKey === this.lastWavePreviewKey) return;
+    this.lastWavePreviewKey = previewKey;
+
+    const laneHtml = (snap.waveLaneBadges ?? [])
+      .map(
+        (b) =>
+          `<span class="lane-chip ${b.kind}">${LANE_PICTOGRAMS[b.kind] ?? ''}<span>${b.label}</span></span>`
+      )
+      .join('');
+    const counterHtml =
+      snap.waveCounterTower && snap.waveCounterLabel
+        ? `<span class="counter-chip">${TOWER_PICTOGRAMS[snap.waveCounterTower]}<span>推薦：${snap.waveCounterLabel}</span></span>`
+        : '';
+
+    if (snap.waveActive) {
+      this.elWavePreview.innerHTML = `${laneHtml}<span class="wave-live-txt">戰鬥中</span>${counterHtml}`;
+    } else {
+      this.elWavePreview.innerHTML = `${laneHtml}<span class="wave-txt">${snap.wavePreview}</span>${counterHtml}`;
+    }
+  }
+
+  public render(snap: HudSnapshot): void {
+    this.lastSnap = snap;
+    const cfg = STAGES[snap.stageId];
+
+    this.elStageName.textContent = snap.stageTitle;
+    this.elGold.textContent = String(snap.gold);
+    this.elHp.textContent = `${snap.coreHp}/${snap.maxCoreHp}`;
+    this.elWave.textContent = `${snap.wave}/${snap.totalWaves}`;
+    this.renderWavePreview(snap);
+
+    this.btnStartWave.disabled = snap.screen !== 'playing' || snap.waveActive;
+    this.btnStartWave.textContent = snap.waveActive ? '波次進行中' : '開始波次';
+    this.btnStartWave.classList.toggle('pulse-ready', !snap.waveActive && snap.screen === 'playing');
+
+    this.btnSpeed.textContent = `${snap.speed}x`;
+    this.btnSpeed.classList.toggle('btn-active', snap.speed === 2);
+
+    this.btnPause.textContent = snap.paused ? '繼續' : '暫停';
+    this.btnPause.classList.toggle('btn-active', snap.paused);
+
+    this.btnLowFx.textContent = snap.lowFx ? '低特效' : '特效';
+    this.btnLowFx.classList.toggle('btn-active', snap.lowFx);
+    this.btnLowFx.setAttribute('aria-pressed', String(snap.lowFx));
+
+    // Boss bar
+    if (snap.boss && snap.boss.active) {
+      this.bossBar.classList.add('visible');
+      this.bossNameEl.textContent = snap.boss.name;
+      const pct = Math.max(0, Math.min(100, (snap.boss.hp / snap.boss.maxHp) * 100));
+      this.bossFillEl.style.width = `${pct}%`;
+      const pInfo = BOSS_PHASE_LABELS[snap.boss.phase];
+      this.bossPhaseEl.textContent = pInfo.text;
+      this.bossPhaseEl.className = `boss-phase-badge ${pInfo.cls}`;
+    } else {
+      this.bossBar.classList.remove('visible');
+    }
+
+    // Hint text (hide on narrow mobile when socket menu is open so it never sits behind the drawer)
+    const hideHintForMobileMenu = window.innerWidth <= 640 && snap.selectedSocketId !== null;
+    this.elHint.style.display = snap.screen === 'playing' && !hideHintForMobileMenu ? '' : 'none';
+    if (snap.paused) {
+      this.elHint.textContent = '遊戲已暫停 — 可隨時建造、升級或點擊繼續';
+    } else if (snap.waveActive) {
+      this.elHint.textContent = `第 ${snap.wave} 波來襲！點擊築台可隨時增援或升級`;
+    } else if (snap.stageId === 'plum_pass' && snap.wave === 3) {
+      this.elHint.textContent = '⚠️ 警戒：第 3 波「西峽伏道」即將開啟！請先於左下西峽築台配置防線';
+    } else {
+      this.elHint.textContent = cfg.readyHint;
+    }
+
+    this.renderStageGrids(snap);
+
+    // Title / End modals
+    this.screenTitle.classList.toggle('open', snap.screen === 'title');
+    this.screenGuide.classList.toggle('open', this.guideModalOpen);
+    if (snap.screen === 'title') {
+      this.stageModalOpen = false;
+      this.screenStages.classList.remove('open');
+      this.btnStartGame.textContent = '開始守城';
+    } else {
+      this.screenStages.classList.toggle('open', this.stageModalOpen);
+    }
+
+    if ((snap.screen === 'victory' || snap.screen === 'gameover') && !this.stageModalOpen && !this.guideModalOpen) {
+      this.screenEnd.classList.add('open');
+      this.socketMenu.classList.remove('open');
+      if (snap.screen === 'victory') {
+        this.endTitle.textContent = cfg.victoryTitle;
+        this.endSubtitle.textContent = cfg.victorySubtitle;
+        this.endDesc.textContent = cfg.victoryDesc;
+      } else {
+        this.endTitle.textContent = cfg.defeatTitle;
+        this.endSubtitle.textContent = cfg.defeatSubtitle;
+        this.endDesc.textContent = cfg.defeatDesc;
+      }
+      this.endWave.textContent = `${snap.wave}/${snap.totalWaves}`;
+      this.endKills.textContent = String(snap.kills);
+      this.endHp.textContent = String(snap.coreHp);
+    } else {
+      this.screenEnd.classList.remove('open');
+    }
+
+    this.renderSocketMenu(snap);
+  }
+
+  public updateAnchoredMenuPosition(): void {
+    if (!this.lastSnap || this.lastSnap.selectedSocketId === null || this.lastSnap.screen !== 'playing') {
+      return;
+    }
+    const isNarrow = window.innerWidth <= 640;
+    this.socketMenu.classList.toggle('mobile-dock', isNarrow);
+    if (isNarrow) return;
+
+    const sock = this.game.stageConfig.sockets[this.lastSnap.selectedSocketId];
+    if (!sock) return;
+
+    const pt = new THREE.Vector3(sock.x, sock.y + 1.0, sock.z);
+    pt.project(this.camera);
+    const sx = (pt.x * 0.5 + 0.5) * window.innerWidth;
+    const sy = (-pt.y * 0.5 + 0.5) * window.innerHeight;
+
+    const menuW = this.socketMenu.offsetWidth || 336;
+    const menuH = Math.min(this.socketMenu.offsetHeight || 340, window.innerHeight - 96);
+
+    let left = sx + 22;
+    if (left + menuW > window.innerWidth - 14) {
+      left = sx - menuW - 22;
+    }
+    left = Math.max(12, Math.min(window.innerWidth - menuW - 12, left));
+
+    let top = sy - menuH * 0.45;
+    top = Math.max(72, Math.min(window.innerHeight - menuH - 14, top));
+
+    this.socketMenu.style.left = `${Math.round(left)}px`;
+    this.socketMenu.style.top = `${Math.round(top)}px`;
+  }
+
+  private renderSocketMenu(snap: HudSnapshot): void {
+    if (snap.screen !== 'playing' || snap.selectedSocketId === null) {
+      this.socketMenu.classList.remove('open');
+      this.lastMenuKey = '';
+      return;
+    }
+
+    const socketId = snap.selectedSocketId;
+    const built = this.game.getTowerAt(socketId);
+    const info = built ? this.game.getTowersInfo().find((t) => t.socketId === socketId) : undefined;
+    const buffed = Boolean(info && info.bellBuffTimer > 0);
+    const key = `${snap.stageId}|${socketId}|${built ? `${built.towerId}_${built.level}_${buffed ? 1 : 0}` : 'empty'}|${snap.gold}`;
+    if (key === this.lastMenuKey && this.socketMenu.classList.contains('open')) {
+      this.updateAnchoredMenuPosition();
+      return;
+    }
+    this.lastMenuKey = key;
+
+    const sockDef = this.game.stageConfig.sockets[socketId];
+    if (!sockDef) {
+      this.socketMenu.classList.remove('open');
+      return;
+    }
+    this.socketMenu.innerHTML = '';
+
+    const header = document.createElement('div');
+    header.className = 'menu-header';
+    const title = document.createElement('div');
+    title.className = 'menu-title';
+    title.textContent = built
+      ? `${TOWERS[built.towerId].tiers[built.level - 1].name} (Lv.${built.level})`
+      : `${sockDef.label} — 建造防禦塔`;
+
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'menu-close';
+    closeBtn.type = 'button';
+    closeBtn.textContent = '×';
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.game.selectSocket(null);
+    });
+    header.append(title, closeBtn);
+    this.socketMenu.appendChild(header);
+
+    if (!built) {
+      const cards = document.createElement('div');
+      cards.className = 'tower-cards';
+      TOWER_ORDER.forEach((tId) => {
+        const spec = TOWERS[tId];
+        const t1 = spec.tiers[0];
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'tower-card';
+        card.disabled = snap.gold < t1.cost;
+        const statSummary =
+          tId === 'bell'
+            ? `範圍 ${t1.range} • 提速 +${Math.round((t1.buffRatePct ?? 0.15) * 100)}% • 持續 ${t1.buffDuration}s`
+            : tId === 'blade'
+              ? `射程 ${t1.range} • 傷害 ${t1.damage} • 破甲 +${Math.round((t1.armorBreak ?? 0.25) * 100)}%`
+              : `${spec.shortRole} • 射程 ${t1.range}`;
+        card.innerHTML = `
+          <div class="tower-card-top">
+            <span class="tower-name ${tId}">${spec.title}</span>
+            <span class="tower-counter">${spec.counterTag}</span>
+            <span class="tower-cost">${t1.cost} 金</span>
+          </div>
+          <div class="tower-desc">${statSummary}</div>
+          <div class="tower-desc">${t1.desc}</div>
+        `;
+        card.addEventListener('mouseenter', () => this.game.previewTowerRange(socketId, tId));
+        card.addEventListener('focus', () => this.game.previewTowerRange(socketId, tId));
+        card.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.game.buildTower(socketId, tId);
+        });
+        cards.appendChild(card);
+      });
+      this.socketMenu.appendChild(cards);
+    } else {
+      const spec = TOWERS[built.towerId];
+      const curTier = spec.tiers[built.level - 1];
+      const nextTier = built.level < 3 ? spec.tiers[built.level as 1 | 2] : null;
+      const refund = Math.round(built.investedGold * SELL_REFUND_RATE);
+
+      const statsBox = document.createElement('div');
+      statsBox.className = 'upgrade-stats';
+      statsBox.innerHTML = `
+        <div>目前性能：${formatTierStatsLine(built.towerId, curTier)}</div>
+        ${buffed ? '<div style="margin-top:3px;color:#fcd34d;font-weight:700">🔔 鳴鐘鼓舞中：攻速 +15%</div>' : ''}
+        <div style="margin-top:4px;color:#e2e8f0">${
+          nextTier
+            ? `下階「${nextTier.name}」：${nextTier.desc}`
+            : '已達最高階「宗師形態」，發揮最強威力！'
+        }</div>
+      `;
+      this.socketMenu.appendChild(statsBox);
+
+      const actions = document.createElement('div');
+      actions.className = 'menu-actions';
+
+      const upgBtn = document.createElement('button');
+      upgBtn.type = 'button';
+      upgBtn.className = 'btn btn-primary';
+      if (nextTier) {
+        upgBtn.disabled = snap.gold < nextTier.cost;
+        upgBtn.textContent = `升級 (${nextTier.cost} 金)`;
+        upgBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.game.upgradeTower(socketId);
+        });
+      } else {
+        upgBtn.disabled = true;
+        upgBtn.textContent = '已達滿級';
+      }
+
+      const sellBtn = document.createElement('button');
+      sellBtn.type = 'button';
+      sellBtn.className = 'btn btn-sell';
+      sellBtn.textContent = `拆賣 +${refund}`;
+      sellBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.game.sellTower(socketId);
+      });
+
+      actions.append(upgBtn, sellBtn);
+      this.socketMenu.appendChild(actions);
+    }
+
+    this.socketMenu.classList.add('open');
+    this.updateAnchoredMenuPosition();
+  }
+}

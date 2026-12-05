@@ -1,0 +1,210 @@
+export type GameScreen = 'title' | 'playing' | 'gameover' | 'victory';
+export type StageId = 'snow_bastion' | 'mirror_lake' | 'plum_pass';
+export type TowerId = 'arrow' | 'frost' | 'thunder' | 'blade' | 'bell';
+export type EnemyRole = 'scout' | 'shield' | 'mirror_shield' | 'swarm' | 'mist_beast' | 'boss';
+export type BossPhase = 'march' | 'telegraph' | 'shield' | 'vulnerable';
+export type LaneId = 0 | 1;
+
+export interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface SocketDef {
+  id: number;
+  x: number;
+  y: number;
+  z: number;
+  label: string;
+}
+
+export interface TowerTierSpec {
+  level: 1 | 2 | 3;
+  name: string;
+  cost: number; // build cost for Lv1, upgrade cost for Lv2/Lv3
+  desc: string;
+  range: number;
+  cooldown: number;
+  damage: number;
+  slowPct?: number;
+  slowDuration?: number;
+  frostVuln?: number;
+  chainCount?: number;
+  chainFalloff?: number;
+  chainRadius?: number;
+  stunDuration?: number;
+  armorBreak?: number;
+  armorBreakDuration?: number;
+  buffRatePct?: number;
+  buffDuration?: number;
+}
+
+export interface TowerSpec {
+  id: TowerId;
+  title: string;
+  shortRole: string;
+  counterTag: string;
+  accentColor: string;
+  tiers: [TowerTierSpec, TowerTierSpec, TowerTierSpec];
+}
+
+export interface EnemySpec {
+  role: EnemyRole;
+  name: string;
+  shortTag: string;
+  guideDesc: string;
+  baseHp: number;
+  speed: number;
+  gold: number;
+  coreDamage: number;
+  arrowMult: number;
+  thunderMult: number;
+  bladeMult: number;
+}
+
+export interface WaveGroup {
+  role: EnemyRole;
+  count: number;
+  interval: number;
+  delayBefore: number;
+  hpMult: number;
+  lane?: LaneId;
+  startAt?: number; // Optional absolute time offset in seconds from wave start for simultaneous dual-lane waves
+}
+
+export interface WaveLaneBadge {
+  kind: 'main' | 'north' | 'south' | 'east' | 'west' | 'dual';
+  label: string;
+}
+
+export interface WaveDef {
+  wave: number;
+  previewText: string;
+  laneBadges?: WaveLaneBadge[];
+  counterTower?: TowerId;
+  counterLabel?: string;
+  clearBonus: number;
+  groups: WaveGroup[];
+}
+
+export interface StageConfig {
+  id: StageId;
+  title: string;
+  subtitle: string;
+  summary: string;
+  tag: string;
+  startingGold: number;
+  maxCoreHp: number;
+  sockets: SocketDef[];
+  waves: WaveDef[];
+  cameraTarget: Vec3;
+  cameraOffset: Vec3;
+  corePos: Vec3;
+  bossName?: string;
+  readyHint: string;
+  openingTip?: string;
+  victoryTitle: string;
+  victorySubtitle: string;
+  victoryDesc: string;
+  defeatTitle: string;
+  defeatSubtitle: string;
+  defeatDesc: string;
+}
+
+export type CompletedStagesMap = Record<StageId, boolean>;
+
+export interface HudSnapshot {
+  stageId: StageId;
+  stageTitle: string;
+  completedStages: CompletedStagesMap;
+  screen: GameScreen;
+  gold: number;
+  coreHp: number;
+  maxCoreHp: number;
+  wave: number;
+  totalWaves: number;
+  waveActive: boolean;
+  wavePreview: string;
+  waveLaneBadges: WaveLaneBadge[];
+  waveCounterTower?: TowerId;
+  waveCounterLabel?: string;
+  paused: boolean;
+  speed: 1 | 2;
+  lowFx: boolean;
+  kills: number;
+  selectedSocketId: number | null;
+  boss: {
+    active: boolean;
+    name: string;
+    hp: number;
+    maxHp: number;
+    phase: BossPhase;
+  } | null;
+}
+
+export interface DebugTowerInfo {
+  socketId: number;
+  towerId: TowerId;
+  level: 1 | 2 | 3;
+  bellBuffTimer: number;
+  bellBuffPct: number;
+}
+
+export interface DebugEnemyInfo {
+  id: number;
+  role: EnemyRole;
+  lane: LaneId;
+  hp: number;
+  maxHp: number;
+  armorBreakTimer: number;
+  armorBreakPct: number;
+  slowTimer: number;
+  shieldState: string;
+  sprintState: string;
+}
+
+export interface GameHandle {
+  state: {
+    stageId: StageId;
+    screen: GameScreen;
+    score: number;
+    lives: number;
+    gold: number;
+    wave: number;
+    waveActive: boolean;
+    lowFx: boolean;
+    towersBuilt: number;
+    enemiesAlive: number;
+    kills: number;
+    player: { x: number; y: number; z: number };
+  };
+  sim(seconds: number): void;
+  pause(): void;
+  resume(): void;
+  startGame(): void;
+  selectStage(stageId: StageId): void;
+  startWave(): void;
+  buildTower(socketId: number, towerId: TowerId): boolean;
+  upgradeTower(socketId: number): boolean;
+  sellTower(socketId: number): boolean;
+  selectSocket(socketId: number | null): void;
+  toggleLowFx(): boolean;
+  restart(): void;
+  getTowersInfo(): DebugTowerInfo[];
+  getEnemiesInfo(): DebugEnemyInfo[];
+}
+
+declare global {
+  interface Window {
+    game?: GameHandle;
+    pillowfort?: {
+      storage?: {
+        get<T = unknown>(key: string, defaultValue?: T): Promise<T | null>;
+        set<T>(key: string, value: T): Promise<T>;
+      };
+      gamepad?: unknown;
+      multiplayer?: unknown;
+    };
+  }
+}
