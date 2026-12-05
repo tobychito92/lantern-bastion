@@ -1,4 +1,4 @@
-export type GameScreen = 'title' | 'playing' | 'gameover' | 'victory';
+export type GameScreen = 'title' | 'preview' | 'playing' | 'gameover' | 'victory';
 export type StageId = 'snow_bastion' | 'mirror_lake' | 'plum_pass';
 export type TowerId = 'arrow' | 'frost' | 'thunder' | 'blade' | 'bell';
 export type EnemyRole = 'scout' | 'shield' | 'mirror_shield' | 'swarm' | 'mist_beast' | 'boss';
@@ -125,6 +125,8 @@ export interface HudSnapshot {
   wave: number;
   totalWaves: number;
   waveActive: boolean;
+  prepRemaining: number;
+  prepDuration: number;
   wavePreview: string;
   waveLaneBadges: WaveLaneBadge[];
   waveCounterTower?: TowerId;
@@ -173,6 +175,7 @@ export interface GameHandle {
     gold: number;
     wave: number;
     waveActive: boolean;
+    prepRemaining: number;
     lowFx: boolean;
     towersBuilt: number;
     enemiesAlive: number;
@@ -183,6 +186,7 @@ export interface GameHandle {
   pause(): void;
   resume(): void;
   startGame(): void;
+  deploy(): void;
   selectStage(stageId: StageId): void;
   startWave(): void;
   buildTower(socketId: number, towerId: TowerId): boolean;

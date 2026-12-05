@@ -29,6 +29,8 @@ const TOWER_PICTOGRAMS: Record<TowerId, string> = {
   bell: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 11V7.2C4.5 5 6 3.5 8 3.5C10 3.5 11.5 5 11.5 7.2V11L13 12.5H3L4.5 11Z" stroke="#fbbf24" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8" cy="13.8" r="0.9" fill="#fbbf24"/></svg>',
 };
 
+const STAGE_TERRAIN = { snow_bastion: '山城', mirror_lake: '冰湖', plum_pass: '雙路關隘' } as const;
+
 const BOSS_PHASE_LABELS: Record<BossPhase, { text: string; cls: string }> = {
   march: { text: '寒霜行軍', cls: '' },
   telegraph: { text: '蓄力結盾預警！', cls: 'telegraph' },
@@ -68,7 +70,17 @@ export class HudController {
   private elWavePreview = document.getElementById('hud-wave-preview')!;
   private elHint = document.getElementById('hud-hint')!;
 
-  private btnStartWave = document.getElementById('btn-start-wave') as HTMLButtonElement;
+  private uiLayer = document.getElementById('ui-layer')!;
+  private preview = document.getElementById('battle-preview')!;
+  private previewTitle = document.getElementById('preview-title')!;
+  private previewTerrain = document.getElementById('preview-terrain')!;
+  private previewThreat = document.getElementById('preview-threat')!;
+  private btnDeploy = document.getElementById('btn-deploy') as HTMLButtonElement;
+  private btnPreviewBack = document.getElementById('btn-preview-back') as HTMLButtonElement;
+  private waveStatus = document.getElementById('wave-status')!;
+  private waveStatusCopy = document.getElementById('wave-status-copy')!;
+  private waveCountdown = document.getElementById('wave-countdown')!;
+  private waveTimeline = document.getElementById('wave-timeline')!;
   private btnSpeed = document.getElementById('btn-speed') as HTMLButtonElement;
   private btnPause = document.getElementById('btn-pause') as HTMLButtonElement;
   private btnGuide = document.getElementById('btn-guide') as HTMLButtonElement;
@@ -118,6 +130,9 @@ export class HudController {
     this.game = game;
     this.audio = audio;
     this.camera = camera;
+    this.btnStartGame.disabled = false;
+    this.btnStartGame.innerHTML = '預覽戰場 <span aria-hidden="true">↗</span>';
+    this.btnTitleGuide.disabled = false;
 
     for (const el of [
       this.socketMenu,
@@ -172,9 +187,23 @@ export class HudController {
       this.renderGuideContent();
     });
 
-    this.btnStartWave.addEventListener('click', (e) => {
-      e.stopPropagation();
-      this.game.startWave();
+    this.btnDeploy.addEventListener('click', () => this.game.deploy());
+    this.btnPreviewBack.addEventListener('click', () => this.game.returnToTitle());
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab' && (this.guideModalOpen || this.stageModalOpen || ['victory', 'gameover'].includes(this.game.screen))) {
+        const dialog = this.guideModalOpen ? this.screenGuide : this.stageModalOpen ? this.screenStages : this.screenEnd;
+        const items = Array.from(dialog.querySelectorAll<HTMLButtonElement>('button:not([disabled])'));
+        const index = items.indexOf(document.activeElement as HTMLButtonElement);
+        if (items.length && (index === -1 || (e.shiftKey ? index === 0 : index === items.length - 1))) {
+          e.preventDefault();
+          items[e.shiftKey ? items.length - 1 : 0].focus();
+        }
+      }
+      if (e.key !== 'Escape') return;
+      if (this.guideModalOpen) this.closeGuideModal();
+      else if (this.stageModalOpen) this.closeStageModal();
+      else if (this.game.screen === 'preview') this.game.returnToTitle();
+      else if (this.game.selectedSocketId !== null) this.game.selectSocket(null);
     });
 
     this.btnSpeed.addEventListener('click', (e) => {
@@ -234,29 +263,39 @@ export class HudController {
     this.guideModalOpen = false;
     this.screenGuide.classList.remove('open');
     this.stageModalOpen = true;
+    this.game.menuPaused = true;
     this.screenStages.classList.add('open');
     if (this.lastSnap) {
       this.render(this.lastSnap);
     }
+    this.btnCloseStages.focus();
   }
 
   public closeStageModal(): void {
     this.stageModalOpen = false;
+    this.game.menuPaused = this.guideModalOpen;
     this.screenStages.classList.remove('open');
     if (this.lastSnap) {
       this.render(this.lastSnap);
     }
+    if (this.game.screen === 'playing') this.btnStageSelect.focus();
+    else if (this.game.screen === 'victory' || this.game.screen === 'gameover') this.btnEndStages.focus();
   }
 
   public openGuideModal(): void {
     this.guideModalOpen = true;
+    this.game.menuPaused = true;
     this.renderGuideContent();
-    this.screenGuide.classList.add('open');
+    if (this.lastSnap) this.render(this.lastSnap);
+    this.btnCloseGuide.focus();
   }
 
   public closeGuideModal(): void {
     this.guideModalOpen = false;
+    this.game.menuPaused = this.stageModalOpen;
     this.screenGuide.classList.remove('open');
+    if (this.lastSnap) this.render(this.lastSnap);
+    (this.game.screen === 'title' ? this.btnTitleGuide : this.btnGuide).focus();
   }
 
   private renderGuideContent(): void {
@@ -311,19 +350,21 @@ export class HudController {
         const cfg = STAGES[stageId];
         const cleared = snap.completedStages[stageId];
         const selected = snap.stageId === stageId;
+        const chapter = String(STAGE_ORDER.indexOf(stageId) + 1).padStart(2, '0');
 
         const card = document.createElement('button');
         card.type = 'button';
         card.className = `stage-card${selected ? ' selected' : ''}`;
         card.dataset.stageId = stageId;
-
+        if (!enterPlayingOnClick) card.setAttribute('aria-pressed', String(selected));
         card.innerHTML = `
-          <div class="stage-card-head">
-            <span class="stage-card-title">${cfg.title}</span>
-            <span class="stage-badge${cleared ? ' cleared' : ''}">${cleared ? '★ 已通關' : '未通關'}</span>
-          </div>
-          <div class="stage-card-meta">${cfg.tag}</div>
-          <div class="stage-card-desc">${cfg.summary}</div>
+          <img class="stage-art" src="assets/ui/${stageId}.webp" alt="" width="512" height="768" draggable="false">
+          <span class="stage-chapter">第 ${chapter} 幕</span>
+          ${cleared ? '<span class="stage-badge">✓ 已通關</span>' : ''}
+          <span class="stage-card-copy">
+            <strong class="stage-card-title">${cfg.title}</strong>
+            <span class="stage-card-meta">${cfg.waves.length} 波 · ${STAGE_TERRAIN[stageId]}</span>
+          </span>
         `;
 
         card.addEventListener('click', (e) => {
@@ -333,10 +374,13 @@ export class HudController {
           this.lastStageCardsKey = '';
           if (enterPlayingOnClick) {
             this.stageModalOpen = false;
+            this.game.menuPaused = false;
             this.screenStages.classList.remove('open');
             this.game.selectStage(stageId, true);
           } else {
+            const keyboard = e.detail === 0;
             this.game.selectStage(stageId, false);
+            if (keyboard) container.querySelector<HTMLButtonElement>(`[data-stage-id="${stageId}"]`)?.focus();
           }
         });
 
@@ -372,6 +416,7 @@ export class HudController {
   }
 
   public render(snap: HudSnapshot): void {
+    const previousScreen = this.lastSnap?.screen;
     this.lastSnap = snap;
     const cfg = STAGES[snap.stageId];
 
@@ -381,11 +426,26 @@ export class HudController {
     this.elWave.textContent = `${snap.wave}/${snap.totalWaves}`;
     this.renderWavePreview(snap);
 
-    this.btnStartWave.disabled = snap.screen !== 'playing' || snap.waveActive;
-    this.btnStartWave.textContent = snap.waveActive ? '波次進行中' : '開始波次';
-    this.btnStartWave.classList.toggle('pulse-ready', !snap.waveActive && snap.screen === 'playing');
+    const playing = snap.screen === 'playing';
+    const previewing = snap.screen === 'preview';
+    this.uiLayer.hidden = !playing;
+    this.uiLayer.inert = !playing || this.stageModalOpen || this.guideModalOpen;
+    this.preview.hidden = !previewing;
+    this.preview.inert = !previewing;
+    this.screenTitle.inert = snap.screen !== 'title' || this.guideModalOpen;
+    if (previewing) {
+      this.previewTitle.textContent = cfg.title;
+      this.previewTerrain.textContent = cfg.summary;
+      this.previewThreat.textContent = `首波 · ${cfg.waves[0].previewText} ｜ ${cfg.waves.length} 波`;
+    }
 
-    this.btnSpeed.textContent = `${snap.speed}x`;
+    this.waveStatus.dataset.phase = snap.paused ? 'paused' : snap.waveActive ? 'combat' : 'prep';
+    const waveCopy = snap.paused ? '戰局暫停' : snap.waveActive ? `第 ${snap.wave} 波來襲` : snap.wave === 1 ? '開戰倒數' : '下波倒數';
+    if (this.waveStatusCopy.textContent !== waveCopy) this.waveStatusCopy.textContent = waveCopy;
+    this.waveCountdown.textContent = snap.waveActive ? '' : `${Math.ceil(snap.prepRemaining)} 秒`;
+    this.waveTimeline.style.transform = `scaleX(${snap.prepDuration > 0 ? snap.prepRemaining / snap.prepDuration : 0})`;
+
+    this.btnSpeed.textContent = `${snap.speed}×`;
     this.btnSpeed.classList.toggle('btn-active', snap.speed === 2);
 
     this.btnPause.textContent = snap.paused ? '繼續' : '暫停';
@@ -415,7 +475,7 @@ export class HudController {
       this.elHint.textContent = '遊戲已暫停 — 可隨時建造、升級或點擊繼續';
     } else if (snap.waveActive) {
       this.elHint.textContent = `第 ${snap.wave} 波來襲！點擊築台可隨時增援或升級`;
-    } else if (snap.stageId === 'plum_pass' && snap.wave === 3) {
+    } else if (snap.stageId === 'plum_pass' && snap.wave === 3 && !snap.waveActive) {
       this.elHint.textContent = '⚠️ 警戒：第 3 波「西峽伏道」即將開啟！請先於左下西峽築台配置防線';
     } else {
       this.elHint.textContent = cfg.readyHint;
@@ -429,7 +489,7 @@ export class HudController {
     if (snap.screen === 'title') {
       this.stageModalOpen = false;
       this.screenStages.classList.remove('open');
-      this.btnStartGame.textContent = '開始守城';
+
     } else {
       this.screenStages.classList.toggle('open', this.stageModalOpen);
     }
@@ -454,6 +514,11 @@ export class HudController {
     }
 
     this.renderSocketMenu(snap);
+
+    if (previousScreen && previousScreen !== snap.screen) {
+      const focusTarget = previewing ? this.btnDeploy : playing ? this.btnPause : snap.screen === 'title' ? this.btnStartGame : this.btnRestart;
+      focusTarget.focus({ preventScroll: true });
+    }
   }
 
   public updateAnchoredMenuPosition(): void {
@@ -489,7 +554,7 @@ export class HudController {
   }
 
   private renderSocketMenu(snap: HudSnapshot): void {
-    if (snap.screen !== 'playing' || snap.selectedSocketId === null) {
+    if (snap.screen !== 'playing' || snap.selectedSocketId === null || this.guideModalOpen || this.stageModalOpen) {
       this.socketMenu.classList.remove('open');
       this.lastMenuKey = '';
       return;
@@ -550,7 +615,7 @@ export class HudController {
               : `${spec.shortRole} • 射程 ${t1.range}`;
         card.innerHTML = `
           <div class="tower-card-top">
-            <span class="tower-name ${tId}">${spec.title}</span>
+            <span class="tower-name ${tId}"><span class="tower-symbol">${TOWER_PICTOGRAMS[tId]}</span>${spec.title}</span>
             <span class="tower-counter">${spec.counterTag}</span>
             <span class="tower-cost">${t1.cost} 金</span>
           </div>

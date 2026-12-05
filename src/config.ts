@@ -723,7 +723,7 @@ export const STAGES: Record<StageId, StageConfig> = {
     corePos: PATH_WAYPOINTS[PATH_WAYPOINTS.length - 1],
     bossName: '霜岩巨像',
     openingTip: '戰術建議：首波斥候請優先建造「穿雲箭樓」；旋刃機關屬破甲輔助塔，單靠鳴鐘臺＋旋刃機關無法攔下長隊斥候。',
-    readyHint: '開局建議先築「穿雲箭樓」剋制斥候（鳴鐘＋旋刃難獨擋首波）— 準備就緒按「開始波次」',
+    readyHint: '開局建議先築「穿雲箭樓」剋制斥候（鳴鐘＋旋刃難獨擋首波）；倒數後敵軍會自動來襲',
     victoryTitle: '風雪凱旋',
     victorySubtitle: 'BASTION DEFENDED',
     victoryDesc: '八波寒潮與霜岩巨像已被徹底擊退，燈城暖火長明不滅！',

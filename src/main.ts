@@ -48,6 +48,13 @@ async function bootstrap(): Promise<void> {
   );
 
   let hud: HudController | null = null;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const previewOffset = new THREE.Vector3();
+  const previewTarget = new THREE.Vector3();
+  const worldUp = new THREE.Vector3(0, 1, 0);
+  let previewTime = 0;
+  let wasPreview = false;
+  let layoutZoom = 1;
 
   const applyLayout = (): void => {
     const w = Math.max(1, rootEl.clientWidth || window.innerWidth);
@@ -57,6 +64,7 @@ async function bootstrap(): Promise<void> {
     camera.aspect = aspect;
     // Pull back gracefully on narrow / portrait screens so all sockets, spawns, and core gate stay in view
     const zoomFactor = aspect < 1.28 ? Math.min(2.55, 1.28 / Math.max(0.45, aspect)) : 1.0;
+    layoutZoom = zoomFactor;
     camera.position.copy(lookTarget).addScaledVector(baseCamOffset, zoomFactor);
     camera.lookAt(lookTarget);
     camera.updateProjectionMatrix();
@@ -95,8 +103,14 @@ async function bootstrap(): Promise<void> {
     completedStages,
     initialLowFx,
     (snap) => {
+      const isPreview = snap.screen === 'preview';
+      if (wasPreview !== isPreview) {
+        previewTime = 0;
+        wasPreview = isPreview;
+        applyLayout();
+      }
       hud?.render(snap);
-      if (snap.wave > lastSavedWave) {
+      if (snap.waveActive && snap.wave > lastSavedWave) {
         lastSavedWave = snap.wave;
         void saveRecord('best_wave', lastSavedWave);
       }
@@ -195,6 +209,9 @@ async function bootstrap(): Promise<void> {
       get waveActive() {
         return game.waveActive;
       },
+      get prepRemaining() {
+        return game.waveClock.remaining;
+      },
       get lowFx() {
         return game.lowFx;
       },
@@ -233,6 +250,9 @@ async function bootstrap(): Promise<void> {
       hud?.closeStageModal();
       game.selectStage(stageId, true);
     },
+    deploy() {
+      game.deploy();
+    },
     startWave() {
       game.startWave();
     },
@@ -263,14 +283,32 @@ async function bootstrap(): Promise<void> {
   };
 
   const timer = new THREE.Timer();
+  timer.connect(document);
   const loop = (time: number): void => {
     requestAnimationFrame(loop);
     timer.update(time);
-    const dt = Math.min(timer.getDelta(), 0.05);
+    const dt = Math.min(timer.getDelta(), 0.25);
+    if (game.screen === 'preview') {
+      previewTime += dt;
+      const sweep = (reduceMotion.matches || game.lowFx) ? 0 : Math.sin(Math.min(1, previewTime / 8) * Math.PI / 2) * 0.14;
+      previewOffset.copy(baseCamOffset).applyAxisAngle(worldUp, sweep);
+      // Portrait previews prioritize seeing both lane entrances over filling the canvas.
+      const previewZoom = camera.aspect < 1 ? Math.max(1.08, 0.51 / Math.max(0.30, camera.aspect)) : 0.90;
+      camera.position.copy(lookTarget).addScaledVector(previewOffset, layoutZoom * previewZoom);
+      previewTarget.copy(lookTarget);
+      previewTarget.y -= camera.aspect < 1 ? 0.8 : 0.25;
+      camera.lookAt(previewTarget);
+    }
     game.step(dt);
     renderer.render(scene, camera);
   };
   requestAnimationFrame(loop);
 }
 
-void bootstrap();
+void bootstrap().catch((error: unknown) => {
+  console.error('Lantern Bastion could not start', error);
+  const start = document.getElementById('btn-start-game');
+  if (start) start.textContent = '未能載入戰場';
+  const message = document.querySelector('.title-desc');
+  if (message) message.textContent = '請確認瀏覽器支援 WebGL 2，然後重新整理。';
+});

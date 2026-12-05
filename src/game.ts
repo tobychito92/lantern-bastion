@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FIRST_WAVE_SECONDS, INTERMISSION_SECONDS, WaveClock } from './waveClock';
 import {
   ENEMIES,
   SELL_REFUND_RATE,
@@ -178,6 +179,8 @@ export class GameController {
   public waveIndex = 0;
   public waveActive = false;
   public paused = false;
+  public menuPaused = false;
+  public readonly waveClock = new WaveClock();
   public speed: 1 | 2 = 1;
   public lowFx = false;
   public kills = 0;
@@ -541,6 +544,7 @@ export class GameController {
     this.waveIndex = 0;
     this.waveActive = false;
     this.waveElapsed = 0;
+    this.waveClock.clear();
     this.paused = false;
     this.speed = 1;
     this.kills = 0;
@@ -551,7 +555,7 @@ export class GameController {
     this.syncActiveLanesVisual();
   }
 
-  public selectStage(stageId: StageId, enterPlaying = true): void {
+  public selectStage(stageId: StageId, enterPreview = true): void {
     this.audio.play('ui');
     this.resetSimulationState();
 
@@ -568,7 +572,7 @@ export class GameController {
 
     this.syncFlankWarningVisual();
     this.syncActiveLanesVisual();
-    this.screen = enterPlaying ? 'playing' : 'title';
+    this.screen = enterPreview ? 'preview' : 'title';
     this.hudDirty = true;
     this.pushHud(true);
   }
@@ -577,7 +581,7 @@ export class GameController {
     this.audio.unlock();
     this.audio.play('ui');
     if (this.screen === 'title') {
-      this.screen = 'playing';
+      this.screen = 'preview';
       this.hudDirty = true;
       this.pushHud(true);
     }
@@ -587,8 +591,23 @@ export class GameController {
     this.audio.unlock();
     this.audio.play('ui');
     this.resetSimulationState();
-    this.screen = 'playing';
+    this.screen = 'preview';
     this.hudDirty = true;
+    this.pushHud(true);
+  }
+
+  public deploy(): void {
+    if (this.screen !== 'preview') return;
+    this.audio.unlock();
+    this.audio.play('ui');
+    this.screen = 'playing';
+    this.waveClock.prepare(FIRST_WAVE_SECONDS);
+    this.pushHud(true);
+  }
+
+  public returnToTitle(): void {
+    if (this.screen !== 'preview') return;
+    this.screen = 'title';
     this.pushHud(true);
   }
 
@@ -868,7 +887,7 @@ export class GameController {
   }
 
   public startWave(): boolean {
-    if (this.screen !== 'playing') return false;
+    if (this.screen !== 'playing' || this.paused || this.menuPaused) return false;
     const waves = this.stageConfig.waves;
     if (this.waveActive || this.waveIndex >= waves.length) return false;
 
@@ -897,6 +916,7 @@ export class GameController {
     this.pendingSpawns.sort((a, b) => a.spawnAt - b.spawnAt);
 
     this.waveActive = true;
+    this.waveClock.clear();
     this.syncFlankWarningVisual();
     this.syncActiveLanesVisual();
     this.hudDirty = true;
@@ -926,10 +946,12 @@ export class GameController {
       e.hpBarGroup.quaternion.copy(this.camera.quaternion);
     }
 
-    if (this.screen !== 'playing' || this.paused) {
+    if (this.screen !== 'playing' || this.paused || this.menuPaused || document.hidden) {
       this.updateAmbientTowerIdles(dtVisual);
       return;
     }
+
+    if (!this.waveActive && this.waveClock.advance(rawDt)) this.startWave();
 
     const simDt = dtVisual * this.speed;
     const subSteps = this.speed === 2 ? 2 : 1;
@@ -1409,6 +1431,7 @@ export class GameController {
         this.onVictory(this.stageId);
         this.audio.play('victory');
       } else {
+        this.waveClock.prepare(INTERMISSION_SECONDS);
         this.audio.play('build');
       }
       this.hudDirty = true;
@@ -2077,9 +2100,11 @@ export class GameController {
       gold: this.gold,
       coreHp: this.coreHp,
       maxCoreHp: this.stageConfig.maxCoreHp,
-      wave: this.waveActive ? this.waveIndex + 1 : Math.min(this.waveIndex + 1, waves.length),
+      wave: this.waveActive ? this.waveIndex + 1 : this.screen === 'gameover' ? this.waveIndex + 1 : Math.min(this.waveIndex + 1, waves.length),
       totalWaves: waves.length,
       waveActive: this.waveActive,
+      prepRemaining: this.waveClock.remaining,
+      prepDuration: this.waveClock.duration,
       wavePreview: waveDef.previewText,
       waveLaneBadges: waveDef.laneBadges ?? [],
       waveCounterTower: waveDef.counterTower,
