@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { FIRST_WAVE_SECONDS, INTERMISSION_SECONDS, WaveClock } from './waveClock';
 import { getApproachPreview } from './waveRoutes';
 import { WaveRouteVisual } from './waveRouteVisual';
+import { makeEndlessWave, readEndlessBest, storeEndlessBest } from './endless';
+import { EVOLUTIONS, EvolutionId } from './evolutions';
 import {
   ENEMIES,
   SELL_REFUND_RATE,
@@ -34,6 +36,9 @@ import {
 
 interface BuiltTower {
   socketId: number;
+  evolution?: EvolutionId;
+  evolutionMark?: THREE.Group;
+  evolutionStats?: TowerTierSpec;
   towerId: TowerId;
   level: 1 | 2 | 3;
   investedGold: number;
@@ -205,6 +210,9 @@ export class GameController {
   public gold: number;
   public coreHp: number;
   public waveIndex = 0;
+  public endless = false;
+  public endlessBest = readEndlessBest();
+  private endlessWaveCache?: ReturnType<typeof makeEndlessWave>;
   public waveActive = false;
   public paused = false;
   public menuPaused = false;
@@ -222,6 +230,8 @@ export class GameController {
   private waveElapsed = 0;
 
   private arrows: ArrowProjectile[] = [];
+  private readonly boltGeometry = new THREE.CylinderGeometry(0.035, 0.035, 0.65, 6);
+  private readonly boltMaterials = new Map<number, THREE.MeshBasicMaterial>();
   private mortarShots: MortarShot[] = [];
   private campaignBeams:BeamVfx[]=[];
   private pulseVfx: PulseRingVfx[] = [];
@@ -489,9 +499,20 @@ export class GameController {
     }
   }
 
-  private syncActiveLanesVisual(): void {
+  private currentWave() {
     const waves = this.stageConfig.waves;
-    const waveDef = waves[Math.min(this.waveIndex, waves.length - 1)];
+    if (!this.endless) return waves[Math.min(this.waveIndex, waves.length - 1)];
+    if (this.endlessWaveCache?.wave !== this.waveIndex + 1) this.endlessWaveCache = makeEndlessWave(this.waveIndex);
+    return this.endlessWaveCache;
+  }
+
+  private routePreview() {
+    if (!this.endless) return getApproachPreview(this.stageConfig.waves, this.waveIndex);
+    return getApproachPreview([this.currentWave()], 0).map(route => ({ ...route, firstUse: this.waveIndex === 0 }));
+  }
+
+  private syncActiveLanesVisual(): void {
+    const waveDef = this.currentWave();
     const laneSet = new Set<LaneId>();
     for (const grp of waveDef.groups) {
       laneSet.add(grp.lane ?? 0);
@@ -501,13 +522,12 @@ export class GameController {
 
   public getUpcomingApproaches() {
     return this.waveRouteVisual.root.visible
-      ? getApproachPreview(this.stageConfig.waves, this.waveIndex)
+      ? this.routePreview()
       : [];
   }
 
   private showUpcomingApproaches(): void {
-    this.waveRouteVisual.show(this.world, `${this.stageId}:${this.waveIndex}`,
-      getApproachPreview(this.stageConfig.waves, this.waveIndex));
+    this.waveRouteVisual.show(this.world, `${this.stageId}:${this.endless}:${this.waveIndex}`, this.routePreview());
   }
 
   public setLowFx(enabled: boolean): void {
@@ -535,6 +555,7 @@ export class GameController {
     for (const t of this.towers.values()) {
       const sock = this.world.sockets[t.socketId];
       if (sock) {
+        this.removeTowerEvolution(t);
         sock.root.remove(t.model);
         sock.towerGroup = null;
         sock.runeRing.visible = true;
@@ -577,7 +598,7 @@ export class GameController {
     }
     this.sparks = [];
 
-    this.gold = this.stageConfig.startingGold;
+    this.gold = this.endless ? 360 : this.stageConfig.startingGold;
     this.coreHp = this.stageConfig.maxCoreHp;
     this.waveIndex = 0;
     this.waveActive = false;
@@ -596,6 +617,7 @@ export class GameController {
 
   public selectStage(stageId: StageId, enterPreview = true): void {
     this.audio.play('ui');
+    this.endless = false;
     this.resetSimulationState();
 
     if (this.stageId !== stageId) {
@@ -612,6 +634,16 @@ export class GameController {
     this.syncFlankWarningVisual();
     this.syncActiveLanesVisual();
     this.screen = enterPreview ? 'preview' : 'title';
+    this.hudDirty = true;
+    this.pushHud(true);
+  }
+
+  public startEndless(): void {
+    this.audio.unlock();
+    this.selectStage('snow_bastion', false);
+    this.endless = true;
+    this.gold = 360;
+    this.screen = 'preview';
     this.hudDirty = true;
     this.pushHud(true);
   }
@@ -647,6 +679,8 @@ export class GameController {
 
   public returnToTitle(): void {
     if (this.screen !== 'preview') return;
+    this.endless = false;
+    this.gold = this.stageConfig.startingGold;
     this.screen = 'title';
     this.pushHud(true);
   }
@@ -676,12 +710,12 @@ export class GameController {
     } else {
       const built = this.towers.get(socketId);
       if (built) {
-        const tierSpec = TOWERS[built.towerId].tiers[built.level - 1];
+        const tierSpec = this.getTowerTier(built);
         const nextSpec = built.level < 3 ? TOWERS[built.towerId].tiers[built.level as 1 | 2] : undefined;
         this.showRangePreview(
           socketId,
           tierSpec.range,
-          TOWERS[built.towerId].accentColor,
+          built.evolution ? `#${EVOLUTIONS[built.evolution].color.toString(16)}` : TOWERS[built.towerId].accentColor,
           nextSpec?.range,
           built.towerId,
           true
@@ -820,12 +854,64 @@ export class GameController {
     return true;
   }
 
+  public getTowerTier(tower: BuiltTower): TowerTierSpec {
+    return tower.evolutionStats ?? TOWERS[tower.towerId].tiers[tower.level - 1];
+  }
+
+  public evolveTower(socketId: number, id: EvolutionId): boolean {
+    const existing = this.towers.get(socketId);
+    const entry = Object.prototype.hasOwnProperty.call(EVOLUTIONS, id) ? EVOLUTIONS[id] : undefined;
+    if (this.screen !== 'playing' || !existing || existing.level !== 3 || existing.evolution ||
+        !entry || entry.tower !== existing.towerId || this.gold < entry.cost) return false;
+    this.gold -= entry.cost;
+    existing.investedGold += entry.cost;
+    existing.evolution = id;
+    existing.evolutionStats = { ...TOWERS[existing.towerId].tiers[2], ...entry.stats };
+    const mark = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: entry.color, toneMapped: false });
+    const band = new THREE.Mesh(new THREE.TorusGeometry(.81, .04, 6, 32), mat);
+    band.rotation.x = Math.PI * .5;
+    mark.add(band);
+    const tips = id === 'volley' ? 3 : id === 'icebind' ? 4 : id === 'brittle' ? 5 : 2;
+    for(let i=0;i<tips;i++){
+      const jewel = new THREE.Mesh(new THREE.OctahedronGeometry(.115), mat);
+      jewel.position.set(Math.cos(i * 2 * Math.PI / tips) * .81, .04, Math.sin(i * 2 * Math.PI / tips) * .81);
+      mark.add(jewel);
+    }
+    mark.position.y = existing.towerId === 'arrow' ? 2.33 : 1.94;
+    existing.model.add(mark);
+    existing.evolutionMark = mark;
+    this.audio.unlock();
+    this.audio.play('build');
+    this.spawnBuildBurst(this.world.sockets[socketId].root.position, '#' + entry.color.toString(16));
+    this.showRangePreview(socketId, existing.evolutionStats.range, '#' + entry.color.toString(16), undefined,
+      existing.towerId, this.selectedSocketId === socketId);
+    this.hudDirty = true;
+    this.pushHud(true);
+    return true;
+  }
+
+  private removeTowerEvolution(tower: BuiltTower): void {
+    if (!tower.evolutionMark) return;
+    const materials = new Set<THREE.Material>();
+    tower.evolutionMark.traverse(obj => {
+      if (obj instanceof THREE.Mesh) {
+        obj.geometry.dispose();
+        materials.add(obj.material);
+      }
+    });
+    materials.forEach(material => material.dispose());
+    tower.model.remove(tower.evolutionMark);
+    tower.evolutionMark = undefined;
+  }
+
   public sellTower(socketId: number): boolean {
     if (this.screen !== 'playing') return false;
     const existing = this.towers.get(socketId);
     if (!existing) return false;
 
     this.audio.unlock();
+    this.removeTowerEvolution(existing);
     const refund = Math.round(existing.investedGold * SELL_REFUND_RATE);
     this.gold += refund;
     const sock = this.world.sockets[socketId];
@@ -930,11 +1016,11 @@ export class GameController {
   public startWave(): boolean {
     if (this.screen !== 'playing' || this.paused || this.menuPaused) return false;
     const waves = this.stageConfig.waves;
-    if (this.waveActive || this.waveIndex >= waves.length) return false;
+    if (this.waveActive || (!this.endless && this.waveIndex >= waves.length)) return false;
 
     this.audio.unlock();
     this.audio.play('wave');
-    const waveDef = waves[this.waveIndex];
+    const waveDef = this.currentWave();
     this.pendingSpawns = [];
     this.waveElapsed = 0;
 
@@ -1083,7 +1169,10 @@ export class GameController {
       const e = this.enemies[i];
       if (e.slowTimer > 0) e.slowTimer = Math.max(0, e.slowTimer - dt);
       if(e.slowTimer<=0)e.slowPct=0;
-      if (e.frostVulnTimer > 0) e.frostVulnTimer = Math.max(0, e.frostVulnTimer - dt);
+      if (e.frostVulnTimer > 0) {
+        e.frostVulnTimer = Math.max(0, e.frostVulnTimer - dt);
+        if (e.frostVulnTimer === 0) e.frostVulnPct = 0;
+      }
       if (e.armorBreakTimer > 0) e.armorBreakTimer = Math.max(0, e.armorBreakTimer - dt);
       if (e.stunTimer > 0) e.stunTimer = Math.max(0, e.stunTimer - dt);
       if (e.hitFlashTimer > 0) e.hitFlashTimer = Math.max(0, e.hitFlashTimer - dt);
@@ -1397,7 +1486,7 @@ export class GameController {
       const sock = sockets[t.socketId];
       const sockVisual = this.world.sockets[t.socketId];
       if (!sock || !sockVisual) continue;
-      const spec = TOWERS[t.towerId].tiers[t.level - 1];
+      const spec = this.getTowerTier(t);
 
       if (t.towerId === 'arrow') {
         const target = this.findBestTarget(sock.x, sock.z, spec.range,'arrow');
@@ -1408,14 +1497,19 @@ export class GameController {
         }
         if (target && t.cooldownTimer <= 0) {
           t.cooldownTimer = spec.cooldown;
-          this.fireArrow(sock, sockVisual.deckY, target, spec);
+          this.fireArrow(sock, sockVisual.deckY, target, spec, t.evolution);
+          if (t.evolution === 'volley') {
+            const bonus = this.findTargetsInRange(sock.x, sock.z, spec.range)
+              .filter(e => e !== target && !e.underground).sort((a,b) => b.progress - a.progress).slice(0, 2);
+            for (const foe of bonus) this.fireArrow(sock, sockVisual.deckY, foe, spec, t.evolution, true);
+          }
         }
       } else if (t.towerId === 'frost') {
         if (t.cooldownTimer <= 0) {
           const targets = this.findTargetsInRange(sock.x, sock.z, spec.range);
           if (targets.length > 0) {
             t.cooldownTimer = spec.cooldown;
-            this.fireFrostPulse(sock, sockVisual.rangePreviewY, targets, spec);
+            this.fireFrostPulse(sock, sockVisual.rangePreviewY, targets, spec, t.evolution);
           }
         }
       } else if (t.towerId === 'thunder') {
@@ -1478,14 +1572,18 @@ export class GameController {
     const waves = this.stageConfig.waves;
     if (this.waveActive && this.pendingSpawns.length === 0 && this.enemies.length === 0) {
       this.waveActive = false;
-      const clearedDef = waves[this.waveIndex];
+      const clearedDef = this.currentWave();
       if (clearedDef.clearBonus > 0) {
         this.gold += clearedDef.clearBonus;
       }
       this.waveIndex++;
+      if (this.endless && this.waveIndex > this.endlessBest) {
+        this.endlessBest = this.waveIndex;
+        storeEndlessBest(this.endlessBest);
+      }
       this.syncFlankWarningVisual();
       this.syncActiveLanesVisual();
-      if (this.waveIndex >= waves.length) {
+      if (!this.endless && this.waveIndex >= waves.length) {
         this.screen = 'victory';
         this.completedStages = {
           ...this.completedStages,
@@ -1973,14 +2071,19 @@ export class GameController {
     sock: { x: number; z: number },
     baseY: number,
     target: ActiveEnemy,
-    spec: TowerTierSpec
+    spec: TowerTierSpec,
+    evolution?: EvolutionId,
+    silent = false
   ): void {
-    this.audio.play('arrow');
+    if (!silent) this.audio.play('arrow');
     const boltGroup = new THREE.Group();
-    const shaft = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.035, 0.035, 0.65, 6),
-      new THREE.MeshBasicMaterial({ color: spec.level === 3 ? 0x67e8f9 : 0xfde68a })
-    );
+    const color = evolution ? EVOLUTIONS[evolution].color : spec.level === 3 ? 0x67e8f9 : 0xfde68a;
+    let boltMaterial = this.boltMaterials.get(color);
+    if (!boltMaterial) {
+      boltMaterial = new THREE.MeshBasicMaterial({ color });
+      this.boltMaterials.set(color, boltMaterial);
+    }
+    const shaft = new THREE.Mesh(this.boltGeometry, boltMaterial);
     shaft.rotation.x = Math.PI / 2;
     boltGroup.add(shaft);
 
@@ -2006,11 +2109,20 @@ export class GameController {
     sock: { x: number; z: number },
     pulseY: number,
     targets: ActiveEnemy[],
-    spec: TowerTierSpec
+    spec: TowerTierSpec,
+    evolution?: EvolutionId
   ): void {
     this.audio.play('frost');
-    this.spawnPulseRing(sock.x, pulseY, sock.z, spec.range, 0x67e8f9, 0.42);
+    this.spawnPulseRing(sock.x, pulseY, sock.z, spec.range, evolution ? EVOLUTIONS[evolution].color : 0x67e8f9, 0.42);
+    const freeze = new Set(evolution === 'icebind'
+      ? targets.filter(e => e.role !== 'boss' && !e.underground).sort((a,b) => b.progress - a.progress).slice(0,4)
+      : []);
     for (const e of targets) {
+      if (evolution && e.underground) continue;
+      if (freeze.has(e)) {
+        e.stunTimer = Math.max(.85, e.stunTimer);
+        if (!this.lowFx) this.spawnPulseRing(e.pos.x, e.pos.y + .13, e.pos.z, .73, 0xcff6ff, .34, .68);
+      }
       if (spec.slowPct && spec.slowDuration) {
         if (e.slowTimer <= 0 || spec.slowPct >= e.slowPct) {
           e.slowPct = spec.slowPct;
@@ -2018,8 +2130,12 @@ export class GameController {
         e.slowTimer = Math.max(e.slowTimer, spec.slowDuration);
       }
       if (spec.frostVuln) {
-        e.frostVulnPct = Math.max(e.frostVulnPct, spec.frostVuln);
-        e.frostVulnTimer = Math.max(e.frostVulnTimer, spec.slowDuration ?? 3.0);
+        // A weaker Frost pulse cannot accidentally extend a stronger Brittle mark.
+        if (e.frostVulnTimer <= 0 || spec.frostVuln >= e.frostVulnPct) {
+          const duration = spec.slowDuration ?? 3.0;
+          e.frostVulnTimer = spec.frostVuln === e.frostVulnPct ? Math.max(e.frostVulnTimer, duration) : duration;
+          e.frostVulnPct = spec.frostVuln;
+        }
       }
       this.applyDamage(e, spec.damage, 'frost', 0, 0);
     }
@@ -2340,23 +2456,27 @@ export class GameController {
 
   public getHudSnapshot(): HudSnapshot {
     const waves = this.stageConfig.waves;
-    const waveDef = waves[Math.min(this.waveIndex, waves.length - 1)];
+    const waveDef = this.currentWave();
     const bossEnemy = this.enemies.find((e) => e.role === 'boss') ?? null;
 
     return {
       stageId: this.stageId,
       stageTitle: this.stageConfig.title,
+      endless: this.endless,
+      endlessBest: this.endlessBest,
+      wavesDefended: this.waveIndex,
       completedStages: { ...this.completedStages },
       screen: this.screen,
       gold: this.gold,
       coreHp: this.coreHp,
       maxCoreHp: this.stageConfig.maxCoreHp,
-      wave: this.waveActive ? this.waveIndex + 1 : this.screen === 'gameover' ? this.waveIndex + 1 : Math.min(this.waveIndex + 1, waves.length),
+      wave: (this.endless || this.waveActive) ? this.waveIndex + 1 : this.screen === 'gameover' ? this.waveIndex + 1 : Math.min(this.waveIndex + 1, waves.length),
       totalWaves: waves.length,
       waveActive: this.waveActive,
       prepRemaining: this.waveClock.remaining,
       prepDuration: this.waveClock.duration,
       wavePreview: waveDef.previewText,
+      wavePreviewEn: waveDef.previewEn,
       waveLaneBadges: waveDef.laneBadges ?? [],
       waveCounterTower: waveDef.counterTower,
       waveCounterLabel: waveDef.counterLabel,
@@ -2389,6 +2509,7 @@ export class GameController {
   public getTowersInfo(): DebugTowerInfo[] {
     return Array.from(this.towers.values()).map((t) => ({
       socketId: t.socketId,
+      evolution: t.evolution,
       towerId: t.towerId,
       level: t.level,
       bellBuffTimer: Number(t.bellBuffTimer.toFixed(3)),
@@ -2406,6 +2527,8 @@ export class GameController {
       armorBreakTimer: Number(e.armorBreakTimer.toFixed(3)),
       armorBreakPct: e.armorBreakPct,
       slowTimer: Number(e.slowTimer.toFixed(3)),
+      stunTimer: Number(e.stunTimer.toFixed(3)),
+      frostMarkPct: e.frostVulnTimer > 0 ? e.frostVulnPct : 0,
       shieldState: e.role === 'mirror_shield' ? e.shieldState : 'none',
       sprintState: e.role === 'mist_beast' ? e.sprintState : 'none',
       silenced:e.silenceTimer>0,underground:e.underground,poisoned:e.poisonTimer>0,

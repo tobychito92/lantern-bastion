@@ -3283,6 +3283,100 @@ var WaveRouteVisual = class {
   }
 };
 
+// src/endless.ts
+var PATTERNS = [
+  { zh: "\u65A5\u5019\u524D\u92D2", en: "Scout advance", groups: [["scout", 10, 0, 0.82], ["swarm", 6, 7.2, 0.48]] },
+  { zh: "\u9435\u76FE\u8B77\u9001", en: "Iron escort", groups: [["shield", 4, 0, 1.35], ["scout", 8, 2.5, 0.67], ["medic", 1, 5.2, 1.8]] },
+  { zh: "\u98DB\u7FFC\u8D8A\u95DC", en: "Glider raid", groups: [["glider", 5, 0, 1.05], ["swarm", 9, 3.5, 0.49], ["burrower", 3, 6, 1.38]] },
+  { zh: "\u88C2\u5175\u540C\u6230\u9F13", en: "Splitters and war drums", groups: [["splitter", 6, 0, 0.92], ["war_drum", 2, 2.5, 2.3], ["vanguard", 5, 7, 0.98]] },
+  { zh: "\u971C\u5CA9\u5DE8\u50CF\u4F86\u8972", en: "Frost Colossus assault", groups: [["swarm", 8, 0, 0.48], ["boss", 1, 3.7, 1], ["mist_beast", 4, 6, 1.05]] }
+];
+function makeEndlessWave(index) {
+  const round = Math.max(0, Math.floor(index));
+  const pattern = PATTERNS[round % PATTERNS.length];
+  const countBoost = Math.min(2.5, round * 0.052);
+  const bodyScale = Math.min(4.2, 0.93 + round * 0.088);
+  const groups = pattern.groups.map(([role, count, startAt, interval]) => ({
+    role,
+    lane: 0,
+    startAt,
+    delayBefore: 0,
+    count: role === "boss" ? 1 : Math.min(19, Math.round(count * (1 + countBoost))),
+    interval: Math.max(0.34, interval / (1 + Math.min(0.75, round * 0.022))),
+    hpMult: role === "boss" ? Math.min(3.6, 0.68 + round * 0.071) : bodyScale
+  }));
+  return {
+    wave: round + 1,
+    previewText: pattern.zh,
+    previewEn: pattern.en,
+    clearBonus: Math.min(160, 49 + round * 4 + (round % 5 === 4 ? 38 : 0)),
+    groups
+  };
+}
+var KEY = "lantern-bastion:endless-best-wave-v1";
+function readEndlessBest() {
+  try {
+    return Math.max(0, Number.parseInt(localStorage.getItem(KEY) ?? "", 10) || 0);
+  } catch {
+    return 0;
+  }
+}
+function storeEndlessBest(best) {
+  try {
+    localStorage.setItem(KEY, String(best));
+  } catch {
+  }
+}
+
+// src/evolutions.ts
+var EVOLUTIONS = {
+  siege: {
+    id: "siege",
+    tower: "arrow",
+    zh: "\u7834\u7532\u91CD\u72D9",
+    en: "Siege Marksman",
+    color: 16753758,
+    cost: 100,
+    tipZh: "\u5C04\u5F97\u9060\uFF0C\u55AE\u767C\u7834\u7532 34%\uFF1B\u5C04\u901F\u8F03\u6162\uFF0C\u9069\u5408\u91CD\u7532\u540C\u9996\u9818\u3002",
+    tipEn: "Long-range shot applies 34% armor break. Slower fire; best against armor.",
+    stats: { range: 8.6, cooldown: 0.6, damage: 95, armorBreak: 0.34, armorBreakDuration: 3.4 }
+  },
+  volley: {
+    id: "volley",
+    tower: "arrow",
+    zh: "\u591A\u7BAD\u9F4A\u767C",
+    en: "Fan Volley",
+    color: 16174690,
+    cost: 100,
+    tipZh: "\u4E00\u8F2A\u6700\u591A\u5C04\u5411 3 \u500B\u76EE\u6A19\uFF1B\u55AE\u7BAD\u8F03\u5F31\uFF0C\u4E0D\u518D\u7834\u7532\u3002",
+    tipEn: "Up to 3 distinct targets per volley. Lower damage per bolt; no armor break.",
+    stats: { range: 6.9, cooldown: 0.45, damage: 36, armorBreak: 0 }
+  },
+  icebind: {
+    id: "icebind",
+    tower: "frost",
+    zh: "\u5B9A\u8EAB\u51B0\u5C01",
+    en: "Icebind",
+    color: 7986943,
+    cost: 105,
+    tipZh: "\u51CD\u505C\u7BC4\u570D\u5167\u6700\u591A 4 \u500B\u666E\u901A\u6575\u4EBA 0.85 \u79D2\uFF1B\u9996\u9818\u53EA\u6703\u6E1B\u901F\u3002",
+    tipEn: "Freezes up to 4 regular enemies for 0.85s. Bosses are slowed, not frozen.",
+    stats: { range: 5.6, cooldown: 1.2, damage: 23, slowPct: 0.48, slowDuration: 1.8, frostVuln: 0 }
+  },
+  brittle: {
+    id: "brittle",
+    tower: "frost",
+    zh: "\u8106\u5316\u589E\u50B7",
+    en: "Brittle Mark",
+    color: 14989055,
+    cost: 105,
+    tipZh: "\u51CD\u5370\u6A19\u8A18\u6575\u4EBA 2.1 \u79D2\uFF0C\u4EE4\u4F62\u627F\u53D7\u50B7\u5BB3 +45%\uFF1B\u6E1B\u901F\u8F03\u5F31\u3002",
+    tipEn: "Marks enemies for 2.1s so they take 45% more damage. Weaker slow.",
+    stats: { range: 6.4, cooldown: 1.05, damage: 26, slowPct: 0.31, slowDuration: 2.1, frostVuln: 0.45 }
+  }
+};
+var evolutionChoices = (tower) => Object.values(EVOLUTIONS).filter((evolution) => evolution.tower === tower);
+
 // src/campaignUnits.ts
 var tiers = (rows) => rows.map(([name, cost, range, cooldown, damage, desc, options], i) => ({ level: i + 1, name, cost, range, cooldown, damage, desc, ...options }));
 var EXTRA_TOWER_ORDER = ["mortar", "venom", "solar", "wind", "arcane"];
@@ -7974,6 +8068,9 @@ var GameController = class {
     __publicField(this, "gold");
     __publicField(this, "coreHp");
     __publicField(this, "waveIndex", 0);
+    __publicField(this, "endless", false);
+    __publicField(this, "endlessBest", readEndlessBest());
+    __publicField(this, "endlessWaveCache");
     __publicField(this, "waveActive", false);
     __publicField(this, "paused", false);
     __publicField(this, "menuPaused", false);
@@ -7989,6 +8086,8 @@ var GameController = class {
     __publicField(this, "pendingSpawns", []);
     __publicField(this, "waveElapsed", 0);
     __publicField(this, "arrows", []);
+    __publicField(this, "boltGeometry", new THREE8.CylinderGeometry(0.035, 0.035, 0.65, 6));
+    __publicField(this, "boltMaterials", /* @__PURE__ */ new Map());
     __publicField(this, "mortarShots", []);
     __publicField(this, "campaignBeams", []);
     __publicField(this, "pulseVfx", []);
@@ -8215,9 +8314,18 @@ var GameController = class {
       passWorld.setFlankWarningState("active");
     }
   }
-  syncActiveLanesVisual() {
+  currentWave() {
     const waves = this.stageConfig.waves;
-    const waveDef = waves[Math.min(this.waveIndex, waves.length - 1)];
+    if (!this.endless) return waves[Math.min(this.waveIndex, waves.length - 1)];
+    if (this.endlessWaveCache?.wave !== this.waveIndex + 1) this.endlessWaveCache = makeEndlessWave(this.waveIndex);
+    return this.endlessWaveCache;
+  }
+  routePreview() {
+    if (!this.endless) return getApproachPreview(this.stageConfig.waves, this.waveIndex);
+    return getApproachPreview([this.currentWave()], 0).map((route) => ({ ...route, firstUse: this.waveIndex === 0 }));
+  }
+  syncActiveLanesVisual() {
+    const waveDef = this.currentWave();
     const laneSet = /* @__PURE__ */ new Set();
     for (const grp of waveDef.groups) {
       laneSet.add(grp.lane ?? 0);
@@ -8225,14 +8333,10 @@ var GameController = class {
     this.world.setActiveLanes(Array.from(laneSet));
   }
   getUpcomingApproaches() {
-    return this.waveRouteVisual.root.visible ? getApproachPreview(this.stageConfig.waves, this.waveIndex) : [];
+    return this.waveRouteVisual.root.visible ? this.routePreview() : [];
   }
   showUpcomingApproaches() {
-    this.waveRouteVisual.show(
-      this.world,
-      `${this.stageId}:${this.waveIndex}`,
-      getApproachPreview(this.stageConfig.waves, this.waveIndex)
-    );
+    this.waveRouteVisual.show(this.world, `${this.stageId}:${this.endless}:${this.waveIndex}`, this.routePreview());
   }
   setLowFx(enabled) {
     this.lowFx = enabled;
@@ -8256,6 +8360,7 @@ var GameController = class {
     for (const t of this.towers.values()) {
       const sock = this.world.sockets[t.socketId];
       if (sock) {
+        this.removeTowerEvolution(t);
         sock.root.remove(t.model);
         sock.towerGroup = null;
         sock.runeRing.visible = true;
@@ -8292,7 +8397,7 @@ var GameController = class {
       s.mat.dispose();
     }
     this.sparks = [];
-    this.gold = this.stageConfig.startingGold;
+    this.gold = this.endless ? 360 : this.stageConfig.startingGold;
     this.coreHp = this.stageConfig.maxCoreHp;
     this.waveIndex = 0;
     this.waveActive = false;
@@ -8310,6 +8415,7 @@ var GameController = class {
   }
   selectStage(stageId, enterPreview = true) {
     this.audio.play("ui");
+    this.endless = false;
     this.resetSimulationState();
     if (this.stageId !== stageId) {
       this.world.dispose();
@@ -8324,6 +8430,15 @@ var GameController = class {
     this.syncFlankWarningVisual();
     this.syncActiveLanesVisual();
     this.screen = enterPreview ? "preview" : "title";
+    this.hudDirty = true;
+    this.pushHud(true);
+  }
+  startEndless() {
+    this.audio.unlock();
+    this.selectStage("snow_bastion", false);
+    this.endless = true;
+    this.gold = 360;
+    this.screen = "preview";
     this.hudDirty = true;
     this.pushHud(true);
   }
@@ -8355,6 +8470,8 @@ var GameController = class {
   }
   returnToTitle() {
     if (this.screen !== "preview") return;
+    this.endless = false;
+    this.gold = this.stageConfig.startingGold;
     this.screen = "title";
     this.pushHud(true);
   }
@@ -8381,12 +8498,12 @@ var GameController = class {
     } else {
       const built = this.towers.get(socketId);
       if (built) {
-        const tierSpec = TOWERS[built.towerId].tiers[built.level - 1];
+        const tierSpec = this.getTowerTier(built);
         const nextSpec = built.level < 3 ? TOWERS[built.towerId].tiers[built.level] : void 0;
         this.showRangePreview(
           socketId,
           tierSpec.range,
-          TOWERS[built.towerId].accentColor,
+          built.evolution ? `#${EVOLUTIONS[built.evolution].color.toString(16)}` : TOWERS[built.towerId].accentColor,
           nextSpec?.range,
           built.towerId,
           true
@@ -8502,11 +8619,65 @@ var GameController = class {
     this.pushHud(true);
     return true;
   }
+  getTowerTier(tower) {
+    return tower.evolutionStats ?? TOWERS[tower.towerId].tiers[tower.level - 1];
+  }
+  evolveTower(socketId, id) {
+    const existing = this.towers.get(socketId);
+    const entry = Object.prototype.hasOwnProperty.call(EVOLUTIONS, id) ? EVOLUTIONS[id] : void 0;
+    if (this.screen !== "playing" || !existing || existing.level !== 3 || existing.evolution || !entry || entry.tower !== existing.towerId || this.gold < entry.cost) return false;
+    this.gold -= entry.cost;
+    existing.investedGold += entry.cost;
+    existing.evolution = id;
+    existing.evolutionStats = { ...TOWERS[existing.towerId].tiers[2], ...entry.stats };
+    const mark = new THREE8.Group();
+    const mat = new THREE8.MeshBasicMaterial({ color: entry.color, toneMapped: false });
+    const band = new THREE8.Mesh(new THREE8.TorusGeometry(0.81, 0.04, 6, 32), mat);
+    band.rotation.x = Math.PI * 0.5;
+    mark.add(band);
+    const tips = id === "volley" ? 3 : id === "icebind" ? 4 : id === "brittle" ? 5 : 2;
+    for (let i = 0; i < tips; i++) {
+      const jewel = new THREE8.Mesh(new THREE8.OctahedronGeometry(0.115), mat);
+      jewel.position.set(Math.cos(i * 2 * Math.PI / tips) * 0.81, 0.04, Math.sin(i * 2 * Math.PI / tips) * 0.81);
+      mark.add(jewel);
+    }
+    mark.position.y = existing.towerId === "arrow" ? 2.33 : 1.94;
+    existing.model.add(mark);
+    existing.evolutionMark = mark;
+    this.audio.unlock();
+    this.audio.play("build");
+    this.spawnBuildBurst(this.world.sockets[socketId].root.position, "#" + entry.color.toString(16));
+    this.showRangePreview(
+      socketId,
+      existing.evolutionStats.range,
+      "#" + entry.color.toString(16),
+      void 0,
+      existing.towerId,
+      this.selectedSocketId === socketId
+    );
+    this.hudDirty = true;
+    this.pushHud(true);
+    return true;
+  }
+  removeTowerEvolution(tower) {
+    if (!tower.evolutionMark) return;
+    const materials = /* @__PURE__ */ new Set();
+    tower.evolutionMark.traverse((obj) => {
+      if (obj instanceof THREE8.Mesh) {
+        obj.geometry.dispose();
+        materials.add(obj.material);
+      }
+    });
+    materials.forEach((material2) => material2.dispose());
+    tower.model.remove(tower.evolutionMark);
+    tower.evolutionMark = void 0;
+  }
   sellTower(socketId) {
     if (this.screen !== "playing") return false;
     const existing = this.towers.get(socketId);
     if (!existing) return false;
     this.audio.unlock();
+    this.removeTowerEvolution(existing);
     const refund = Math.round(existing.investedGold * SELL_REFUND_RATE);
     this.gold += refund;
     const sock = this.world.sockets[socketId];
@@ -8599,10 +8770,10 @@ var GameController = class {
   startWave() {
     if (this.screen !== "playing" || this.paused || this.menuPaused) return false;
     const waves = this.stageConfig.waves;
-    if (this.waveActive || this.waveIndex >= waves.length) return false;
+    if (this.waveActive || !this.endless && this.waveIndex >= waves.length) return false;
     this.audio.unlock();
     this.audio.play("wave");
-    const waveDef = waves[this.waveIndex];
+    const waveDef = this.currentWave();
     this.pendingSpawns = [];
     this.waveElapsed = 0;
     let cursor = 0;
@@ -8726,7 +8897,10 @@ var GameController = class {
       const e = this.enemies[i];
       if (e.slowTimer > 0) e.slowTimer = Math.max(0, e.slowTimer - dt);
       if (e.slowTimer <= 0) e.slowPct = 0;
-      if (e.frostVulnTimer > 0) e.frostVulnTimer = Math.max(0, e.frostVulnTimer - dt);
+      if (e.frostVulnTimer > 0) {
+        e.frostVulnTimer = Math.max(0, e.frostVulnTimer - dt);
+        if (e.frostVulnTimer === 0) e.frostVulnPct = 0;
+      }
       if (e.armorBreakTimer > 0) e.armorBreakTimer = Math.max(0, e.armorBreakTimer - dt);
       if (e.stunTimer > 0) e.stunTimer = Math.max(0, e.stunTimer - dt);
       if (e.hitFlashTimer > 0) e.hitFlashTimer = Math.max(0, e.hitFlashTimer - dt);
@@ -9006,7 +9180,7 @@ var GameController = class {
       const sock = sockets[t.socketId];
       const sockVisual = this.world.sockets[t.socketId];
       if (!sock || !sockVisual) continue;
-      const spec = TOWERS[t.towerId].tiers[t.level - 1];
+      const spec = this.getTowerTier(t);
       if (t.towerId === "arrow") {
         const target = this.findBestTarget(sock.x, sock.z, spec.range, "arrow");
         if (target && t.turretPivot) {
@@ -9016,14 +9190,18 @@ var GameController = class {
         }
         if (target && t.cooldownTimer <= 0) {
           t.cooldownTimer = spec.cooldown;
-          this.fireArrow(sock, sockVisual.deckY, target, spec);
+          this.fireArrow(sock, sockVisual.deckY, target, spec, t.evolution);
+          if (t.evolution === "volley") {
+            const bonus = this.findTargetsInRange(sock.x, sock.z, spec.range).filter((e) => e !== target && !e.underground).sort((a, b) => b.progress - a.progress).slice(0, 2);
+            for (const foe2 of bonus) this.fireArrow(sock, sockVisual.deckY, foe2, spec, t.evolution, true);
+          }
         }
       } else if (t.towerId === "frost") {
         if (t.cooldownTimer <= 0) {
           const targets = this.findTargetsInRange(sock.x, sock.z, spec.range);
           if (targets.length > 0) {
             t.cooldownTimer = spec.cooldown;
-            this.fireFrostPulse(sock, sockVisual.rangePreviewY, targets, spec);
+            this.fireFrostPulse(sock, sockVisual.rangePreviewY, targets, spec, t.evolution);
           }
         }
       } else if (t.towerId === "thunder") {
@@ -9082,14 +9260,18 @@ var GameController = class {
     const waves = this.stageConfig.waves;
     if (this.waveActive && this.pendingSpawns.length === 0 && this.enemies.length === 0) {
       this.waveActive = false;
-      const clearedDef = waves[this.waveIndex];
+      const clearedDef = this.currentWave();
       if (clearedDef.clearBonus > 0) {
         this.gold += clearedDef.clearBonus;
       }
       this.waveIndex++;
+      if (this.endless && this.waveIndex > this.endlessBest) {
+        this.endlessBest = this.waveIndex;
+        storeEndlessBest(this.endlessBest);
+      }
       this.syncFlankWarningVisual();
       this.syncActiveLanesVisual();
-      if (this.waveIndex >= waves.length) {
+      if (!this.endless && this.waveIndex >= waves.length) {
         this.screen = "victory";
         this.completedStages = {
           ...this.completedStages,
@@ -9538,13 +9720,16 @@ var GameController = class {
     }
     return list;
   }
-  fireArrow(sock, baseY, target, spec) {
-    this.audio.play("arrow");
+  fireArrow(sock, baseY, target, spec, evolution, silent = false) {
+    if (!silent) this.audio.play("arrow");
     const boltGroup = new THREE8.Group();
-    const shaft = new THREE8.Mesh(
-      new THREE8.CylinderGeometry(0.035, 0.035, 0.65, 6),
-      new THREE8.MeshBasicMaterial({ color: spec.level === 3 ? 6809849 : 16639626 })
-    );
+    const color2 = evolution ? EVOLUTIONS[evolution].color : spec.level === 3 ? 6809849 : 16639626;
+    let boltMaterial = this.boltMaterials.get(color2);
+    if (!boltMaterial) {
+      boltMaterial = new THREE8.MeshBasicMaterial({ color: color2 });
+      this.boltMaterials.set(color2, boltMaterial);
+    }
+    const shaft = new THREE8.Mesh(this.boltGeometry, boltMaterial);
     shaft.rotation.x = Math.PI / 2;
     boltGroup.add(shaft);
     const startY = baseY + 1.65 + (spec.level - 1) * 0.25;
@@ -9563,10 +9748,16 @@ var GameController = class {
       fromArrow: true
     });
   }
-  fireFrostPulse(sock, pulseY, targets, spec) {
+  fireFrostPulse(sock, pulseY, targets, spec, evolution) {
     this.audio.play("frost");
-    this.spawnPulseRing(sock.x, pulseY, sock.z, spec.range, 6809849, 0.42);
+    this.spawnPulseRing(sock.x, pulseY, sock.z, spec.range, evolution ? EVOLUTIONS[evolution].color : 6809849, 0.42);
+    const freeze = new Set(evolution === "icebind" ? targets.filter((e) => e.role !== "boss" && !e.underground).sort((a, b) => b.progress - a.progress).slice(0, 4) : []);
     for (const e of targets) {
+      if (evolution && e.underground) continue;
+      if (freeze.has(e)) {
+        e.stunTimer = Math.max(0.85, e.stunTimer);
+        if (!this.lowFx) this.spawnPulseRing(e.pos.x, e.pos.y + 0.13, e.pos.z, 0.73, 13629183, 0.34, 0.68);
+      }
       if (spec.slowPct && spec.slowDuration) {
         if (e.slowTimer <= 0 || spec.slowPct >= e.slowPct) {
           e.slowPct = spec.slowPct;
@@ -9574,8 +9765,11 @@ var GameController = class {
         e.slowTimer = Math.max(e.slowTimer, spec.slowDuration);
       }
       if (spec.frostVuln) {
-        e.frostVulnPct = Math.max(e.frostVulnPct, spec.frostVuln);
-        e.frostVulnTimer = Math.max(e.frostVulnTimer, spec.slowDuration ?? 3);
+        if (e.frostVulnTimer <= 0 || spec.frostVuln >= e.frostVulnPct) {
+          const duration = spec.slowDuration ?? 3;
+          e.frostVulnTimer = spec.frostVuln === e.frostVulnPct ? Math.max(e.frostVulnTimer, duration) : duration;
+          e.frostVulnPct = spec.frostVuln;
+        }
       }
       this.applyDamage(e, spec.damage, "frost", 0, 0);
     }
@@ -9843,22 +10037,26 @@ var GameController = class {
   }
   getHudSnapshot() {
     const waves = this.stageConfig.waves;
-    const waveDef = waves[Math.min(this.waveIndex, waves.length - 1)];
+    const waveDef = this.currentWave();
     const bossEnemy = this.enemies.find((e) => e.role === "boss") ?? null;
     return {
       stageId: this.stageId,
       stageTitle: this.stageConfig.title,
+      endless: this.endless,
+      endlessBest: this.endlessBest,
+      wavesDefended: this.waveIndex,
       completedStages: { ...this.completedStages },
       screen: this.screen,
       gold: this.gold,
       coreHp: this.coreHp,
       maxCoreHp: this.stageConfig.maxCoreHp,
-      wave: this.waveActive ? this.waveIndex + 1 : this.screen === "gameover" ? this.waveIndex + 1 : Math.min(this.waveIndex + 1, waves.length),
+      wave: this.endless || this.waveActive ? this.waveIndex + 1 : this.screen === "gameover" ? this.waveIndex + 1 : Math.min(this.waveIndex + 1, waves.length),
       totalWaves: waves.length,
       waveActive: this.waveActive,
       prepRemaining: this.waveClock.remaining,
       prepDuration: this.waveClock.duration,
       wavePreview: waveDef.previewText,
+      wavePreviewEn: waveDef.previewEn,
       waveLaneBadges: waveDef.laneBadges ?? [],
       waveCounterTower: waveDef.counterTower,
       waveCounterLabel: waveDef.counterLabel,
@@ -9886,6 +10084,7 @@ var GameController = class {
   getTowersInfo() {
     return Array.from(this.towers.values()).map((t) => ({
       socketId: t.socketId,
+      evolution: t.evolution,
       towerId: t.towerId,
       level: t.level,
       bellBuffTimer: Number(t.bellBuffTimer.toFixed(3)),
@@ -9902,6 +10101,8 @@ var GameController = class {
       armorBreakTimer: Number(e.armorBreakTimer.toFixed(3)),
       armorBreakPct: e.armorBreakPct,
       slowTimer: Number(e.slowTimer.toFixed(3)),
+      stunTimer: Number(e.stunTimer.toFixed(3)),
+      frostMarkPct: e.frostVulnTimer > 0 ? e.frostVulnPct : 0,
       shieldState: e.role === "mirror_shield" ? e.shieldState : "none",
       sprintState: e.role === "mist_beast" ? e.sprintState : "none",
       silenced: e.silenceTimer > 0,
@@ -10030,6 +10231,7 @@ var HudController = class {
     __publicField(this, "endWave", document.getElementById("end-wave"));
     __publicField(this, "endKills", document.getElementById("end-kills"));
     __publicField(this, "endHp", document.getElementById("end-hp"));
+    __publicField(this, "btnEndless", document.getElementById("btn-endless"));
     __publicField(this, "btnStartGame", document.getElementById("btn-start-game"));
     __publicField(this, "btnTitleGuide", document.getElementById("btn-title-guide"));
     __publicField(this, "btnCloseStages", document.getElementById("btn-close-stages"));
@@ -10053,6 +10255,8 @@ var HudController = class {
       this.btnStartGame.innerHTML = tr("\u9810\u89BD\u6230\u5834", "Preview battlefield") + ' <span aria-hidden="true">\u2197</span>';
     };
     renderStart();
+    this.btnEndless.disabled = false;
+    this.btnEndless.addEventListener("click", () => this.game.startEndless());
     this.btnTitleGuide.disabled = false;
     for (const el of [
       this.socketMenu,
@@ -10302,17 +10506,18 @@ var HudController = class {
     if (snap.waveActive) {
       this.elWavePreview.innerHTML = `${laneHtml}<span class="wave-live-txt">${tr("\u6230\u9B25\u4E2D", "In combat")}</span>${counterHtml}`;
     } else {
-      this.elWavePreview.innerHTML = `${laneHtml}<span class="wave-txt">${localize(snap.wavePreview)}</span>${counterHtml}`;
+      this.elWavePreview.innerHTML = `${laneHtml}<span class="wave-txt">${snap.wavePreviewEn ? tr(snap.wavePreview, snap.wavePreviewEn) : localize(snap.wavePreview)}</span>${counterHtml}`;
     }
   }
   render(snap) {
     const previousScreen = this.lastSnap?.screen;
     this.lastSnap = snap;
     const cfg = STAGES[snap.stageId];
-    this.elStageName.textContent = localize(snap.stageTitle);
+    this.btnEndless.textContent = tr("\u7121\u76E1\u98A8\u96EA", "Endless Snow") + (snap.endlessBest > 0 ? tr(` \xB7 \u7D00\u9304 ${snap.endlessBest}`, ` \xB7 Best ${snap.endlessBest}`) : "");
+    this.elStageName.textContent = snap.endless ? tr("\u7121\u76E1\u98A8\u96EA", "Endless Snow") : localize(snap.stageTitle);
     this.elGold.textContent = String(snap.gold);
     this.elHp.textContent = `${snap.coreHp}/${snap.maxCoreHp}`;
-    this.elWave.textContent = `${snap.wave}/${snap.totalWaves}`;
+    this.elWave.textContent = snap.endless ? `${snap.wave}/\u221E` : `${snap.wave}/${snap.totalWaves}`;
     this.renderWavePreview(snap);
     const playing = snap.screen === "playing";
     const previewing = snap.screen === "preview";
@@ -10322,10 +10527,10 @@ var HudController = class {
     this.preview.inert = !previewing;
     this.screenTitle.inert = snap.screen !== "title" || this.guideModalOpen;
     if (previewing) {
-      this.previewTitle.textContent = localize(cfg.title);
-      this.previewTerrain.textContent = localize(cfg.summary);
-      this.previewThreat.textContent = `${tr("\u9996\u6CE2", "First wave")} \xB7 ${localize(cfg.waves[0].previewText)} | ${cfg.waves.length} ${tr("\u6CE2", "waves")}`;
-      this.previewBoss.hidden = !cfg.bossName;
+      this.previewTitle.textContent = snap.endless ? tr("\u7121\u76E1\u98A8\u96EA", "Endless Snow") : localize(cfg.title);
+      this.previewTerrain.textContent = snap.endless ? tr("\u4E00\u95DC\u5B88\u5230\u5E95\u3002\u6BCF 5 \u6CE2\u8FCE\u6230\u971C\u5CA9\u5DE8\u50CF\u3002", "Hold one fortress for as long as you can. The Frost Colossus arrives every fifth wave.") : localize(cfg.summary);
+      this.previewThreat.textContent = snap.endless ? tr(`\u6700\u9AD8\u62B5\u79A6\uFF1A${snap.endlessBest} \u6CE2`, `Best defended: ${snap.endlessBest} waves`) : `${tr("\u9996\u6CE2", "First wave")} \xB7 ${localize(cfg.waves[0].previewText)} | ${cfg.waves.length} ${tr("\u6CE2", "waves")}`;
+      this.previewBoss.hidden = snap.endless || !cfg.bossName;
       const bossTip = cfg.bossAbility === "armor" ? "\u8B77\u7532 \xB7 \u66DC\u967D\uFF0F\u65CB\u5203" : cfg.bossAbility === "swarm" ? "\u53EC\u7FA4 \xB7 \u93AE\u9B42\uFF0F\u7BC4\u570D\u653B\u64CA" : cfg.bossAbility === "haste" ? "\u885D\u92D2 \xB7 \u5FA1\u98A8\uFF0F\u93AE\u9B42" : "\u7D50\u76FE \xB7 \u7834\u9632\u5F8C\u96C6\u706B";
       this.previewBoss.textContent = cfg.bossName ? `${tr("\u9996\u9818", "Boss")} \xB7 ${localize(cfg.bossName)} | ${localize(bossTip)}` : "";
     }
@@ -10375,7 +10580,11 @@ var HudController = class {
     if ((snap.screen === "victory" || snap.screen === "gameover") && !this.stageModalOpen && !this.guideModalOpen) {
       this.screenEnd.classList.add("open");
       this.socketMenu.classList.remove("open");
-      if (snap.screen === "victory") {
+      if (snap.endless) {
+        this.endTitle.textContent = tr("\u98A8\u96EA\u672A\u6B47", "The Snow Never Ends");
+        this.endSubtitle.textContent = "ENDLESS SNOW";
+        this.endDesc.textContent = tr(`\u6700\u9AD8\u62B5\u79A6\uFF1A${snap.endlessBest} \u6CE2`, `Best defended: ${snap.endlessBest} waves`);
+      } else if (snap.screen === "victory") {
         this.endTitle.textContent = localize(cfg.victoryTitle);
         this.endSubtitle.textContent = cfg.victorySubtitle;
         this.endDesc.textContent = localize(cfg.victoryDesc);
@@ -10384,7 +10593,7 @@ var HudController = class {
         this.endSubtitle.textContent = cfg.defeatSubtitle;
         this.endDesc.textContent = localize(cfg.defeatDesc);
       }
-      this.endWave.textContent = `${snap.wave}/${snap.totalWaves}`;
+      this.endWave.textContent = snap.endless ? String(snap.wavesDefended) : `${snap.wave}/${snap.totalWaves}`;
       this.endKills.textContent = String(snap.kills);
       this.endHp.textContent = String(snap.coreHp);
     } else {
@@ -10431,7 +10640,7 @@ var HudController = class {
     const built = this.game.getTowerAt(socketId);
     const info = built ? this.game.getTowersInfo().find((t) => t.socketId === socketId) : void 0;
     const buffed = Boolean(info && info.bellBuffTimer > 0);
-    const key2 = `${snap.stageId}|${socketId}|${built ? `${built.towerId}_${built.level}_${buffed ? 1 : 0}` : "empty"}|${snap.gold}`;
+    const key2 = `${snap.stageId}|${socketId}|${built ? `${built.towerId}_${built.level}_${built.evolution ?? ""}_${buffed ? 1 : 0}` : "empty"}|${snap.gold}`;
     if (key2 === this.lastMenuKey && this.socketMenu.classList.contains("open")) {
       this.updateAnchoredMenuPosition();
       return;
@@ -10447,7 +10656,7 @@ var HudController = class {
     header.className = "menu-header";
     const title = document.createElement("div");
     title.className = "menu-title";
-    title.textContent = built ? `${localize(TOWERS[built.towerId].tiers[built.level - 1].name)} (Lv.${built.level})` : `${localize(sockDef.label)} \xB7 ${tr("\u5EFA\u9020\u9632\u79A6\u5854", "Build a tower")}`;
+    title.textContent = built ? `${built.evolution ? tr(EVOLUTIONS[built.evolution].zh, EVOLUTIONS[built.evolution].en) : localize(TOWERS[built.towerId].tiers[built.level - 1].name)} (Lv.${built.level})` : `${localize(sockDef.label)} \xB7 ${tr("\u5EFA\u9020\u9632\u79A6\u5854", "Build a tower")}`;
     const closeBtn = document.createElement("button");
     closeBtn.className = "menu-close";
     closeBtn.type = "button";
@@ -10490,7 +10699,8 @@ var HudController = class {
       this.socketMenu.appendChild(cards);
     } else {
       const spec = TOWERS[built.towerId];
-      const curTier = spec.tiers[built.level - 1];
+      const curTier = this.game.getTowerTier(built);
+      const choices = !built.evolution && built.level === 3 ? evolutionChoices(built.towerId) : [];
       const nextTier = built.level < 3 ? spec.tiers[built.level] : null;
       const refund = Math.round(built.investedGold * SELL_REFUND_RATE);
       const statsBox = document.createElement("div");
@@ -10498,9 +10708,27 @@ var HudController = class {
       statsBox.innerHTML = `
         <div>${tr("\u76EE\u524D\u6027\u80FD\uFF1A", "Current stats: ")}${formatTierStatsLine(built.towerId, curTier)}</div>
         ${buffed ? `<div style="margin-top:3px;color:#fcd34d;font-weight:700">\u{1F514} ${tr("\u9CF4\u9418\u9F13\u821E\u4E2D\uFF1A\u653B\u901F +15%", "Bell buff: +15% attack speed")}</div>` : ""}
-        <div style="margin-top:4px;color:#e2e8f0">${nextTier ? tr(`\u4E0B\u968E\u300C${localize(nextTier.name)}\u300D\uFF1A${localize(nextTier.desc)}`, `Next tier: ${localize(nextTier.name)}. ${localize(nextTier.desc)}`) : tr("\u5DF2\u9054\u6700\u9AD8\u968E\u300C\u5B97\u5E2B\u5F62\u614B\u300D\uFF0C\u767C\u63EE\u6700\u5F37\u5A01\u529B\uFF01", "Maximum tier reached.")}</div>
+        <div style="margin-top:4px;color:#e2e8f0">${nextTier ? tr(`\u4E0B\u968E\u300C${localize(nextTier.name)}\u300D\uFF1A${localize(nextTier.desc)}`, `Next tier: ${localize(nextTier.name)}. ${localize(nextTier.desc)}`) : built.evolution ? tr(EVOLUTIONS[built.evolution].tipZh, EVOLUTIONS[built.evolution].tipEn) : choices.length ? tr("\u63C0\u4E00\u6B3E\u5C08\u7CBE", "Choose one evolution") : tr("\u5DF2\u9054\u6EFF\u7D1A", "Max tier")}</div>
       `;
       this.socketMenu.appendChild(statsBox);
+      if (choices.length) {
+        const options = document.createElement("div");
+        options.className = "tower-cards evolution-choices";
+        for (const choice of choices) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tower-card";
+          btn.dataset.evolution = choice.id;
+          btn.disabled = snap.gold < choice.cost;
+          btn.innerHTML = `<div class="tower-card-top"><span class="tower-name">${tr(choice.zh, choice.en)}</span><span class="tower-cost">${choice.cost} ${tr("\u91D1", "gold")}</span></div><div class="tower-desc">${tr(choice.tipZh, choice.tipEn)}</div>`;
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            this.game.evolveTower(socketId, choice.id);
+          });
+          options.appendChild(btn);
+        }
+        this.socketMenu.appendChild(options);
+      }
       const actions = document.createElement("div");
       actions.className = "menu-actions";
       const upgBtn = document.createElement("button");
@@ -10525,7 +10753,8 @@ var HudController = class {
         e.stopPropagation();
         this.game.sellTower(socketId);
       });
-      actions.append(upgBtn, sellBtn);
+      if (nextTier || !choices.length && !built.evolution) actions.appendChild(upgBtn);
+      actions.appendChild(sellBtn);
       this.socketMenu.appendChild(actions);
     }
     this.socketMenu.classList.add("open");
@@ -10681,7 +10910,7 @@ async function bootstrap() {
         applyLayout();
       }
       hud?.render(snap);
-      if (snap.waveActive && snap.wave > lastSavedWave) {
+      if (!snap.endless && snap.waveActive && snap.wave > lastSavedWave) {
         lastSavedWave = snap.wave;
         void saveRecord("best_wave", lastSavedWave);
       }
@@ -10742,7 +10971,7 @@ async function bootstrap() {
       canvas.style.cursor = "pointer";
       const built = game.getTowerAt(sid);
       if (built) {
-        game.previewTowerRange(sid, built.towerId);
+        game.showRangePreview(sid, game.getTowerTier(built).range, TOWERS[built.towerId].accentColor, void 0, built.towerId, game.selectedSocketId === sid);
       } else {
         game.previewTowerRange(sid, "arrow");
       }
@@ -10767,6 +10996,12 @@ async function bootstrap() {
       },
       get gold() {
         return game.gold;
+      },
+      get endless() {
+        return game.endless;
+      },
+      get endlessBest() {
+        return game.endlessBest;
       },
       get wave() {
         return game.waveActive ? game.waveIndex + 1 : game.waveIndex;
@@ -10821,6 +11056,9 @@ async function bootstrap() {
     deploy() {
       game.deploy();
     },
+    startEndless() {
+      game.startEndless();
+    },
     startWave() {
       game.startWave();
     },
@@ -10829,6 +11067,9 @@ async function bootstrap() {
     },
     upgradeTower(socketId) {
       return game.upgradeTower(socketId);
+    },
+    evolveTower(socketId, evolution) {
+      return game.evolveTower(socketId, evolution);
     },
     sellTower(socketId) {
       return game.sellTower(socketId);

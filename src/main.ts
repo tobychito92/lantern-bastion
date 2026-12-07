@@ -14,7 +14,7 @@ import {
   saveLowFxPreference,
   saveRecord,
 } from './platform';
-import { STAGES } from './config';
+import { STAGES, TOWERS } from './config';
 import { StageConfig, StageId, TowerId } from './types';
 
 async function bootstrap(): Promise<void> {
@@ -111,7 +111,7 @@ async function bootstrap(): Promise<void> {
         applyLayout();
       }
       hud?.render(snap);
-      if (snap.waveActive && snap.wave > lastSavedWave) {
+      if (!snap.endless && snap.waveActive && snap.wave > lastSavedWave) {
         lastSavedWave = snap.wave;
         void saveRecord('best_wave', lastSavedWave);
       }
@@ -178,7 +178,7 @@ async function bootstrap(): Promise<void> {
       canvas.style.cursor = 'pointer';
       const built = game.getTowerAt(sid);
       if (built) {
-        game.previewTowerRange(sid, built.towerId);
+        game.showRangePreview(sid, game.getTowerTier(built).range, TOWERS[built.towerId].accentColor, undefined, built.towerId, game.selectedSocketId === sid);
       } else {
         game.previewTowerRange(sid, 'arrow');
       }
@@ -206,6 +206,8 @@ async function bootstrap(): Promise<void> {
       get gold() {
         return game.gold;
       },
+      get endless() { return game.endless; },
+      get endlessBest() { return game.endlessBest; },
       get wave() {
         return game.waveActive ? game.waveIndex + 1 : game.waveIndex;
       },
@@ -259,6 +261,9 @@ async function bootstrap(): Promise<void> {
     deploy() {
       game.deploy();
     },
+    startEndless() {
+      game.startEndless();
+    },
     startWave() {
       game.startWave();
     },
@@ -267,6 +272,9 @@ async function bootstrap(): Promise<void> {
     },
     upgradeTower(socketId: number) {
       return game.upgradeTower(socketId);
+    },
+    evolveTower(socketId, evolution) {
+      return game.evolveTower(socketId, evolution);
     },
     sellTower(socketId: number) {
       return game.sellTower(socketId);

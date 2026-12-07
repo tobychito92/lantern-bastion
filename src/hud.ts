@@ -1,4 +1,5 @@
 import { localize, onLocaleChange, tr } from './locale';
+import { EVOLUTIONS, evolutionChoices } from './evolutions';
 import * as THREE from 'three';
 import {
   ENEMIES,
@@ -125,6 +126,7 @@ export class HudController {
   private endKills = document.getElementById('end-kills')!;
   private endHp = document.getElementById('end-hp')!;
 
+  private btnEndless = document.getElementById('btn-endless') as HTMLButtonElement;
   private btnStartGame = document.getElementById('btn-start-game') as HTMLButtonElement;
   private btnTitleGuide = document.getElementById('btn-title-guide') as HTMLButtonElement;
   private btnCloseStages = document.getElementById('btn-close-stages') as HTMLButtonElement;
@@ -149,6 +151,8 @@ export class HudController {
     this.btnStartGame.disabled = false;
     const renderStart = () => { this.btnStartGame.innerHTML = tr('預覽戰場', 'Preview battlefield') + ' <span aria-hidden="true">↗</span>'; };
     renderStart();
+    this.btnEndless.disabled = false;
+    this.btnEndless.addEventListener('click', () => this.game.startEndless());
     this.btnTitleGuide.disabled = false;
 
     for (const el of [
@@ -436,7 +440,7 @@ export class HudController {
     if (snap.waveActive) {
       this.elWavePreview.innerHTML = `${laneHtml}<span class="wave-live-txt">${tr("戰鬥中","In combat")}</span>${counterHtml}`;
     } else {
-      this.elWavePreview.innerHTML = `${laneHtml}<span class="wave-txt">${localize(snap.wavePreview)}</span>${counterHtml}`;
+      this.elWavePreview.innerHTML = `${laneHtml}<span class="wave-txt">${snap.wavePreviewEn ? tr(snap.wavePreview, snap.wavePreviewEn) : localize(snap.wavePreview)}</span>${counterHtml}`;
     }
   }
 
@@ -445,10 +449,12 @@ export class HudController {
     this.lastSnap = snap;
     const cfg = STAGES[snap.stageId];
 
-    this.elStageName.textContent = localize(snap.stageTitle);
+    this.btnEndless.textContent = tr('無盡風雪','Endless Snow') +
+      (snap.endlessBest > 0 ? tr(` · 紀錄 ${snap.endlessBest}`, ` · Best ${snap.endlessBest}`) : '');
+    this.elStageName.textContent = snap.endless ? tr('無盡風雪','Endless Snow') : localize(snap.stageTitle);
     this.elGold.textContent = String(snap.gold);
     this.elHp.textContent = `${snap.coreHp}/${snap.maxCoreHp}`;
-    this.elWave.textContent = `${snap.wave}/${snap.totalWaves}`;
+    this.elWave.textContent = snap.endless ? `${snap.wave}/∞` : `${snap.wave}/${snap.totalWaves}`;
     this.renderWavePreview(snap);
 
     const playing = snap.screen === 'playing';
@@ -459,10 +465,10 @@ export class HudController {
     this.preview.inert = !previewing;
     this.screenTitle.inert = snap.screen !== 'title' || this.guideModalOpen;
     if (previewing) {
-      this.previewTitle.textContent = localize(cfg.title);
-      this.previewTerrain.textContent = localize(cfg.summary);
-      this.previewThreat.textContent = `${tr("首波", "First wave")} · ${localize(cfg.waves[0].previewText)} | ${cfg.waves.length} ${tr("波","waves")}`;
-      this.previewBoss.hidden=!cfg.bossName;
+      this.previewTitle.textContent = snap.endless ? tr("無盡風雪","Endless Snow") : localize(cfg.title);
+      this.previewTerrain.textContent = snap.endless ? tr("一關守到底。每 5 波迎戰霜岩巨像。","Hold one fortress for as long as you can. The Frost Colossus arrives every fifth wave.") : localize(cfg.summary);
+      this.previewThreat.textContent = snap.endless ? tr(`最高抵禦：${snap.endlessBest} 波`, `Best defended: ${snap.endlessBest} waves`) : `${tr("首波", "First wave")} · ${localize(cfg.waves[0].previewText)} | ${cfg.waves.length} ${tr("波","waves")}`;
+      this.previewBoss.hidden=snap.endless||!cfg.bossName;
       const bossTip=cfg.bossAbility==='armor'?'護甲 · 曜陽／旋刃':
         cfg.bossAbility==='swarm'?'召群 · 鎮魂／範圍攻擊':
         cfg.bossAbility==='haste'?'衝鋒 · 御風／鎮魂':'結盾 · 破防後集火';
@@ -528,7 +534,11 @@ export class HudController {
     if ((snap.screen === 'victory' || snap.screen === 'gameover') && !this.stageModalOpen && !this.guideModalOpen) {
       this.screenEnd.classList.add('open');
       this.socketMenu.classList.remove('open');
-      if (snap.screen === 'victory') {
+      if (snap.endless) {
+        this.endTitle.textContent = tr('風雪未歇', 'The Snow Never Ends');
+        this.endSubtitle.textContent = 'ENDLESS SNOW';
+        this.endDesc.textContent = tr(`最高抵禦：${snap.endlessBest} 波`, `Best defended: ${snap.endlessBest} waves`);
+      } else if (snap.screen === 'victory') {
         this.endTitle.textContent = localize(cfg.victoryTitle);
         this.endSubtitle.textContent = cfg.victorySubtitle;
         this.endDesc.textContent = localize(cfg.victoryDesc);
@@ -537,7 +547,7 @@ export class HudController {
         this.endSubtitle.textContent = cfg.defeatSubtitle;
         this.endDesc.textContent = localize(cfg.defeatDesc);
       }
-      this.endWave.textContent = `${snap.wave}/${snap.totalWaves}`;
+      this.endWave.textContent = snap.endless ? String(snap.wavesDefended) : `${snap.wave}/${snap.totalWaves}`;
       this.endKills.textContent = String(snap.kills);
       this.endHp.textContent = String(snap.coreHp);
     } else {
@@ -595,7 +605,7 @@ export class HudController {
     const built = this.game.getTowerAt(socketId);
     const info = built ? this.game.getTowersInfo().find((t) => t.socketId === socketId) : undefined;
     const buffed = Boolean(info && info.bellBuffTimer > 0);
-    const key = `${snap.stageId}|${socketId}|${built ? `${built.towerId}_${built.level}_${buffed ? 1 : 0}` : 'empty'}|${snap.gold}`;
+    const key = `${snap.stageId}|${socketId}|${built ? `${built.towerId}_${built.level}_${built.evolution ?? ""}_${buffed ? 1 : 0}` : 'empty'}|${snap.gold}`;
     if (key === this.lastMenuKey && this.socketMenu.classList.contains('open')) {
       this.updateAnchoredMenuPosition();
       return;
@@ -614,7 +624,7 @@ export class HudController {
     const title = document.createElement('div');
     title.className = 'menu-title';
     title.textContent = built
-      ? `${localize(TOWERS[built.towerId].tiers[built.level - 1].name)} (Lv.${built.level})`
+      ? `${built.evolution ? tr(EVOLUTIONS[built.evolution].zh, EVOLUTIONS[built.evolution].en) : localize(TOWERS[built.towerId].tiers[built.level - 1].name)} (Lv.${built.level})`
       : `${localize(sockDef.label)} · ${tr("建造防禦塔","Build a tower")}`;
 
     const closeBtn = document.createElement('button');
@@ -665,7 +675,8 @@ export class HudController {
       this.socketMenu.appendChild(cards);
     } else {
       const spec = TOWERS[built.towerId];
-      const curTier = spec.tiers[built.level - 1];
+      const curTier = this.game.getTowerTier(built);
+      const choices = !built.evolution && built.level === 3 ? evolutionChoices(built.towerId) : [];
       const nextTier = built.level < 3 ? spec.tiers[built.level as 1 | 2] : null;
       const refund = Math.round(built.investedGold * SELL_REFUND_RATE);
 
@@ -677,10 +688,29 @@ export class HudController {
         <div style="margin-top:4px;color:#e2e8f0">${
           nextTier
             ? tr(`下階「${localize(nextTier.name)}」：${localize(nextTier.desc)}`, `Next tier: ${localize(nextTier.name)}. ${localize(nextTier.desc)}`)
-            : tr("已達最高階「宗師形態」，發揮最強威力！","Maximum tier reached.")
+            : built.evolution ? tr(EVOLUTIONS[built.evolution].tipZh, EVOLUTIONS[built.evolution].tipEn)
+              : choices.length ? tr('揀一款專精', 'Choose one evolution') : tr("已達滿級","Max tier")
         }</div>
       `;
       this.socketMenu.appendChild(statsBox);
+      if (choices.length) {
+        const options = document.createElement('div');
+        options.className = 'tower-cards evolution-choices';
+        for (const choice of choices) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'tower-card';
+          btn.dataset.evolution = choice.id;
+          btn.disabled = snap.gold < choice.cost;
+          btn.innerHTML = `<div class="tower-card-top"><span class="tower-name">${tr(choice.zh, choice.en)}</span><span class="tower-cost">${choice.cost} ${tr('金','gold')}</span></div><div class="tower-desc">${tr(choice.tipZh,choice.tipEn)}</div>`;
+          btn.addEventListener('click', e => {
+            e.stopPropagation();
+            this.game.evolveTower(socketId, choice.id);
+          });
+          options.appendChild(btn);
+        }
+        this.socketMenu.appendChild(options);
+      }
 
       const actions = document.createElement('div');
       actions.className = 'menu-actions';
@@ -709,7 +739,8 @@ export class HudController {
         this.game.sellTower(socketId);
       });
 
-      actions.append(upgBtn, sellBtn);
+      if (nextTier || (!choices.length && !built.evolution)) actions.appendChild(upgBtn);
+      actions.appendChild(sellBtn);
       this.socketMenu.appendChild(actions);
     }
 

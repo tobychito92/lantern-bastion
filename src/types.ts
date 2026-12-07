@@ -91,6 +91,7 @@ export interface WaveLaneBadge {
 export interface WaveDef {
   wave: number;
   previewText: string;
+  previewEn?: string;
   laneBadges?: WaveLaneBadge[];
   counterTower?: TowerId;
   counterLabel?: string;
@@ -136,10 +137,14 @@ export interface HudSnapshot {
   maxCoreHp: number;
   wave: number;
   totalWaves: number;
+  endless: boolean;
+  endlessBest: number;
+  wavesDefended: number;
   waveActive: boolean;
   prepRemaining: number;
   prepDuration: number;
   wavePreview: string;
+  wavePreviewEn?: string;
   waveLaneBadges: WaveLaneBadge[];
   waveCounterTower?: TowerId;
   waveCounterLabel?: string;
@@ -159,6 +164,7 @@ export interface HudSnapshot {
 }
 
 export interface DebugTowerInfo {
+  evolution?: import("./evolutions").EvolutionId;
   socketId: number;
   towerId: TowerId;
   level: 1 | 2 | 3;
@@ -175,6 +181,8 @@ export interface DebugEnemyInfo {
   armorBreakTimer: number;
   armorBreakPct: number;
   slowTimer: number;
+  stunTimer: number;
+  frostMarkPct: number;
   shieldState: string;
   sprintState: string;
   silenced: boolean;
@@ -190,6 +198,8 @@ export interface GameHandle {
     score: number;
     lives: number;
     gold: number;
+    endless: boolean;
+    endlessBest: number;
     wave: number;
     waveActive: boolean;
     prepRemaining: number;
@@ -205,10 +215,12 @@ export interface GameHandle {
   resume(): void;
   startGame(): void;
   deploy(): void;
+  startEndless(): void;
   selectStage(stageId: StageId): void;
   startWave(): void;
   buildTower(socketId: number, towerId: TowerId): boolean;
   upgradeTower(socketId: number): boolean;
+  evolveTower(socketId: number, evolution: import("./evolutions").EvolutionId): boolean;
   sellTower(socketId: number): boolean;
   selectSocket(socketId: number | null): void;
   toggleLowFx(): boolean;
