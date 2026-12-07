@@ -2776,7 +2776,7 @@ function initLocale() {
 }
 
 // src/main.ts
-import * as THREE9 from "three";
+import * as THREE10 from "three";
 
 // src/assets.ts
 import * as THREE from "three";
@@ -3149,7 +3149,7 @@ var AudioSystem = class {
 };
 
 // src/game.ts
-import * as THREE7 from "three";
+import * as THREE8 from "three";
 
 // src/waveClock.ts
 var FIRST_WAVE_SECONDS = 14;
@@ -3169,6 +3169,117 @@ var WaveClock = class {
     if (this.remaining <= 0 || !Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return false;
     this.remaining = Math.max(0, this.remaining - deltaSeconds);
     return this.remaining === 0;
+  }
+};
+
+// src/waveRoutes.ts
+function getApproachPreview(waves, waveIndex) {
+  const groups = waves[waveIndex]?.groups ?? [];
+  const seen = new Set(waves.slice(0, waveIndex).flatMap((wave) => wave.groups.filter((group) => group.count > 0).map((group) => group.lane ?? 0)));
+  const lanes2 = /* @__PURE__ */ new Map();
+  for (const group of groups) {
+    if (group.count < 1) continue;
+    const lane = group.lane ?? 0;
+    const route = lanes2.get(lane) ?? { lane, ground: false, gliders: false, firstUse: !seen.has(lane) };
+    if (group.role === "glider") route.gliders = true;
+    else route.ground = true;
+    lanes2.set(lane, route);
+  }
+  return [...lanes2.values()].sort((a, b) => a.lane - b.lane);
+}
+
+// src/waveRouteVisual.ts
+import * as THREE2 from "three";
+function shapeGeometry(points) {
+  const shape = new THREE2.Shape();
+  shape.moveTo(...points[0]);
+  for (const point of points.slice(1)) shape.lineTo(...point);
+  shape.closePath();
+  return new THREE2.ShapeGeometry(shape).rotateX(-Math.PI / 2);
+}
+var GROUND = [
+  [0, -0.47],
+  [0.36, 0.12],
+  [0.14, 0.03],
+  [0, 0.28],
+  [-0.14, 0.03],
+  [-0.36, 0.12]
+];
+var WINGS = [
+  [0, -0.48],
+  [0.14, -0.12],
+  [0.65, -0.19],
+  [0.5, 0.15],
+  [0.12, 0.29],
+  [0, 0.13],
+  [-0.12, 0.29],
+  [-0.5, 0.15],
+  [-0.65, -0.19],
+  [-0.14, -0.12]
+];
+var material = (color2, opacity) => new THREE2.MeshBasicMaterial({
+  color: color2,
+  opacity,
+  transparent: true,
+  depthWrite: false,
+  side: THREE2.DoubleSide,
+  toneMapped: false
+});
+var WaveRouteVisual = class {
+  constructor(scene) {
+    __publicField(this, "root", new THREE2.Group());
+    __publicField(this, "chevron", shapeGeometry(GROUND));
+    __publicField(this, "wings", shapeGeometry(WINGS));
+    __publicField(this, "shadow", material(1515566, 0.86));
+    __publicField(this, "familiar", material(16767620, 0.78));
+    __publicField(this, "firstTime", material(16755289, 0.97));
+    __publicField(this, "air", material(14603519, 0.97));
+    __publicField(this, "pos", new THREE2.Vector3());
+    __publicField(this, "tan", new THREE2.Vector3());
+    __publicField(this, "world");
+    __publicField(this, "key", "");
+    this.root.name = "Upcoming wave approaches";
+    this.root.visible = false;
+    scene.add(this.root);
+  }
+  show(world, key2, routes) {
+    if (world !== this.world || key2 !== this.key) {
+      this.world = world;
+      this.key = key2;
+      this.root.clear();
+      for (const route of routes) {
+        const length = world.getPathLength(route.lane);
+        const count = route.ground ? Math.min(8, Math.max(4, Math.floor(length * 0.24))) : 0;
+        const marker = (distance, flying, side) => {
+          world.samplePath(Math.min(0.44, distance / Math.max(length, 1)), route.lane, this.pos, this.tan);
+          const yaw = Math.atan2(this.tan.x, this.tan.z);
+          const directionLength = Math.hypot(this.tan.x, this.tan.z) || 1;
+          this.pos.x += this.tan.z / directionLength * side;
+          this.pos.z -= this.tan.x / directionLength * side;
+          this.pos.y += flying ? 0.47 : 0.17;
+          const g = flying ? this.wings : this.chevron;
+          const edge2 = new THREE2.Mesh(g, this.shadow);
+          edge2.position.copy(this.pos);
+          edge2.rotation.y = yaw;
+          edge2.scale.setScalar(1.31);
+          edge2.renderOrder = 6;
+          const mark = new THREE2.Mesh(g, flying ? this.air : route.firstUse ? this.firstTime : this.familiar);
+          mark.position.copy(this.pos);
+          mark.position.y += 0.015;
+          mark.rotation.y = yaw;
+          mark.renderOrder = 7;
+          this.root.add(edge2, mark);
+        };
+        for (let i = 0; i < count; i++) marker(1.1 + i * 1.46, false, 0);
+        if (route.gliders) {
+          for (let i = 0; i < 3; i++) marker(1.7 + i * 2.45, true, route.ground ? 0.68 : 0);
+        }
+      }
+    }
+    this.root.visible = this.root.children.length > 0;
+  }
+  hide() {
+    this.root.visible = false;
   }
 };
 
@@ -4145,7 +4256,7 @@ var STAGES = {
 };
 
 // src/world.ts
-import * as THREE2 from "three";
+import * as THREE3 from "three";
 function createSoftSnowTexture() {
   const canvas = document.createElement("canvas");
   canvas.width = 64;
@@ -4157,20 +4268,20 @@ function createSoftSnowTexture() {
   grad.addColorStop(1, "rgba(200, 230, 255, 0)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 64, 64);
-  const tex = new THREE2.CanvasTexture(canvas);
-  tex.colorSpace = THREE2.SRGBColorSpace;
+  const tex = new THREE3.CanvasTexture(canvas);
+  tex.colorSpace = THREE3.SRGBColorSpace;
   return tex;
 }
 function createSkyDome() {
-  const geo = new THREE2.SphereGeometry(95, 32, 20);
-  const mat = new THREE2.ShaderMaterial({
-    side: THREE2.BackSide,
+  const geo = new THREE3.SphereGeometry(95, 32, 20);
+  const mat = new THREE3.ShaderMaterial({
+    side: THREE3.BackSide,
     depthWrite: false,
     uniforms: {
-      uZenith: { value: new THREE2.Color(792364) },
-      uMid: { value: new THREE2.Color(1781842) },
-      uHorizon: { value: new THREE2.Color(3559288) },
-      uWarmGlow: { value: new THREE2.Color(7031644) }
+      uZenith: { value: new THREE3.Color(792364) },
+      uMid: { value: new THREE3.Color(1781842) },
+      uHorizon: { value: new THREE3.Color(3559288) },
+      uWarmGlow: { value: new THREE3.Color(7031644) }
     },
     vertexShader: `
       varying vec3 vDir;
@@ -4195,7 +4306,7 @@ function createSkyDome() {
       }
     `
   });
-  return new THREE2.Mesh(geo, mat);
+  return new THREE3.Mesh(geo, mat);
 }
 function sampleTerrainHeight(x, z) {
   const anchors = [
@@ -4217,7 +4328,7 @@ function sampleTerrainHeight(x, z) {
   return sumW > 0 ? sumY / sumW : 0;
 }
 function buildTerrainAndCliffs(assets, curve) {
-  const g = new THREE2.Group();
+  const g = new THREE3.Group();
   const width = 30;
   const depth = 23;
   const segX = 56;
@@ -4226,7 +4337,7 @@ function buildTerrainAndCliffs(assets, curve) {
   for (let i = 0; i <= 140; i++) {
     pathSamples.push(curve.getPointAt(i / 140));
   }
-  const geo = new THREE2.PlaneGeometry(width, depth, segX, segZ);
+  const geo = new THREE3.PlaneGeometry(width, depth, segX, segZ);
   geo.rotateX(-Math.PI / 2);
   const pos2 = geo.attributes.position;
   for (let i = 0; i < pos2.count; i++) {
@@ -4252,19 +4363,19 @@ function buildTerrainAndCliffs(assets, curve) {
     pos2.setY(i, y);
   }
   geo.computeVertexNormals();
-  const snowMat = new THREE2.MeshStandardMaterial({
+  const snowMat = new THREE3.MeshStandardMaterial({
     map: assets.snowTex.map,
     normalMap: assets.snowTex.normalMap,
-    normalScale: new THREE2.Vector2(0.5, 0.5),
+    normalScale: new THREE3.Vector2(0.5, 0.5),
     roughnessMap: assets.snowTex.roughnessMap,
     roughness: 0.78,
     metalness: 0.03,
     color: 13952244
   });
-  const terrainMesh = new THREE2.Mesh(geo, snowMat);
+  const terrainMesh = new THREE3.Mesh(geo, snowMat);
   terrainMesh.receiveShadow = true;
   g.add(terrainMesh);
-  const cliffGeo = new THREE2.BoxGeometry(width + 0.4, 5.2, depth + 0.4, 16, 2, 12);
+  const cliffGeo = new THREE3.BoxGeometry(width + 0.4, 5.2, depth + 0.4, 16, 2, 12);
   const cPos = cliffGeo.attributes.position;
   for (let i = 0; i < cPos.count; i++) {
     const x = cPos.getX(i);
@@ -4279,22 +4390,22 @@ function buildTerrainAndCliffs(assets, curve) {
     }
   }
   cliffGeo.computeVertexNormals();
-  const cliffMat = new THREE2.MeshStandardMaterial({
+  const cliffMat = new THREE3.MeshStandardMaterial({
     map: assets.cliffTex.map,
     normalMap: assets.cliffTex.normalMap,
-    normalScale: new THREE2.Vector2(0.85, 0.85),
+    normalScale: new THREE3.Vector2(0.85, 0.85),
     roughnessMap: assets.cliffTex.roughnessMap,
     roughness: 0.78,
     metalness: 0.08,
     color: 9156314
   });
-  const cliffMesh = new THREE2.Mesh(cliffGeo, cliffMat);
+  const cliffMesh = new THREE3.Mesh(cliffGeo, cliffMat);
   cliffMesh.receiveShadow = true;
   cliffMesh.castShadow = true;
   g.add(cliffMesh);
-  const baseSlab = new THREE2.Mesh(
-    new THREE2.BoxGeometry(width * 0.94, 0.65, depth * 0.94),
-    new THREE2.MeshStandardMaterial({ color: 1450035, roughness: 0.6, metalness: 0.2 })
+  const baseSlab = new THREE3.Mesh(
+    new THREE3.BoxGeometry(width * 0.94, 0.65, depth * 0.94),
+    new THREE3.MeshStandardMaterial({ color: 1450035, roughness: 0.6, metalness: 0.2 })
   );
   baseSlab.position.y = -4.85;
   baseSlab.receiveShadow = true;
@@ -4302,7 +4413,7 @@ function buildTerrainAndCliffs(assets, curve) {
   return g;
 }
 function buildWindingStoneRoad(assets, curve) {
-  const g = new THREE2.Group();
+  const g = new THREE3.Group();
   const samples = 150;
   const halfW = 1.14;
   const positions = [];
@@ -4311,12 +4422,12 @@ function buildWindingStoneRoad(assets, curve) {
   const curbPos = [];
   const curbIdx = [];
   const totalLen = curve.getLength();
-  const up = new THREE2.Vector3(0, 1, 0);
+  const up = new THREE3.Vector3(0, 1, 0);
   for (let i = 0; i <= samples; i++) {
     const t = i / samples;
     const pt = curve.getPointAt(t);
     const tan = curve.getTangentAt(t).normalize();
-    const right = new THREE2.Vector3().crossVectors(tan, up).normalize();
+    const right = new THREE3.Vector3().crossVectors(tan, up).normalize();
     const lx = pt.x - right.x * halfW;
     const lz = pt.z - right.z * halfW;
     const rx = pt.x + right.x * halfW;
@@ -4350,30 +4461,30 @@ function buildWindingStoneRoad(assets, curve) {
       curbIdx.push(rBase + 1, rBase + 5, rBase, rBase, rBase + 5, rBase + 4);
     }
   }
-  const roadGeo = new THREE2.BufferGeometry();
-  roadGeo.setAttribute("position", new THREE2.Float32BufferAttribute(positions, 3));
-  roadGeo.setAttribute("uv", new THREE2.Float32BufferAttribute(uvs, 2));
+  const roadGeo = new THREE3.BufferGeometry();
+  roadGeo.setAttribute("position", new THREE3.Float32BufferAttribute(positions, 3));
+  roadGeo.setAttribute("uv", new THREE3.Float32BufferAttribute(uvs, 2));
   roadGeo.setIndex(indices);
   roadGeo.computeVertexNormals();
-  const roadMat = new THREE2.MeshStandardMaterial({
+  const roadMat = new THREE3.MeshStandardMaterial({
     map: assets.roadTex.map,
     normalMap: assets.roadTex.normalMap,
-    normalScale: new THREE2.Vector2(1, 1),
+    normalScale: new THREE3.Vector2(1, 1),
     roughnessMap: assets.roadTex.roughnessMap,
     roughness: 0.65,
     metalness: 0.08,
     color: 10137284
   });
-  const roadMesh = new THREE2.Mesh(roadGeo, roadMat);
+  const roadMesh = new THREE3.Mesh(roadGeo, roadMat);
   roadMesh.receiveShadow = true;
   g.add(roadMesh);
-  const curbGeo = new THREE2.BufferGeometry();
-  curbGeo.setAttribute("position", new THREE2.Float32BufferAttribute(curbPos, 3));
+  const curbGeo = new THREE3.BufferGeometry();
+  curbGeo.setAttribute("position", new THREE3.Float32BufferAttribute(curbPos, 3));
   curbGeo.setIndex(curbIdx);
   curbGeo.computeVertexNormals();
-  const curbMesh = new THREE2.Mesh(
+  const curbMesh = new THREE3.Mesh(
     curbGeo,
-    new THREE2.MeshStandardMaterial({ color: 2897995, roughness: 0.8, side: THREE2.DoubleSide })
+    new THREE3.MeshStandardMaterial({ color: 2897995, roughness: 0.8, side: THREE3.DoubleSide })
   );
   curbMesh.receiveShadow = true;
   curbMesh.castShadow = true;
@@ -4381,32 +4492,32 @@ function buildWindingStoneRoad(assets, curve) {
   return g;
 }
 function buildBastionWalls(parent) {
-  const wallMat = new THREE2.MeshStandardMaterial({ color: 2831944, roughness: 0.8 });
-  const roofCapMat = new THREE2.MeshStandardMaterial({ color: 1976635, roughness: 0.6 });
+  const wallMat = new THREE3.MeshStandardMaterial({ color: 2831944, roughness: 0.8 });
+  const roofCapMat = new THREE3.MeshStandardMaterial({ color: 1976635, roughness: 0.6 });
   const placements = [
     [10.2, 0, 1.2, 3.4],
     [10.2, 0, 7.6, 3.4]
   ];
   for (const [x, y, z, len] of placements) {
-    const wall = new THREE2.Mesh(new THREE2.BoxGeometry(0.65, 1.25, len), wallMat);
+    const wall = new THREE3.Mesh(new THREE3.BoxGeometry(0.65, 1.25, len), wallMat);
     wall.position.set(x, y + 0.62, z);
     wall.castShadow = true;
     wall.receiveShadow = true;
     parent.add(wall);
-    const cap = new THREE2.Mesh(new THREE2.BoxGeometry(0.82, 0.14, len + 0.12), roofCapMat);
+    const cap = new THREE3.Mesh(new THREE3.BoxGeometry(0.82, 0.14, len + 0.12), roofCapMat);
     cap.position.set(x, y + 1.3, z);
     cap.receiveShadow = true;
     parent.add(cap);
   }
 }
 function createDioramaWorld(scene, assets) {
-  const group = new THREE2.Group();
+  const group = new THREE3.Group();
   scene.add(group);
-  scene.fog = new THREE2.FogExp2(1582912, 0.012);
+  scene.fog = new THREE3.FogExp2(1582912, 0.012);
   group.add(createSkyDome());
-  const hemi = new THREE2.HemisphereLight(10735349, 2702166, 1.45);
+  const hemi = new THREE3.HemisphereLight(10735349, 2702166, 1.45);
   group.add(hemi);
-  const sun = new THREE2.DirectionalLight(14478335, 2.35);
+  const sun = new THREE3.DirectionalLight(14478335, 2.35);
   sun.position.set(-15, 25, 13);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -4420,11 +4531,11 @@ function createDioramaWorld(scene, assets) {
   sun.target.position.set(0, 0, -1);
   group.add(sun);
   group.add(sun.target);
-  const rim = new THREE2.DirectionalLight(6809849, 0.85);
+  const rim = new THREE3.DirectionalLight(6809849, 0.85);
   rim.position.set(16, 11, -18);
   group.add(rim);
-  const curvePts = PATH_WAYPOINTS.map((p) => new THREE2.Vector3(p.x, p.y, p.z));
-  const pathCurve = new THREE2.CatmullRomCurve3(curvePts, false, "centripetal", 0.35);
+  const curvePts = PATH_WAYPOINTS.map((p) => new THREE3.Vector3(p.x, p.y, p.z));
+  const pathCurve = new THREE3.CatmullRomCurve3(curvePts, false, "centripetal", 0.35);
   const pathLength = pathCurve.getLength();
   group.add(buildTerrainAndCliffs(assets, pathCurve));
   group.add(buildWindingStoneRoad(assets, pathCurve));
@@ -4435,16 +4546,16 @@ function createDioramaWorld(scene, assets) {
   spawnGate.position.set(p0.x - 0.35, sampleTerrainHeight(p0.x - 0.35, p0.z), p0.z);
   spawnGate.rotation.y = Math.PI * 0.5;
   group.add(spawnGate);
-  const spawnPointLight = new THREE2.PointLight(3718648, 14, 11, 1.5);
+  const spawnPointLight = new THREE3.PointLight(3718648, 14, 11, 1.5);
   spawnPointLight.position.set(p0.x + 0.5, p0.y + 1.8, p0.z);
   group.add(spawnPointLight);
-  const spawnHalo = new THREE2.Sprite(
-    new THREE2.SpriteMaterial({
+  const spawnHalo = new THREE3.Sprite(
+    new THREE3.SpriteMaterial({
       map: haloTex,
       color: 3718648,
       transparent: true,
       opacity: 0.42,
-      blending: THREE2.AdditiveBlending,
+      blending: THREE3.AdditiveBlending,
       depthWrite: false
     })
   );
@@ -4456,16 +4567,16 @@ function createDioramaWorld(scene, assets) {
   coreGate.position.set(pEnd.x + 0.4, sampleTerrainHeight(pEnd.x + 0.4, pEnd.z), pEnd.z);
   coreGate.rotation.y = -Math.PI * 0.5;
   group.add(coreGate);
-  const corePointLight = new THREE2.PointLight(16756034, 28, 16, 1.45);
+  const corePointLight = new THREE3.PointLight(16756034, 28, 16, 1.45);
   corePointLight.position.set(pEnd.x - 0.7, pEnd.y + 2.2, pEnd.z);
   group.add(corePointLight);
-  const coreHalo = new THREE2.Sprite(
-    new THREE2.SpriteMaterial({
+  const coreHalo = new THREE3.Sprite(
+    new THREE3.SpriteMaterial({
       map: haloTex,
       color: 16757575,
       transparent: true,
       opacity: 0.55,
-      blending: THREE2.AdditiveBlending,
+      blending: THREE3.AdditiveBlending,
       depthWrite: false
     })
   );
@@ -4503,7 +4614,7 @@ function createDioramaWorld(scene, assets) {
     crystal.position.set(x, sampleTerrainHeight(x, z) - 0.04, z);
     crystal.rotation.y = rotY;
     crystal.traverse((o) => {
-      if (o instanceof THREE2.Mesh) o.castShadow = false;
+      if (o instanceof THREE3.Mesh) o.castShadow = false;
     });
     group.add(crystal);
   }
@@ -4521,16 +4632,16 @@ function createDioramaWorld(scene, assets) {
     const lantern = instantiateModel(assets, "stone_lantern", 0.92);
     lantern.position.set(x, y, z);
     lantern.traverse((o) => {
-      if (o instanceof THREE2.Mesh) o.castShadow = false;
+      if (o instanceof THREE3.Mesh) o.castShadow = false;
     });
     group.add(lantern);
-    const glow = new THREE2.Sprite(
-      new THREE2.SpriteMaterial({
+    const glow = new THREE3.Sprite(
+      new THREE3.SpriteMaterial({
         map: haloTex,
         color: 16757575,
         transparent: true,
         opacity: 0.42,
-        blending: THREE2.AdditiveBlending,
+        blending: THREE3.AdditiveBlending,
         depthWrite: false
       })
     );
@@ -4540,43 +4651,43 @@ function createDioramaWorld(scene, assets) {
   }
   const sockets = [];
   const socketHitMeshes = [];
-  const plinthMat = new THREE2.MeshStandardMaterial({
+  const plinthMat = new THREE3.MeshStandardMaterial({
     color: 3359061,
     roughness: 0.7,
     metalness: 0.15
   });
-  const rimStoneMat = new THREE2.MeshStandardMaterial({
+  const rimStoneMat = new THREE3.MeshStandardMaterial({
     color: 6583435,
     roughness: 0.6,
     metalness: 0.2
   });
   for (const s of BUILD_SOCKETS) {
-    const root = new THREE2.Group();
+    const root = new THREE3.Group();
     const groundY = sampleTerrainHeight(s.x, s.z);
     root.position.set(s.x, groundY, s.z);
     group.add(root);
-    const base = new THREE2.Mesh(new THREE2.CylinderGeometry(0.82, 0.92, 0.22, 8), plinthMat);
+    const base = new THREE3.Mesh(new THREE3.CylinderGeometry(0.82, 0.92, 0.22, 8), plinthMat);
     base.position.y = 0.11;
     base.castShadow = true;
     base.receiveShadow = true;
     root.add(base);
-    const trim = new THREE2.Mesh(new THREE2.CylinderGeometry(0.76, 0.78, 0.06, 8), rimStoneMat);
+    const trim = new THREE3.Mesh(new THREE3.CylinderGeometry(0.76, 0.78, 0.06, 8), rimStoneMat);
     trim.position.y = 0.24;
     trim.receiveShadow = true;
     root.add(trim);
-    const runeMat = new THREE2.MeshBasicMaterial({
+    const runeMat = new THREE3.MeshBasicMaterial({
       color: 6809849,
       transparent: true,
       opacity: 0.78,
-      side: THREE2.DoubleSide
+      side: THREE3.DoubleSide
     });
-    const runeRing = new THREE2.Mesh(new THREE2.RingGeometry(0.46, 0.66, 8), runeMat);
+    const runeRing = new THREE3.Mesh(new THREE3.RingGeometry(0.46, 0.66, 8), runeMat);
     runeRing.rotation.x = -Math.PI / 2;
     runeRing.position.y = 0.28;
     root.add(runeRing);
-    const hitMesh = new THREE2.Mesh(
-      new THREE2.CylinderGeometry(1.18, 1.18, 1.35, 10),
-      new THREE2.MeshBasicMaterial({ visible: false })
+    const hitMesh = new THREE3.Mesh(
+      new THREE3.CylinderGeometry(1.18, 1.18, 1.35, 10),
+      new THREE3.MeshBasicMaterial({ visible: false })
     );
     hitMesh.position.y = 0.68;
     hitMesh.userData.socketId = s.id;
@@ -4603,27 +4714,27 @@ function createDioramaWorld(scene, assets) {
     snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 28;
     snowSeeds[i] = Math.random() * Math.PI * 2;
   }
-  const snowGeo = new THREE2.BufferGeometry();
-  snowGeo.setAttribute("position", new THREE2.BufferAttribute(snowPositions, 3));
-  const snowMat = new THREE2.PointsMaterial({
+  const snowGeo = new THREE3.BufferGeometry();
+  snowGeo.setAttribute("position", new THREE3.BufferAttribute(snowPositions, 3));
+  const snowMat = new THREE3.PointsMaterial({
     size: 0.34,
     map: createSoftSnowTexture(),
     transparent: true,
     opacity: 0.78,
     depthWrite: false,
-    blending: THREE2.AdditiveBlending,
+    blending: THREE3.AdditiveBlending,
     color: 15135743
   });
-  const snowPoints = new THREE2.Points(snowGeo, snowMat);
+  const snowPoints = new THREE3.Points(snowGeo, snowMat);
   group.add(snowPoints);
-  const mainLaneMat = new THREE2.MeshBasicMaterial({
+  const mainLaneMat = new THREE3.MeshBasicMaterial({
     color: 6809849,
     transparent: true,
     opacity: 0.62,
-    side: THREE2.DoubleSide,
+    side: THREE3.DoubleSide,
     depthWrite: false
   });
-  const mainChev = new THREE2.Shape();
+  const mainChev = new THREE3.Shape();
   mainChev.moveTo(-0.34, -0.18);
   mainChev.lineTo(0, 0.22);
   mainChev.lineTo(0.34, -0.18);
@@ -4631,19 +4742,19 @@ function createDioramaWorld(scene, assets) {
   mainChev.lineTo(0, 0.38);
   mainChev.lineTo(-0.34, -0.02);
   mainChev.closePath();
-  const mainDia = new THREE2.Shape();
+  const mainDia = new THREE3.Shape();
   mainDia.moveTo(0, -0.24);
   mainDia.lineTo(0.14, -0.1);
   mainDia.lineTo(0, 0.04);
   mainDia.lineTo(-0.14, -0.1);
   mainDia.closePath();
-  const mainMarkerGeo = new THREE2.ShapeGeometry([mainChev, mainDia]);
+  const mainMarkerGeo = new THREE3.ShapeGeometry([mainChev, mainDia]);
   mainMarkerGeo.rotateX(-Math.PI / 2);
   const mainMarkers = [];
   for (const frac of [0.05, 0.13, 0.22]) {
     const pt = pathCurve.getPointAt(frac);
     const tan = pathCurve.getTangentAt(frac).normalize();
-    const m = new THREE2.Mesh(mainMarkerGeo, mainLaneMat);
+    const m = new THREE3.Mesh(mainMarkerGeo, mainLaneMat);
     const gy = sampleTerrainHeight(pt.x, pt.z) + 0.16;
     m.position.set(pt.x, gy, pt.z);
     m.rotation.y = Math.atan2(tan.x, tan.z);
@@ -4701,7 +4812,7 @@ function createDioramaWorld(scene, assets) {
   function dispose() {
     scene.remove(group);
     group.traverse((obj) => {
-      if (obj instanceof THREE2.Mesh || obj instanceof THREE2.Points || obj instanceof THREE2.Sprite) {
+      if (obj instanceof THREE3.Mesh || obj instanceof THREE3.Points || obj instanceof THREE3.Sprite) {
         obj.geometry?.dispose();
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const m of mats) {
@@ -4726,7 +4837,7 @@ function createDioramaWorld(scene, assets) {
 }
 
 // src/lakeWorld.ts
-import * as THREE3 from "three";
+import * as THREE4 from "three";
 function createSoftSnowTexture2() {
   const canvas = document.createElement("canvas");
   canvas.width = 64;
@@ -4738,20 +4849,20 @@ function createSoftSnowTexture2() {
   grad.addColorStop(1, "rgba(200, 232, 255, 0)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 64, 64);
-  const tex = new THREE3.CanvasTexture(canvas);
-  tex.colorSpace = THREE3.SRGBColorSpace;
+  const tex = new THREE4.CanvasTexture(canvas);
+  tex.colorSpace = THREE4.SRGBColorSpace;
   return tex;
 }
 function createLakeSkyDome() {
-  const geo = new THREE3.SphereGeometry(95, 32, 20);
-  const mat = new THREE3.ShaderMaterial({
-    side: THREE3.BackSide,
+  const geo = new THREE4.SphereGeometry(95, 32, 20);
+  const mat = new THREE4.ShaderMaterial({
+    side: THREE4.BackSide,
     depthWrite: false,
     uniforms: {
-      uZenith: { value: new THREE3.Color(463394) },
-      uMid: { value: new THREE3.Color(1189956) },
-      uHorizon: { value: new THREE3.Color(2639720) },
-      uAmberGlow: { value: new THREE3.Color(8147784) }
+      uZenith: { value: new THREE4.Color(463394) },
+      uMid: { value: new THREE4.Color(1189956) },
+      uHorizon: { value: new THREE4.Color(2639720) },
+      uAmberGlow: { value: new THREE4.Color(8147784) }
     },
     vertexShader: `
       varying vec3 vDir;
@@ -4776,7 +4887,7 @@ function createLakeSkyDome() {
       }
     `
   });
-  return new THREE3.Mesh(geo, mat);
+  return new THREE4.Mesh(geo, mat);
 }
 var SHORE_BLOBS = [
   // North-West Ferry Bank (North Spawn)
@@ -4804,17 +4915,17 @@ function sampleShoreHeight(x, z) {
     if (r2 < 1.35) {
       const falloff = Math.max(0, 1 - Math.max(0, r2) / 1.35);
       const stepped = Math.pow(falloff, 0.78) + Math.sin(falloff * Math.PI * 3) * 0.04;
-      const h = -1.25 + (b.peakY + 1.25) * THREE3.MathUtils.clamp(stepped, 0, 1.05);
+      const h = -1.25 + (b.peakY + 1.25) * THREE4.MathUtils.clamp(stepped, 0, 1.05);
       if (h > maxH) maxH = h;
     }
   }
   return maxH;
 }
 function buildLakeBasinAndShores(assets) {
-  const g = new THREE3.Group();
+  const g = new THREE4.Group();
   const width = 31;
   const depth = 23.4;
-  const geo = new THREE3.PlaneGeometry(width, depth, 72, 56);
+  const geo = new THREE4.PlaneGeometry(width, depth, 72, 56);
   geo.rotateX(-Math.PI / 2);
   const pos2 = geo.attributes.position;
   for (let i = 0; i < pos2.count; i++) {
@@ -4830,10 +4941,10 @@ function buildLakeBasinAndShores(assets) {
   geo.computeVertexNormals();
   const norm = geo.attributes.normal;
   const colors = new Float32Array(pos2.count * 3);
-  const cBed = new THREE3.Color(726820);
-  const cJade = new THREE3.Color(4622477);
-  const cSnow = new THREE3.Color(14018036);
-  const tmpCol = new THREE3.Color();
+  const cBed = new THREE4.Color(726820);
+  const cJade = new THREE4.Color(4622477);
+  const cSnow = new THREE4.Color(14018036);
+  const tmpCol = new THREE4.Color();
   for (let i = 0; i < pos2.count; i++) {
     const y = pos2.getY(i);
     const ny = norm.getY(i);
@@ -4843,35 +4954,35 @@ function buildLakeBasinAndShores(assets) {
       const t = (y + 0.45) / 0.4;
       tmpCol.copy(cBed).lerp(cJade, t);
     } else {
-      const snowBlend = THREE3.MathUtils.smoothstep(ny, 0.72, 0.93) * THREE3.MathUtils.smoothstep(y, 0.04, 0.36);
+      const snowBlend = THREE4.MathUtils.smoothstep(ny, 0.72, 0.93) * THREE4.MathUtils.smoothstep(y, 0.04, 0.36);
       tmpCol.copy(cJade).lerp(cSnow, snowBlend);
     }
     colors[i * 3] = tmpCol.r;
     colors[i * 3 + 1] = tmpCol.g;
     colors[i * 3 + 2] = tmpCol.b;
   }
-  geo.setAttribute("color", new THREE3.BufferAttribute(colors, 3));
-  const shoreMat = new THREE3.MeshStandardMaterial({
+  geo.setAttribute("color", new THREE4.BufferAttribute(colors, 3));
+  const shoreMat = new THREE4.MeshStandardMaterial({
     map: assets.jadeIceTex.map,
     normalMap: assets.jadeIceTex.normalMap,
-    normalScale: new THREE3.Vector2(0.95, 0.95),
+    normalScale: new THREE4.Vector2(0.95, 0.95),
     roughnessMap: assets.jadeIceTex.roughnessMap,
     roughness: 0.78,
     metalness: 0.04,
     vertexColors: true
   });
-  const basinMesh = new THREE3.Mesh(geo, shoreMat);
+  const basinMesh = new THREE4.Mesh(geo, shoreMat);
   basinMesh.receiveShadow = true;
   g.add(basinMesh);
-  const skirtMat = new THREE3.MeshStandardMaterial({
+  const skirtMat = new THREE4.MeshStandardMaterial({
     map: assets.cliffTex.map,
     normalMap: assets.cliffTex.normalMap,
-    normalScale: new THREE3.Vector2(0.8, 0.8),
+    normalScale: new THREE4.Vector2(0.8, 0.8),
     color: 3886435,
     roughness: 0.82,
     metalness: 0.12
   });
-  const skirtGeo = new THREE3.BoxGeometry(width + 0.35, 3.6, depth + 0.35, 16, 1, 12);
+  const skirtGeo = new THREE4.BoxGeometry(width + 0.35, 3.6, depth + 0.35, 16, 1, 12);
   const sPos = skirtGeo.attributes.position;
   for (let i = 0; i < sPos.count; i++) {
     const x = sPos.getX(i);
@@ -4888,13 +4999,13 @@ function buildLakeBasinAndShores(assets) {
     }
   }
   skirtGeo.computeVertexNormals();
-  const skirtMesh = new THREE3.Mesh(skirtGeo, skirtMat);
+  const skirtMesh = new THREE4.Mesh(skirtGeo, skirtMat);
   skirtMesh.receiveShadow = true;
   skirtMesh.castShadow = true;
   g.add(skirtMesh);
-  const plinth = new THREE3.Mesh(
-    new THREE3.BoxGeometry(width * 0.96, 0.55, depth * 0.96),
-    new THREE3.MeshStandardMaterial({ color: 1120810, roughness: 0.55, metalness: 0.25 })
+  const plinth = new THREE4.Mesh(
+    new THREE4.BoxGeometry(width * 0.96, 0.55, depth * 0.96),
+    new THREE4.MeshStandardMaterial({ color: 1120810, roughness: 0.55, metalness: 0.25 })
   );
   plinth.position.y = -3.75;
   plinth.receiveShadow = true;
@@ -4905,7 +5016,7 @@ var MAX_SHADER_LANTERNS = 16;
 function createMirrorLakeWater(assets, amberLanterns, jadeBeacons) {
   const w = 29.8;
   const d = 22.2;
-  const geo = new THREE3.PlaneGeometry(w, d, 72, 56);
+  const geo = new THREE4.PlaneGeometry(w, d, 72, 56);
   geo.rotateX(-Math.PI / 2);
   const pos2 = geo.attributes.position;
   const depthAttr = new Float32Array(pos2.count);
@@ -4913,16 +5024,16 @@ function createMirrorLakeWater(assets, amberLanterns, jadeBeacons) {
     const x = pos2.getX(i);
     const z = pos2.getZ(i);
     const shoreY = sampleShoreHeight(x, z);
-    depthAttr[i] = THREE3.MathUtils.clamp(-0.35 - shoreY, 0, 1.2);
+    depthAttr[i] = THREE4.MathUtils.clamp(-0.35 - shoreY, 0, 1.2);
   }
-  geo.setAttribute("aDepth", new THREE3.BufferAttribute(depthAttr, 1));
+  geo.setAttribute("aDepth", new THREE4.BufferAttribute(depthAttr, 1));
   const paddedAmber = [];
   for (let i = 0; i < MAX_SHADER_LANTERNS; i++) {
-    paddedAmber.push(amberLanterns[i] ?? new THREE3.Vector2(999, 999));
+    paddedAmber.push(amberLanterns[i] ?? new THREE4.Vector2(999, 999));
   }
   const paddedJade = [
-    jadeBeacons[0] ?? new THREE3.Vector2(999, 999),
-    jadeBeacons[1] ?? new THREE3.Vector2(999, 999)
+    jadeBeacons[0] ?? new THREE4.Vector2(999, 999),
+    jadeBeacons[1] ?? new THREE4.Vector2(999, 999)
   ];
   const uniforms = {
     uTime: { value: 0 },
@@ -4930,9 +5041,9 @@ function createMirrorLakeWater(assets, amberLanterns, jadeBeacons) {
     uLanterns: { value: paddedAmber },
     uLanternCount: { value: Math.min(amberLanterns.length, MAX_SHADER_LANTERNS) },
     uJadeBeacons: { value: paddedJade },
-    uCameraPos: { value: new THREE3.Vector3(2, 22, 24) }
+    uCameraPos: { value: new THREE4.Vector3(2, 22, 24) }
   };
-  const mat = new THREE3.ShaderMaterial({
+  const mat = new THREE4.ShaderMaterial({
     uniforms,
     transparent: true,
     vertexShader: `
@@ -5020,7 +5131,7 @@ function createMirrorLakeWater(assets, amberLanterns, jadeBeacons) {
       }
     `
   });
-  const mesh = new THREE3.Mesh(geo, mat);
+  const mesh = new THREE4.Mesh(geo, mat);
   mesh.position.y = -0.32;
   mesh.receiveShadow = false;
   return { mesh, uniforms };
@@ -5029,7 +5140,7 @@ function createBeveledPlankGeometry(width, height, depth) {
   const hw = depth * 0.5;
   const hh = height * 0.5;
   const bev = 0.025;
-  const shape = new THREE3.Shape();
+  const shape = new THREE4.Shape();
   shape.moveTo(-hw + bev, -hh);
   shape.lineTo(hw - bev, -hh);
   shape.lineTo(hw, -hh + bev);
@@ -5039,7 +5150,7 @@ function createBeveledPlankGeometry(width, height, depth) {
   shape.lineTo(-hw, hh - bev);
   shape.lineTo(-hw, -hh + bev);
   shape.closePath();
-  const geo = new THREE3.ExtrudeGeometry(shape, {
+  const geo = new THREE4.ExtrudeGeometry(shape, {
     depth: width,
     bevelEnabled: true,
     bevelThickness: 0.018,
@@ -5052,29 +5163,29 @@ function createBeveledPlankGeometry(width, height, depth) {
   return geo;
 }
 function buildTimberTrestleBridges(assets, curves) {
-  const g = new THREE3.Group();
+  const g = new THREE4.Group();
   const lanternCoords = [];
-  const timberMat = new THREE3.MeshStandardMaterial({
+  const timberMat = new THREE4.MeshStandardMaterial({
     map: assets.darkTimberTex.map,
     normalMap: assets.darkTimberTex.normalMap,
-    normalScale: new THREE3.Vector2(0.95, 0.95),
+    normalScale: new THREE4.Vector2(0.95, 0.95),
     roughnessMap: assets.darkTimberTex.roughnessMap,
     roughness: 0.8,
     metalness: 0.06,
     color: 12240596
   });
-  const bronzeMat = new THREE3.MeshStandardMaterial({
+  const bronzeMat = new THREE4.MeshStandardMaterial({
     color: 10910790,
     roughness: 0.36,
     metalness: 0.76
   });
-  const snowMat = new THREE3.MeshStandardMaterial({
+  const snowMat = new THREE4.MeshStandardMaterial({
     color: 14478327,
     roughness: 0.86,
     metalness: 0.02
   });
-  const mergePt = new THREE3.Vector3(LAKE_MERGE_POINT.x, LAKE_MERGE_POINT.y, LAKE_MERGE_POINT.z);
-  const up = new THREE3.Vector3(0, 1, 0);
+  const mergePt = new THREE4.Vector3(LAKE_MERGE_POINT.x, LAKE_MERGE_POINT.y, LAKE_MERGE_POINT.z);
+  const up = new THREE4.Vector3(0, 1, 0);
   const plankTransforms = [];
   const postTransforms = [];
   const capTransforms = [];
@@ -5083,7 +5194,7 @@ function buildTimberTrestleBridges(assets, curves) {
   const collarTransforms = [];
   const crossTieTransforms = [];
   const railTransforms = [];
-  const dummy = new THREE3.Object3D();
+  const dummy = new THREE4.Object3D();
   for (let cIdx = 0; cIdx < curves.length; cIdx++) {
     const curve = curves[cIdx];
     const len = curve.getLength();
@@ -5104,14 +5215,14 @@ function buildTimberTrestleBridges(assets, curves) {
     }
     const bayStep = 2.05;
     const bayCount = Math.max(2, Math.round(len / bayStep));
-    const prevLeft = new THREE3.Vector3();
-    const prevRight = new THREE3.Vector3();
+    const prevLeft = new THREE4.Vector3();
+    const prevRight = new THREE4.Vector3();
     let hasPrev = false;
     for (let i = 0; i <= bayCount; i++) {
       const t = i / bayCount;
       const pt = curve.getPointAt(t);
       const tan = curve.getTangentAt(t).normalize();
-      const right = new THREE3.Vector3().crossVectors(tan, up).normalize();
+      const right = new THREE4.Vector3().crossVectors(tan, up).normalize();
       const yaw = Math.atan2(tan.x, tan.z);
       const nearMerge = pt.distanceTo(mergePt) < 2.15;
       const onDryShore = sampleShoreHeight(pt.x, pt.z) > 0.25;
@@ -5156,8 +5267,8 @@ function buildTimberTrestleBridges(assets, curves) {
           ]) {
             const segLen = a.distanceTo(b);
             if (segLen > 0.2 && segLen < 4.2) {
-              const mid = new THREE3.Vector3().addVectors(a, b).multiplyScalar(0.5);
-              const segDir = new THREE3.Vector3().subVectors(b, a);
+              const mid = new THREE4.Vector3().addVectors(a, b).multiplyScalar(0.5);
+              const segDir = new THREE4.Vector3().subVectors(b, a);
               const segYaw = Math.atan2(segDir.x, segDir.z);
               dummy.position.set(mid.x, mid.y + 0.29, mid.z);
               dummy.rotation.set(0, segYaw, 0);
@@ -5180,22 +5291,22 @@ function buildTimberTrestleBridges(assets, curves) {
     for (const frac of lanternFractions) {
       const pt = curve.getPointAt(frac);
       const tan = curve.getTangentAt(frac).normalize();
-      const right = new THREE3.Vector3().crossVectors(tan, up).normalize();
+      const right = new THREE4.Vector3().crossVectors(tan, up).normalize();
       const sideSign = cIdx === 0 ? -1 : 1;
       const lp = pt.clone().addScaledVector(right, sideSign * 1.18);
       const post = instantiateModel(assets, "lake_lantern_post", 0.96);
       post.position.set(lp.x, pt.y - 0.05, lp.z);
       post.rotation.y = Math.atan2(-right.x * sideSign, -right.z * sideSign);
       post.traverse((o) => {
-        if (o instanceof THREE3.Mesh) o.castShadow = false;
+        if (o instanceof THREE4.Mesh) o.castShadow = false;
       });
       g.add(post);
-      lanternCoords.push(new THREE3.Vector2(lp.x, lp.z));
+      lanternCoords.push(new THREE4.Vector2(lp.x, lp.z));
     }
   }
   const addInstanced = (geo, mat, matrices, cast = true) => {
     if (matrices.length === 0) return;
-    const im = new THREE3.InstancedMesh(geo, mat, matrices.length);
+    const im = new THREE4.InstancedMesh(geo, mat, matrices.length);
     for (let i = 0; i < matrices.length; i++) {
       im.setMatrixAt(i, matrices[i]);
     }
@@ -5205,23 +5316,23 @@ function buildTimberTrestleBridges(assets, curves) {
     g.add(im);
   };
   addInstanced(createBeveledPlankGeometry(2.14, 0.11, 0.34), timberMat, plankTransforms, true);
-  addInstanced(new THREE3.BoxGeometry(2.58, 0.15, 0.16), timberMat, crossTieTransforms, true);
-  addInstanced(new THREE3.CylinderGeometry(0.1, 0.12, 1.85, 8), timberMat, pilingTransforms, true);
-  addInstanced(new THREE3.CylinderGeometry(0.135, 0.135, 0.1, 8), bronzeMat, collarTransforms, false);
-  addInstanced(new THREE3.BoxGeometry(0.13, 0.44, 0.13), timberMat, postTransforms, true);
-  addInstanced(new THREE3.BoxGeometry(0.16, 0.06, 0.16), bronzeMat, capTransforms, false);
-  addInstanced(new THREE3.BoxGeometry(0.13, 0.035, 0.13), snowMat, snowCapTransforms, false);
-  addInstanced(new THREE3.BoxGeometry(0.075, 0.065, 1), timberMat, railTransforms, true);
+  addInstanced(new THREE4.BoxGeometry(2.58, 0.15, 0.16), timberMat, crossTieTransforms, true);
+  addInstanced(new THREE4.CylinderGeometry(0.1, 0.12, 1.85, 8), timberMat, pilingTransforms, true);
+  addInstanced(new THREE4.CylinderGeometry(0.135, 0.135, 0.1, 8), bronzeMat, collarTransforms, false);
+  addInstanced(new THREE4.BoxGeometry(0.13, 0.44, 0.13), timberMat, postTransforms, true);
+  addInstanced(new THREE4.BoxGeometry(0.16, 0.06, 0.16), bronzeMat, capTransforms, false);
+  addInstanced(new THREE4.BoxGeometry(0.13, 0.035, 0.13), snowMat, snowCapTransforms, false);
+  addInstanced(new THREE4.BoxGeometry(0.075, 0.065, 1), timberMat, railTransforms, true);
   return { group: g, lanternCoords };
 }
 function createMirrorLakeWorld(scene, assets) {
-  const group = new THREE3.Group();
+  const group = new THREE4.Group();
   scene.add(group);
-  scene.fog = new THREE3.FogExp2(1122872, 0.011);
+  scene.fog = new THREE4.FogExp2(1122872, 0.011);
   group.add(createLakeSkyDome());
-  const hemi = new THREE3.HemisphereLight(10341106, 1912648, 1.48);
+  const hemi = new THREE4.HemisphereLight(10341106, 1912648, 1.48);
   group.add(hemi);
-  const sun = new THREE3.DirectionalLight(14215935, 2.3);
+  const sun = new THREE4.DirectionalLight(14215935, 2.3);
   sun.position.set(-15, 25, 13);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -5235,23 +5346,23 @@ function createMirrorLakeWorld(scene, assets) {
   sun.target.position.set(0, 0, 0);
   group.add(sun);
   group.add(sun.target);
-  const rim = new THREE3.DirectionalLight(6220500, 0.78);
+  const rim = new THREE4.DirectionalLight(6220500, 0.78);
   rim.position.set(16, 11, -18);
   group.add(rim);
-  const northPreCurve = new THREE3.CatmullRomCurve3(
-    LAKE_NORTH_PRE_WAYPOINTS.map((p) => new THREE3.Vector3(p.x, p.y, p.z)),
+  const northPreCurve = new THREE4.CatmullRomCurve3(
+    LAKE_NORTH_PRE_WAYPOINTS.map((p) => new THREE4.Vector3(p.x, p.y, p.z)),
     false,
     "centripetal",
     0.35
   );
-  const southPreCurve = new THREE3.CatmullRomCurve3(
-    LAKE_SOUTH_PRE_WAYPOINTS.map((p) => new THREE3.Vector3(p.x, p.y, p.z)),
+  const southPreCurve = new THREE4.CatmullRomCurve3(
+    LAKE_SOUTH_PRE_WAYPOINTS.map((p) => new THREE4.Vector3(p.x, p.y, p.z)),
     false,
     "centripetal",
     0.35
   );
-  const postCurve = new THREE3.CatmullRomCurve3(
-    LAKE_POST_WAYPOINTS.map((p) => new THREE3.Vector3(p.x, p.y, p.z)),
+  const postCurve = new THREE4.CatmullRomCurve3(
+    LAKE_POST_WAYPOINTS.map((p) => new THREE4.Vector3(p.x, p.y, p.z)),
     false,
     "centripetal",
     0.35
@@ -5269,13 +5380,13 @@ function createMirrorLakeWorld(scene, assets) {
   group.add(bridgeGroup);
   const haloTex = createSoftSnowTexture2();
   for (const lc of lanternCoords) {
-    const glow = new THREE3.Sprite(
-      new THREE3.SpriteMaterial({
+    const glow = new THREE4.Sprite(
+      new THREE4.SpriteMaterial({
         map: haloTex,
         color: 16757575,
         transparent: true,
         opacity: 0.44,
-        blending: THREE3.AdditiveBlending,
+        blending: THREE4.AdditiveBlending,
         depthWrite: false
       })
     );
@@ -5294,24 +5405,24 @@ function createMirrorLakeWorld(scene, assets) {
     sg.position.set(sx, sy - 0.05, sz);
     sg.rotation.y = Math.PI * 0.5;
     group.add(sg);
-    const spl = new THREE3.PointLight(3718648, 12, 10, 1.5);
+    const spl = new THREE4.PointLight(3718648, 12, 10, 1.5);
     spl.position.set(sx + 0.5, sy + 1.65, sz);
     group.add(spl);
     spawnLights.push(spl);
-    const halo = new THREE3.Sprite(
-      new THREE3.SpriteMaterial({
+    const halo = new THREE4.Sprite(
+      new THREE4.SpriteMaterial({
         map: haloTex,
         color: 3718648,
         transparent: true,
         opacity: 0.4,
-        blending: THREE3.AdditiveBlending,
+        blending: THREE4.AdditiveBlending,
         depthWrite: false
       })
     );
     halo.scale.set(2.9, 2.9, 1);
     halo.position.set(sx + 0.2, sy + 1.4, sz);
     group.add(halo);
-    jadeBeacons.push(new THREE3.Vector2(sx + 0.6, sz));
+    jadeBeacons.push(new THREE4.Vector2(sx + 0.6, sz));
   }
   const pavilion = instantiateModel(assets, "lake_pavilion", 1.06);
   pavilion.position.set(LAKE_MERGE_POINT.x, LAKE_MERGE_POINT.y, LAKE_MERGE_POINT.z);
@@ -5320,29 +5431,29 @@ function createMirrorLakeWorld(scene, assets) {
     LAKE_POST_WAYPOINTS[1].z - LAKE_MERGE_POINT.z
   );
   group.add(pavilion);
-  const pavilionLight = new THREE3.PointLight(16758861, 18, 13, 1.4);
+  const pavilionLight = new THREE4.PointLight(16758861, 18, 13, 1.4);
   pavilionLight.position.set(LAKE_MERGE_POINT.x, LAKE_MERGE_POINT.y + 2.1, LAKE_MERGE_POINT.z);
   group.add(pavilionLight);
   lanternCoords.push(
-    new THREE3.Vector2(LAKE_MERGE_POINT.x - 1.2, LAKE_MERGE_POINT.z - 1),
-    new THREE3.Vector2(LAKE_MERGE_POINT.x + 1.2, LAKE_MERGE_POINT.z + 1),
-    new THREE3.Vector2(LAKE_MERGE_POINT.x - 1, LAKE_MERGE_POINT.z + 1.2)
+    new THREE4.Vector2(LAKE_MERGE_POINT.x - 1.2, LAKE_MERGE_POINT.z - 1),
+    new THREE4.Vector2(LAKE_MERGE_POINT.x + 1.2, LAKE_MERGE_POINT.z + 1),
+    new THREE4.Vector2(LAKE_MERGE_POINT.x - 1, LAKE_MERGE_POINT.z + 1.2)
   );
   const pEnd = LAKE_POST_WAYPOINTS[LAKE_POST_WAYPOINTS.length - 1];
   const coreGate = instantiateModel(assets, "lake_core_gate", 1.12);
   coreGate.position.set(pEnd.x + 0.45, pEnd.y - 0.05, pEnd.z);
   coreGate.rotation.y = -Math.PI * 0.42;
   group.add(coreGate);
-  const corePointLight = new THREE3.PointLight(16756034, 14, 15, 1.45);
+  const corePointLight = new THREE4.PointLight(16756034, 14, 15, 1.45);
   corePointLight.position.set(pEnd.x - 1.15, pEnd.y + 2.35, pEnd.z);
   group.add(corePointLight);
-  const coreHalo = new THREE3.Sprite(
-    new THREE3.SpriteMaterial({
+  const coreHalo = new THREE4.Sprite(
+    new THREE4.SpriteMaterial({
       map: haloTex,
       color: 16757575,
       transparent: true,
       opacity: 0.56,
-      blending: THREE3.AdditiveBlending,
+      blending: THREE4.AdditiveBlending,
       depthWrite: false
     })
   );
@@ -5350,8 +5461,8 @@ function createMirrorLakeWorld(scene, assets) {
   coreHalo.position.set(pEnd.x + 0.1, pEnd.y + 2, pEnd.z);
   group.add(coreHalo);
   lanternCoords.push(
-    new THREE3.Vector2(pEnd.x - 0.2, pEnd.z - 0.9),
-    new THREE3.Vector2(pEnd.x - 0.2, pEnd.z + 0.9)
+    new THREE4.Vector2(pEnd.x - 0.2, pEnd.z - 0.9),
+    new THREE4.Vector2(pEnd.x - 0.2, pEnd.z + 0.9)
   );
   const { mesh: waterMesh, uniforms: waterUniforms } = createMirrorLakeWater(
     assets,
@@ -5373,7 +5484,7 @@ function createMirrorLakeWorld(scene, assets) {
     shelf.position.set(x, -0.36, z);
     shelf.rotation.y = rotY;
     shelf.traverse((o) => {
-      if (o instanceof THREE3.Mesh) o.castShadow = false;
+      if (o instanceof THREE4.Mesh) o.castShadow = false;
     });
     group.add(shelf);
   }
@@ -5403,7 +5514,7 @@ function createMirrorLakeWorld(scene, assets) {
     crys.position.set(x, Math.max(-0.25, sampleShoreHeight(x, z)) - 0.04, z);
     crys.rotation.y = rotY;
     crys.traverse((o) => {
-      if (o instanceof THREE3.Mesh) o.castShadow = false;
+      if (o instanceof THREE4.Mesh) o.castShadow = false;
     });
     group.add(crys);
   }
@@ -5411,38 +5522,38 @@ function createMirrorLakeWorld(scene, assets) {
   const socketHitMeshes = [];
   const deckY = 0.52;
   for (const s of LAKE_SOCKETS) {
-    const root = new THREE3.Group();
+    const root = new THREE4.Group();
     root.position.set(s.x, deckY, s.z);
     group.add(root);
     const pierModel = instantiateModel(assets, "lake_pier_socket", 1.04);
     root.add(pierModel);
-    const runeMat = new THREE3.MeshBasicMaterial({
+    const runeMat = new THREE4.MeshBasicMaterial({
       color: 6809849,
       transparent: true,
       opacity: 0.88,
-      side: THREE3.DoubleSide
+      side: THREE4.DoubleSide
     });
-    const runeRing = new THREE3.Mesh(new THREE3.RingGeometry(0.45, 0.68, 8), runeMat);
+    const runeRing = new THREE4.Mesh(new THREE4.RingGeometry(0.45, 0.68, 8), runeMat);
     runeRing.rotation.x = -Math.PI / 2;
     runeRing.position.y = 0.035;
     root.add(runeRing);
     if (s.id >= 6) {
-      const sharedAccent = new THREE3.Mesh(
-        new THREE3.RingGeometry(0.73, 0.82, 8),
-        new THREE3.MeshBasicMaterial({
+      const sharedAccent = new THREE4.Mesh(
+        new THREE4.RingGeometry(0.73, 0.82, 8),
+        new THREE4.MeshBasicMaterial({
           color: 16498468,
           transparent: true,
           opacity: 0.62,
-          side: THREE3.DoubleSide
+          side: THREE4.DoubleSide
         })
       );
       sharedAccent.rotation.x = -Math.PI / 2;
       sharedAccent.position.y = 0.03;
       root.add(sharedAccent);
     }
-    const hitMesh = new THREE3.Mesh(
-      new THREE3.CylinderGeometry(1.22, 1.22, 1.45, 10),
-      new THREE3.MeshBasicMaterial({ visible: false })
+    const hitMesh = new THREE4.Mesh(
+      new THREE4.CylinderGeometry(1.22, 1.22, 1.45, 10),
+      new THREE4.MeshBasicMaterial({ visible: false })
     );
     hitMesh.position.y = 0.52;
     hitMesh.userData.socketId = s.id;
@@ -5461,19 +5572,19 @@ function createMirrorLakeWorld(scene, assets) {
     socketHitMeshes.push(hitMesh);
   }
   const mistPuffs = [];
-  const mistGeo = new THREE3.PlaneGeometry(5.6, 2.8);
+  const mistGeo = new THREE4.PlaneGeometry(5.6, 2.8);
   mistGeo.rotateX(-Math.PI / 2);
   for (let i = 0; i < 20; i++) {
     const baseOpacity = 0.095 + i % 4 * 0.022;
-    const mat = new THREE3.MeshBasicMaterial({
+    const mat = new THREE4.MeshBasicMaterial({
       map: assets.mistPuffTex,
       color: 13363199,
       transparent: true,
       opacity: baseOpacity,
       depthWrite: false,
-      side: THREE3.DoubleSide
+      side: THREE4.DoubleSide
     });
-    const mesh = new THREE3.Mesh(mistGeo, mat);
+    const mesh = new THREE4.Mesh(mistGeo, mat);
     const bx = -12 + i * 5.7 % 24;
     const bz = -8.5 + i * 3.9 % 17;
     mesh.position.set(bx, -0.22 + i % 3 * 0.08, bz);
@@ -5497,27 +5608,27 @@ function createMirrorLakeWorld(scene, assets) {
     snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 28;
     snowSeeds[i] = Math.random() * Math.PI * 2;
   }
-  const snowGeo = new THREE3.BufferGeometry();
-  snowGeo.setAttribute("position", new THREE3.BufferAttribute(snowPositions, 3));
-  const snowMat = new THREE3.PointsMaterial({
+  const snowGeo = new THREE4.BufferGeometry();
+  snowGeo.setAttribute("position", new THREE4.BufferAttribute(snowPositions, 3));
+  const snowMat = new THREE4.PointsMaterial({
     size: 0.3,
     map: haloTex,
     transparent: true,
     opacity: 0.68,
     depthWrite: false,
-    blending: THREE3.AdditiveBlending,
+    blending: THREE4.AdditiveBlending,
     color: 15135743
   });
-  const snowPoints = new THREE3.Points(snowGeo, snowMat);
+  const snowPoints = new THREE4.Points(snowGeo, snowMat);
   group.add(snowPoints);
-  const northLaneMat = new THREE3.MeshBasicMaterial({
+  const northLaneMat = new THREE4.MeshBasicMaterial({
     color: 6809849,
     transparent: true,
     opacity: 0.72,
-    side: THREE3.DoubleSide,
+    side: THREE4.DoubleSide,
     depthWrite: false
   });
-  const northShape = new THREE3.Shape();
+  const northShape = new THREE4.Shape();
   northShape.moveTo(-0.32, -0.18);
   northShape.lineTo(0, 0.24);
   northShape.lineTo(0.32, -0.18);
@@ -5525,44 +5636,44 @@ function createMirrorLakeWorld(scene, assets) {
   northShape.lineTo(0, 0.4);
   northShape.lineTo(-0.32, -0.02);
   northShape.closePath();
-  const northGeo = new THREE3.ShapeGeometry(northShape);
+  const northGeo = new THREE4.ShapeGeometry(northShape);
   northGeo.rotateX(-Math.PI / 2);
   const northMarkers = [];
   for (const frac of [0.1, 0.28, 0.48]) {
     const pt = northPreCurve.getPointAt(frac);
     const tan = northPreCurve.getTangentAt(frac).normalize();
-    const m = new THREE3.Mesh(northGeo, northLaneMat);
+    const m = new THREE4.Mesh(northGeo, northLaneMat);
     m.position.set(pt.x, deckY + 0.045, pt.z);
     m.rotation.y = Math.atan2(tan.x, tan.z);
     group.add(m);
     northMarkers.push(m);
   }
-  const southLaneMat = new THREE3.MeshBasicMaterial({
+  const southLaneMat = new THREE4.MeshBasicMaterial({
     color: 3462041,
     transparent: true,
     opacity: 0.72,
-    side: THREE3.DoubleSide,
+    side: THREE4.DoubleSide,
     depthWrite: false
   });
-  const southShape = new THREE3.Shape();
+  const southShape = new THREE4.Shape();
   southShape.moveTo(-0.36, -0.16);
   southShape.lineTo(0.36, -0.16);
   southShape.lineTo(0.36, -0.04);
   southShape.lineTo(-0.36, -0.04);
   southShape.closePath();
-  const southDiamond = new THREE3.Shape();
+  const southDiamond = new THREE4.Shape();
   southDiamond.moveTo(0, 0.04);
   southDiamond.lineTo(0.28, 0.24);
   southDiamond.lineTo(0, 0.42);
   southDiamond.lineTo(-0.28, 0.24);
   southDiamond.closePath();
-  const southBarGeo = new THREE3.ShapeGeometry([southShape, southDiamond]);
+  const southBarGeo = new THREE4.ShapeGeometry([southShape, southDiamond]);
   southBarGeo.rotateX(-Math.PI / 2);
   const southMarkers = [];
   for (const frac of [0.1, 0.28, 0.48]) {
     const pt = southPreCurve.getPointAt(frac);
     const tan = southPreCurve.getTangentAt(frac).normalize();
-    const m = new THREE3.Mesh(southBarGeo, southLaneMat);
+    const m = new THREE4.Mesh(southBarGeo, southLaneMat);
     m.position.set(pt.x, deckY + 0.045, pt.z);
     m.rotation.y = Math.atan2(tan.x, tan.z);
     group.add(m);
@@ -5625,7 +5736,7 @@ function createMirrorLakeWorld(scene, assets) {
       m.mesh.position.x = dx;
       m.mesh.position.z = m.baseZ + Math.sin(elapsed * 0.28 + m.phase) * 0.65;
       const mat = m.mesh.material;
-      const edgeFade = 1 - THREE3.MathUtils.smoothstep(Math.abs(dx), 9.5, 13);
+      const edgeFade = 1 - THREE4.MathUtils.smoothstep(Math.abs(dx), 9.5, 13);
       mat.opacity = m.baseOpacity * mistScale * (0.75 + 0.25 * Math.sin(elapsed * 0.6 + m.phase)) * edgeFade;
     }
     const nPulse = 0.5 + 0.5 * Math.sin(elapsed * 4.2);
@@ -5652,7 +5763,7 @@ function createMirrorLakeWorld(scene, assets) {
   function dispose() {
     scene.remove(group);
     group.traverse((obj) => {
-      if (obj instanceof THREE3.Mesh || obj instanceof THREE3.Points || obj instanceof THREE3.Sprite) {
+      if (obj instanceof THREE4.Mesh || obj instanceof THREE4.Points || obj instanceof THREE4.Sprite) {
         obj.geometry?.dispose();
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const m of mats) {
@@ -5677,7 +5788,7 @@ function createMirrorLakeWorld(scene, assets) {
 }
 
 // src/plumPassWorld.ts
-import * as THREE4 from "three";
+import * as THREE5 from "three";
 function createSoftGlowTexture() {
   const canvas = document.createElement("canvas");
   canvas.width = 64;
@@ -5689,8 +5800,8 @@ function createSoftGlowTexture() {
   grad.addColorStop(1, "rgba(255, 210, 160, 0)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 64, 64);
-  const tex = new THREE4.CanvasTexture(canvas);
-  tex.colorSpace = THREE4.SRGBColorSpace;
+  const tex = new THREE5.CanvasTexture(canvas);
+  tex.colorSpace = THREE5.SRGBColorSpace;
   return tex;
 }
 function createLightSpillTexture() {
@@ -5710,20 +5821,20 @@ function createLightSpillTexture() {
   ctx.lineTo(4, 128);
   ctx.closePath();
   ctx.fill();
-  const tex = new THREE4.CanvasTexture(canvas);
-  tex.colorSpace = THREE4.SRGBColorSpace;
+  const tex = new THREE5.CanvasTexture(canvas);
+  tex.colorSpace = THREE5.SRGBColorSpace;
   return tex;
 }
 function createPassSkyDome() {
-  const geo = new THREE4.SphereGeometry(95, 28, 18);
-  const mat = new THREE4.ShaderMaterial({
-    side: THREE4.BackSide,
+  const geo = new THREE5.SphereGeometry(95, 28, 18);
+  const mat = new THREE5.ShaderMaterial({
+    side: THREE5.BackSide,
     depthWrite: false,
     uniforms: {
-      uZenith: { value: new THREE4.Color(726310) },
-      uMid: { value: new THREE4.Color(1780806) },
-      uHorizon: { value: new THREE4.Color(3294818) },
-      uAmberGlow: { value: new THREE4.Color(8144188) }
+      uZenith: { value: new THREE5.Color(726310) },
+      uMid: { value: new THREE5.Color(1780806) },
+      uHorizon: { value: new THREE5.Color(3294818) },
+      uAmberGlow: { value: new THREE5.Color(8144188) }
     },
     vertexShader: `
       varying vec3 vDir;
@@ -5748,7 +5859,7 @@ function createPassSkyDome() {
       }
     `
   });
-  return new THREE4.Mesh(geo, mat);
+  return new THREE5.Mesh(geo, mat);
 }
 var HEIGHT_ANCHORS = [
   ...PASS_EAST_PRE_WAYPOINTS.map((p) => ({ x: p.x, y: p.y, z: p.z, w: 1.7 })),
@@ -5818,7 +5929,7 @@ function samplePassHeight(x, z) {
   return y;
 }
 function buildPassTerrainAndCliffs(assets, curves, lanternCoords) {
-  const g = new THREE4.Group();
+  const g = new THREE5.Group();
   const width = 30.8;
   const depth = 23.6;
   const segX = 68;
@@ -5829,7 +5940,7 @@ function buildPassTerrainAndCliffs(assets, curves, lanternCoords) {
       roadSamples.push(c.getPointAt(i / 140));
     }
   }
-  const geo = new THREE4.PlaneGeometry(width, depth, segX, segZ);
+  const geo = new THREE5.PlaneGeometry(width, depth, segX, segZ);
   geo.rotateX(-Math.PI / 2);
   const pos2 = geo.attributes.position;
   for (let i = 0; i < pos2.count; i++) {
@@ -5851,13 +5962,13 @@ function buildPassTerrainAndCliffs(assets, curves, lanternCoords) {
     if (dist < 1.62) {
       const f = Math.max(0, 1 - dist / 1.62);
       const targetRoadBed = nearestY - 0.14;
-      y = THREE4.MathUtils.lerp(y, Math.min(y - 0.25, targetRoadBed), Math.pow(f, 0.65));
+      y = THREE5.MathUtils.lerp(y, Math.min(y - 0.25, targetRoadBed), Math.pow(f, 0.65));
     }
     for (const s of PASS_SOCKETS) {
       const sDist = Math.hypot(x - s.x, z - s.z);
       if (sDist < 1.45) {
         const sf = Math.max(0, 1 - sDist / 1.45);
-        y = THREE4.MathUtils.lerp(y, s.y - 0.04, Math.pow(sf, 0.7));
+        y = THREE5.MathUtils.lerp(y, s.y - 0.04, Math.pow(sf, 0.7));
       }
     }
     const edgeDist = Math.max(Math.abs(x) / (width * 0.5), Math.abs(z) / (depth * 0.5));
@@ -5869,10 +5980,10 @@ function buildPassTerrainAndCliffs(assets, curves, lanternCoords) {
   geo.computeVertexNormals();
   const norm = geo.attributes.normal;
   const colors = new Float32Array(pos2.count * 3);
-  const cSlateShadow = new THREE4.Color(8165304);
-  const cApricotSnow = new THREE4.Color(16178888);
-  const cDryStone = new THREE4.Color(5398128);
-  const tmpCol = new THREE4.Color();
+  const cSlateShadow = new THREE5.Color(8165304);
+  const cApricotSnow = new THREE5.Color(16178888);
+  const cDryStone = new THREE5.Color(5398128);
+  const tmpCol = new THREE5.Color();
   for (let i = 0; i < pos2.count; i++) {
     const x = pos2.getX(i);
     const z = pos2.getZ(i);
@@ -5889,26 +6000,26 @@ function buildPassTerrainAndCliffs(assets, curves, lanternCoords) {
     warmFactor += Math.exp(-(gateDx * gateDx + gateDz * gateDz) / 14) * 0.95;
     warmFactor = Math.min(1, warmFactor * 0.72);
     const snowColor = tmpCol.copy(cSlateShadow).lerp(cApricotSnow, warmFactor);
-    const slopeBlend = THREE4.MathUtils.smoothstep(ny, 0.62, 0.88);
+    const slopeBlend = THREE5.MathUtils.smoothstep(ny, 0.62, 0.88);
     snowColor.lerp(cDryStone, 1 - slopeBlend);
     colors[i * 3] = snowColor.r;
     colors[i * 3 + 1] = snowColor.g;
     colors[i * 3 + 2] = snowColor.b;
   }
-  geo.setAttribute("color", new THREE4.BufferAttribute(colors, 3));
-  const terrainMat = new THREE4.MeshStandardMaterial({
+  geo.setAttribute("color", new THREE5.BufferAttribute(colors, 3));
+  const terrainMat = new THREE5.MeshStandardMaterial({
     map: assets.snowTex.map,
     normalMap: assets.snowTex.normalMap,
-    normalScale: new THREE4.Vector2(0.45, 0.45),
+    normalScale: new THREE5.Vector2(0.45, 0.45),
     roughnessMap: assets.snowTex.roughnessMap,
     roughness: 0.88,
     metalness: 0.01,
     vertexColors: true
   });
-  const terrainMesh = new THREE4.Mesh(geo, terrainMat);
+  const terrainMesh = new THREE5.Mesh(geo, terrainMat);
   terrainMesh.receiveShadow = true;
   g.add(terrainMesh);
-  const skirtGeo = new THREE4.BoxGeometry(width + 0.35, 5.4, depth + 0.35, 16, 2, 12);
+  const skirtGeo = new THREE5.BoxGeometry(width + 0.35, 5.4, depth + 0.35, 16, 2, 12);
   const sPos = skirtGeo.attributes.position;
   for (let i = 0; i < sPos.count; i++) {
     const x = sPos.getX(i);
@@ -5923,22 +6034,22 @@ function buildPassTerrainAndCliffs(assets, curves, lanternCoords) {
     }
   }
   skirtGeo.computeVertexNormals();
-  const skirtMat = new THREE4.MeshStandardMaterial({
+  const skirtMat = new THREE5.MeshStandardMaterial({
     map: assets.passGraniteTex.map,
     normalMap: assets.passGraniteTex.normalMap,
-    normalScale: new THREE4.Vector2(0.95, 0.95),
+    normalScale: new THREE5.Vector2(0.95, 0.95),
     roughnessMap: assets.passGraniteTex.roughnessMap,
     roughness: 0.86,
     metalness: 0.04,
     color: 7503761
   });
-  const skirtMesh = new THREE4.Mesh(skirtGeo, skirtMat);
+  const skirtMesh = new THREE5.Mesh(skirtGeo, skirtMat);
   skirtMesh.castShadow = true;
   skirtMesh.receiveShadow = true;
   g.add(skirtMesh);
-  const plinthBase = new THREE4.Mesh(
-    new THREE4.BoxGeometry(width * 0.94, 0.65, depth * 0.94),
-    new THREE4.MeshStandardMaterial({ color: 1383206, roughness: 0.68, metalness: 0.18 })
+  const plinthBase = new THREE5.Mesh(
+    new THREE5.BoxGeometry(width * 0.94, 0.65, depth * 0.94),
+    new THREE5.MeshStandardMaterial({ color: 1383206, roughness: 0.68, metalness: 0.18 })
   );
   plinthBase.position.y = -4.75;
   plinthBase.receiveShadow = true;
@@ -5946,43 +6057,43 @@ function buildPassTerrainAndCliffs(assets, curves, lanternCoords) {
   return g;
 }
 function buildSteppedStoneRoadsAndCourtyard(assets, eastCurve, westCurve, postCurve) {
-  const g = new THREE4.Group();
-  const up = new THREE4.Vector3(0, 1, 0);
-  const roadMat = new THREE4.MeshStandardMaterial({
+  const g = new THREE5.Group();
+  const up = new THREE5.Vector3(0, 1, 0);
+  const roadMat = new THREE5.MeshStandardMaterial({
     map: assets.roadTex.map,
     normalMap: assets.roadTex.normalMap,
-    normalScale: new THREE4.Vector2(1, 1),
+    normalScale: new THREE5.Vector2(1, 1),
     roughnessMap: assets.roadTex.roughnessMap,
     roughness: 0.78,
     metalness: 0.04,
     color: 10793150
   });
-  const graniteMat = new THREE4.MeshStandardMaterial({
+  const graniteMat = new THREE5.MeshStandardMaterial({
     map: assets.passGraniteTex.map,
     normalMap: assets.passGraniteTex.normalMap,
-    normalScale: new THREE4.Vector2(0.9, 0.9),
+    normalScale: new THREE5.Vector2(0.9, 0.9),
     roughnessMap: assets.passGraniteTex.roughnessMap,
     roughness: 0.84,
     metalness: 0.04,
     color: 10135221
   });
-  const timberMat = new THREE4.MeshStandardMaterial({
+  const timberMat = new THREE5.MeshStandardMaterial({
     map: assets.darkTimberTex.map,
     normalMap: assets.darkTimberTex.normalMap,
-    normalScale: new THREE4.Vector2(0.85, 0.85),
+    normalScale: new THREE5.Vector2(0.85, 0.85),
     roughness: 0.78,
     metalness: 0.05,
     color: 10134192
   });
-  const charcoalMat = new THREE4.MeshStandardMaterial({
+  const charcoalMat = new THREE5.MeshStandardMaterial({
     map: assets.charcoalTileTex.map,
     normalMap: assets.charcoalTileTex.normalMap,
-    normalScale: new THREE4.Vector2(0.95, 0.95),
+    normalScale: new THREE5.Vector2(0.95, 0.95),
     roughness: 0.68,
     metalness: 0.08,
     color: 10134706
   });
-  const snowEdgeMat = new THREE4.MeshStandardMaterial({
+  const snowEdgeMat = new THREE5.MeshStandardMaterial({
     color: 14411506,
     roughness: 0.88,
     metalness: 0.01
@@ -5992,13 +6103,13 @@ function buildSteppedStoneRoadsAndCourtyard(assets, eastCurve, westCurve, postCu
   const railPostMatrices = [];
   const railBarMatrices = [];
   const snowEdgeMatrices = [];
-  const dummy = new THREE4.Object3D();
+  const dummy = new THREE5.Object3D();
   const curveSpecs = [
     { curve: eastCurve, halfW: 1.08, isRavine: false },
     { curve: westCurve, halfW: 0.82, isRavine: true },
     { curve: postCurve, halfW: 1.24, isRavine: false }
   ];
-  const mergePt = new THREE4.Vector3(PASS_MERGE_POINT.x, PASS_MERGE_POINT.y, PASS_MERGE_POINT.z);
+  const mergePt = new THREE5.Vector3(PASS_MERGE_POINT.x, PASS_MERGE_POINT.y, PASS_MERGE_POINT.z);
   for (const spec of curveSpecs) {
     const { curve, halfW, isRavine } = spec;
     const len = curve.getLength();
@@ -6012,7 +6123,7 @@ function buildSteppedStoneRoadsAndCourtyard(assets, eastCurve, westCurve, postCu
       const t = i / samples;
       const pt = curve.getPointAt(t);
       const tan = curve.getTangentAt(t).normalize();
-      const right = new THREE4.Vector3().crossVectors(tan, up).normalize();
+      const right = new THREE5.Vector3().crossVectors(tan, up).normalize();
       const lx = pt.x - right.x * halfW;
       const lz = pt.z - right.z * halfW;
       const rx = pt.x + right.x * halfW;
@@ -6040,21 +6151,21 @@ function buildSteppedStoneRoadsAndCourtyard(assets, eastCurve, westCurve, postCu
         curbIdx.push(rBase + 1, rBase + 5, rBase, rBase, rBase + 5, rBase + 4);
       }
     }
-    const roadGeo = new THREE4.BufferGeometry();
-    roadGeo.setAttribute("position", new THREE4.Float32BufferAttribute(positions, 3));
-    roadGeo.setAttribute("uv", new THREE4.Float32BufferAttribute(uvs, 2));
+    const roadGeo = new THREE5.BufferGeometry();
+    roadGeo.setAttribute("position", new THREE5.Float32BufferAttribute(positions, 3));
+    roadGeo.setAttribute("uv", new THREE5.Float32BufferAttribute(uvs, 2));
     roadGeo.setIndex(indices);
     roadGeo.computeVertexNormals();
-    const roadMesh = new THREE4.Mesh(roadGeo, isRavine ? graniteMat : roadMat);
+    const roadMesh = new THREE5.Mesh(roadGeo, isRavine ? graniteMat : roadMat);
     roadMesh.receiveShadow = true;
     g.add(roadMesh);
-    const curbGeo = new THREE4.BufferGeometry();
-    curbGeo.setAttribute("position", new THREE4.Float32BufferAttribute(curbPos, 3));
+    const curbGeo = new THREE5.BufferGeometry();
+    curbGeo.setAttribute("position", new THREE5.Float32BufferAttribute(curbPos, 3));
     curbGeo.setIndex(curbIdx);
     curbGeo.computeVertexNormals();
-    const curbMesh = new THREE4.Mesh(
+    const curbMesh = new THREE5.Mesh(
       curbGeo,
-      new THREE4.MeshStandardMaterial({ color: isRavine ? 3291978 : 3884374, roughness: 0.84, side: THREE4.DoubleSide })
+      new THREE5.MeshStandardMaterial({ color: isRavine ? 3291978 : 3884374, roughness: 0.84, side: THREE5.DoubleSide })
     );
     curbMesh.castShadow = true;
     curbMesh.receiveShadow = true;
@@ -6083,7 +6194,7 @@ function buildSteppedStoneRoadsAndCourtyard(assets, eastCurve, westCurve, postCu
     }
     if (!isRavine) {
       const bayCount = Math.max(3, Math.round(len / 2.2));
-      const prevOuter = new THREE4.Vector3();
+      const prevOuter = new THREE5.Vector3();
       let hasPrev = false;
       for (let i = 0; i <= bayCount; i++) {
         const t = i / bayCount;
@@ -6093,7 +6204,7 @@ function buildSteppedStoneRoadsAndCourtyard(assets, eastCurve, westCurve, postCu
           continue;
         }
         const tan = curve.getTangentAt(t).normalize();
-        const right = new THREE4.Vector3().crossVectors(tan, up).normalize();
+        const right = new THREE5.Vector3().crossVectors(tan, up).normalize();
         const yaw = Math.atan2(tan.x, tan.z);
         const outer = pt.clone().addScaledVector(right, halfW + 0.08);
         dummy.position.set(outer.x, pt.y + 0.25, outer.z);
@@ -6108,8 +6219,8 @@ function buildSteppedStoneRoadsAndCourtyard(assets, eastCurve, westCurve, postCu
         if (hasPrev) {
           const segLen = prevOuter.distanceTo(outer);
           if (segLen > 0.25 && segLen < 3.5) {
-            const mid = new THREE4.Vector3().addVectors(prevOuter, outer).multiplyScalar(0.5);
-            const dir = new THREE4.Vector3().subVectors(outer, prevOuter);
+            const mid = new THREE5.Vector3().addVectors(prevOuter, outer).multiplyScalar(0.5);
+            const dir = new THREE5.Vector3().subVectors(outer, prevOuter);
             const pitch = Math.atan2(-dir.y, Math.hypot(dir.x, dir.z));
             const rYaw = Math.atan2(dir.x, dir.z);
             dummy.position.set(mid.x, mid.y + 0.35, mid.z);
@@ -6124,7 +6235,7 @@ function buildSteppedStoneRoadsAndCourtyard(assets, eastCurve, westCurve, postCu
       }
     }
   }
-  const plaza = new THREE4.Mesh(new THREE4.CylinderGeometry(1.75, 1.92, 0.24, 12), roadMat);
+  const plaza = new THREE5.Mesh(new THREE5.CylinderGeometry(1.75, 1.92, 0.24, 12), roadMat);
   plaza.position.set(PASS_MERGE_POINT.x, PASS_MERGE_POINT.y + 0.02, PASS_MERGE_POINT.z);
   plaza.receiveShadow = true;
   plaza.castShadow = true;
@@ -6145,20 +6256,20 @@ function buildSteppedStoneRoadsAndCourtyard(assets, eastCurve, westCurve, postCu
   ];
   for (const [wx, wz, wlen, rotY, thick] of wallPlacements) {
     const wy = samplePassHeight(wx, wz);
-    const wallGroup = new THREE4.Group();
+    const wallGroup = new THREE5.Group();
     wallGroup.position.set(wx, wy, wz);
     wallGroup.rotation.y = rotY;
-    const stoneBody = new THREE4.Mesh(new THREE4.BoxGeometry(thick, 1.15, wlen), graniteMat);
+    const stoneBody = new THREE5.Mesh(new THREE5.BoxGeometry(thick, 1.15, wlen), graniteMat);
     stoneBody.position.y = 0.52;
     stoneBody.castShadow = true;
     stoneBody.receiveShadow = true;
     wallGroup.add(stoneBody);
-    const tileCoping = new THREE4.Mesh(new THREE4.BoxGeometry(thick + 0.24, 0.18, wlen + 0.16), charcoalMat);
+    const tileCoping = new THREE5.Mesh(new THREE5.BoxGeometry(thick + 0.24, 0.18, wlen + 0.16), charcoalMat);
     tileCoping.position.y = 1.16;
     tileCoping.castShadow = true;
     tileCoping.receiveShadow = true;
     wallGroup.add(tileCoping);
-    const wallSnow = new THREE4.Mesh(new THREE4.BoxGeometry(thick + 0.12, 0.075, wlen + 0.04), snowEdgeMat);
+    const wallSnow = new THREE5.Mesh(new THREE5.BoxGeometry(thick + 0.12, 0.075, wlen + 0.04), snowEdgeMat);
     wallSnow.position.y = 1.28;
     wallSnow.receiveShadow = true;
     wallGroup.add(wallSnow);
@@ -6166,7 +6277,7 @@ function buildSteppedStoneRoadsAndCourtyard(assets, eastCurve, westCurve, postCu
   }
   const addInstanced = (geo, mat, mats, cast = true) => {
     if (mats.length === 0) return;
-    const im = new THREE4.InstancedMesh(geo, mat, mats.length);
+    const im = new THREE5.InstancedMesh(geo, mat, mats.length);
     for (let i = 0; i < mats.length; i++) {
       im.setMatrixAt(i, mats[i]);
     }
@@ -6175,21 +6286,21 @@ function buildSteppedStoneRoadsAndCourtyard(assets, eastCurve, westCurve, postCu
     im.receiveShadow = true;
     g.add(im);
   };
-  addInstanced(new THREE4.BoxGeometry(1, 0.1, 0.34), graniteMat, stairMatrices, true);
-  addInstanced(new THREE4.BoxGeometry(1, 0.05, 0.1), graniteMat, jointMatrices, false);
-  addInstanced(new THREE4.BoxGeometry(0.11, 0.38, 0.11), timberMat, railPostMatrices, true);
-  addInstanced(new THREE4.BoxGeometry(0.065, 0.065, 1), timberMat, railBarMatrices, true);
-  addInstanced(new THREE4.BoxGeometry(0.14, 0.045, 0.14), snowEdgeMat, snowEdgeMatrices, false);
+  addInstanced(new THREE5.BoxGeometry(1, 0.1, 0.34), graniteMat, stairMatrices, true);
+  addInstanced(new THREE5.BoxGeometry(1, 0.05, 0.1), graniteMat, jointMatrices, false);
+  addInstanced(new THREE5.BoxGeometry(0.11, 0.38, 0.11), timberMat, railPostMatrices, true);
+  addInstanced(new THREE5.BoxGeometry(0.065, 0.065, 1), timberMat, railBarMatrices, true);
+  addInstanced(new THREE5.BoxGeometry(0.14, 0.045, 0.14), snowEdgeMat, snowEdgeMatrices, false);
   return g;
 }
 function createPlumPassWorld(scene, assets) {
-  const group = new THREE4.Group();
+  const group = new THREE5.Group();
   scene.add(group);
-  scene.fog = new THREE4.FogExp2(1318964, 0.011);
+  scene.fog = new THREE5.FogExp2(1318964, 0.011);
   group.add(createPassSkyDome());
-  const hemi = new THREE4.HemisphereLight(10799340, 2504010, 1.38);
+  const hemi = new THREE5.HemisphereLight(10799340, 2504010, 1.38);
   group.add(hemi);
-  const sun = new THREE4.DirectionalLight(14478335, 2.28);
+  const sun = new THREE5.DirectionalLight(14478335, 2.28);
   sun.position.set(-15, 25, 13);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -6203,23 +6314,23 @@ function createPlumPassWorld(scene, assets) {
   sun.target.position.set(0, 0.3, -0.5);
   group.add(sun);
   group.add(sun.target);
-  const rim = new THREE4.DirectionalLight(8170200, 0.65);
+  const rim = new THREE5.DirectionalLight(8170200, 0.65);
   rim.position.set(16, 11, -18);
   group.add(rim);
-  const eastPreCurve = new THREE4.CatmullRomCurve3(
-    PASS_EAST_PRE_WAYPOINTS.map((p) => new THREE4.Vector3(p.x, p.y, p.z)),
+  const eastPreCurve = new THREE5.CatmullRomCurve3(
+    PASS_EAST_PRE_WAYPOINTS.map((p) => new THREE5.Vector3(p.x, p.y, p.z)),
     false,
     "centripetal",
     0.25
   );
-  const westPreCurve = new THREE4.CatmullRomCurve3(
-    PASS_WEST_PRE_WAYPOINTS.map((p) => new THREE4.Vector3(p.x, p.y, p.z)),
+  const westPreCurve = new THREE5.CatmullRomCurve3(
+    PASS_WEST_PRE_WAYPOINTS.map((p) => new THREE5.Vector3(p.x, p.y, p.z)),
     false,
     "centripetal",
     0.25
   );
-  const postCurve = new THREE4.CatmullRomCurve3(
-    PASS_POST_WAYPOINTS.map((p) => new THREE4.Vector3(p.x, p.y, p.z)),
+  const postCurve = new THREE5.CatmullRomCurve3(
+    PASS_POST_WAYPOINTS.map((p) => new THREE5.Vector3(p.x, p.y, p.z)),
     false,
     "centripetal",
     0.25
@@ -6236,7 +6347,7 @@ function createPlumPassWorld(scene, assets) {
     [4.4, 3.9, 0],
     [8.2, 4.1, 0]
   ];
-  const lanternCoords = lanternSpots.map(([x, z]) => new THREE4.Vector2(x, z));
+  const lanternCoords = lanternSpots.map(([x, z]) => new THREE5.Vector2(x, z));
   group.add(buildPassTerrainAndCliffs(assets, [eastPreCurve, westPreCurve, postCurve], lanternCoords));
   group.add(buildSteppedStoneRoadsAndCourtyard(assets, eastPreCurve, westPreCurve, postCurve));
   const glowTex = createSoftGlowTexture();
@@ -6246,13 +6357,13 @@ function createPlumPassWorld(scene, assets) {
     post.position.set(lx, ly - 0.02, lz);
     post.rotation.y = rotY;
     group.add(post);
-    const halo = new THREE4.Sprite(
-      new THREE4.SpriteMaterial({
+    const halo = new THREE5.Sprite(
+      new THREE5.SpriteMaterial({
         map: glowTex,
         color: 16762504,
         transparent: true,
         opacity: 0.42,
-        blending: THREE4.AdditiveBlending,
+        blending: THREE5.AdditiveBlending,
         depthWrite: false
       })
     );
@@ -6265,7 +6376,7 @@ function createPlumPassWorld(scene, assets) {
   eastArch.position.set(eastStart.x - 0.35, eastStart.y - 0.04, eastStart.z);
   eastArch.rotation.y = 0.08;
   group.add(eastArch);
-  const eastLight = new THREE4.PointLight(3718648, 10, 9, 1.5);
+  const eastLight = new THREE5.PointLight(3718648, 10, 9, 1.5);
   eastLight.position.set(eastStart.x + 0.5, eastStart.y + 1.6, eastStart.z);
   group.add(eastLight);
   const westStart = PASS_WEST_PRE_WAYPOINTS[0];
@@ -6273,29 +6384,29 @@ function createPlumPassWorld(scene, assets) {
   westArch.position.set(westStart.x - 0.3, westStart.y - 0.04, westStart.z);
   westArch.rotation.y = -0.18;
   group.add(westArch);
-  const flankLight = new THREE4.PointLight(16347926, 12, 10, 1.5);
+  const flankLight = new THREE5.PointLight(16347926, 12, 10, 1.5);
   flankLight.position.set(westStart.x + 0.8, westStart.y + 1.65, westStart.z);
   group.add(flankLight);
-  const flankHaloMat = new THREE4.SpriteMaterial({
+  const flankHaloMat = new THREE5.SpriteMaterial({
     map: glowTex,
     color: 16347926,
     transparent: true,
     opacity: 0.38,
-    blending: THREE4.AdditiveBlending,
+    blending: THREE5.AdditiveBlending,
     depthWrite: false
   });
-  const flankHalo = new THREE4.Sprite(flankHaloMat);
+  const flankHalo = new THREE5.Sprite(flankHaloMat);
   flankHalo.scale.set(2.9, 2.9, 1);
   flankHalo.position.set(westStart.x + 0.2, westStart.y + 1.35, westStart.z);
   group.add(flankHalo);
-  const flankChevronMat = new THREE4.MeshBasicMaterial({
+  const flankChevronMat = new THREE5.MeshBasicMaterial({
     color: 16486972,
     transparent: true,
     opacity: 0.45,
-    side: THREE4.DoubleSide,
+    side: THREE5.DoubleSide,
     depthWrite: false
   });
-  const chevronShape = new THREE4.Shape();
+  const chevronShape = new THREE5.Shape();
   chevronShape.moveTo(-0.34, -0.22);
   chevronShape.lineTo(0, 0.14);
   chevronShape.lineTo(0.34, -0.22);
@@ -6303,14 +6414,14 @@ function createPlumPassWorld(scene, assets) {
   chevronShape.lineTo(0, 0.34);
   chevronShape.lineTo(-0.34, -0.02);
   chevronShape.closePath();
-  const chevronGeo = new THREE4.ShapeGeometry(chevronShape);
+  const chevronGeo = new THREE5.ShapeGeometry(chevronShape);
   chevronGeo.rotateX(-Math.PI / 2);
   const chevronFracs = [0.1, 0.26, 0.44, 0.64];
   const flankChevrons = [];
   for (const frac of chevronFracs) {
     const pt = westPreCurve.getPointAt(frac);
     const tan = westPreCurve.getTangentAt(frac).normalize();
-    const chev = new THREE4.Mesh(chevronGeo, flankChevronMat);
+    const chev = new THREE5.Mesh(chevronGeo, flankChevronMat);
     chev.position.set(pt.x, pt.y + 0.125, pt.z);
     chev.rotation.y = Math.atan2(tan.x, tan.z);
     group.add(chev);
@@ -6321,37 +6432,37 @@ function createPlumPassWorld(scene, assets) {
   coreGate.position.set(pEnd.x + 0.45, pEnd.y - 0.04, pEnd.z);
   coreGate.rotation.y = -0.28;
   group.add(coreGate);
-  const corePointLight = new THREE4.PointLight(16756034, 24, 15.5, 1.42);
+  const corePointLight = new THREE5.PointLight(16756034, 24, 15.5, 1.42);
   corePointLight.position.set(pEnd.x - 1.15, pEnd.y + 2.35, pEnd.z);
   group.add(corePointLight);
-  const pocketWarmLight = new THREE4.PointLight(16758892, 9, 12, 1.5);
+  const pocketWarmLight = new THREE5.PointLight(16758892, 9, 12, 1.5);
   pocketWarmLight.position.set(2, 2.5, -4.5);
   group.add(pocketWarmLight);
   const beamTex = createLightSpillTexture();
-  const beamMat = new THREE4.MeshBasicMaterial({
+  const beamMat = new THREE5.MeshBasicMaterial({
     map: beamTex,
     color: 16759402,
     transparent: true,
     opacity: 0.28,
-    blending: THREE4.AdditiveBlending,
+    blending: THREE5.AdditiveBlending,
     depthWrite: false,
-    side: THREE4.DoubleSide
+    side: THREE5.DoubleSide
   });
   for (const bzOff of [-0.95, 0.95]) {
-    const beam = new THREE4.Mesh(new THREE4.PlaneGeometry(2.3, 4.2), beamMat);
+    const beam = new THREE5.Mesh(new THREE5.PlaneGeometry(2.3, 4.2), beamMat);
     beam.position.set(pEnd.x - 1.7, pEnd.y + 1.35, pEnd.z + bzOff * 0.72);
     beam.rotation.order = "YXZ";
     beam.rotation.y = -Math.PI * 0.5;
     beam.rotation.x = 0.78;
     group.add(beam);
   }
-  const roadSpill = new THREE4.Sprite(
-    new THREE4.SpriteMaterial({
+  const roadSpill = new THREE5.Sprite(
+    new THREE5.SpriteMaterial({
       map: glowTex,
       color: 16757596,
       transparent: true,
       opacity: 0.48,
-      blending: THREE4.AdditiveBlending,
+      blending: THREE5.AdditiveBlending,
       depthWrite: false
     })
   );
@@ -6379,24 +6490,24 @@ function createPlumPassWorld(scene, assets) {
   const socketHitMeshes = [];
   for (const s of PASS_SOCKETS) {
     const groundY = samplePassHeight(s.x, s.z);
-    const root = new THREE4.Group();
+    const root = new THREE5.Group();
     root.position.set(s.x, groundY, s.z);
     group.add(root);
     const plinth = instantiateModel(assets, "pass_pier_socket", 1.02);
     root.add(plinth);
-    const runeMat = new THREE4.MeshBasicMaterial({
+    const runeMat = new THREE5.MeshBasicMaterial({
       color: s.id === 4 || s.id === 5 ? 16486972 : s.id >= 6 ? 16498468 : 6809849,
       transparent: true,
       opacity: 0.85,
-      side: THREE4.DoubleSide
+      side: THREE5.DoubleSide
     });
-    const runeRing = new THREE4.Mesh(new THREE4.RingGeometry(0.45, 0.68, 8), runeMat);
+    const runeRing = new THREE5.Mesh(new THREE5.RingGeometry(0.45, 0.68, 8), runeMat);
     runeRing.rotation.x = -Math.PI / 2;
     runeRing.position.y = 0.035;
     root.add(runeRing);
-    const hitMesh = new THREE4.Mesh(
-      new THREE4.CylinderGeometry(1.2, 1.2, 1.45, 10),
-      new THREE4.MeshBasicMaterial({ visible: false })
+    const hitMesh = new THREE5.Mesh(
+      new THREE5.CylinderGeometry(1.2, 1.2, 1.45, 10),
+      new THREE5.MeshBasicMaterial({ visible: false })
     );
     hitMesh.position.y = 0.55;
     hitMesh.userData.socketId = s.id;
@@ -6423,17 +6534,17 @@ function createPlumPassWorld(scene, assets) {
     snowPos[i * 3 + 2] = (Math.random() - 0.5) * 26;
     snowSeeds[i] = Math.random() * Math.PI * 2;
   }
-  const snowGeo = new THREE4.BufferGeometry();
-  snowGeo.setAttribute("position", new THREE4.BufferAttribute(snowPos, 3));
-  const snowPoints = new THREE4.Points(
+  const snowGeo = new THREE5.BufferGeometry();
+  snowGeo.setAttribute("position", new THREE5.BufferAttribute(snowPos, 3));
+  const snowPoints = new THREE5.Points(
     snowGeo,
-    new THREE4.PointsMaterial({
+    new THREE5.PointsMaterial({
       size: 0.28,
       map: glowTex,
       transparent: true,
       opacity: 0.62,
       depthWrite: false,
-      blending: THREE4.AdditiveBlending,
+      blending: THREE5.AdditiveBlending,
       color: 15265784
     })
   );
@@ -6447,11 +6558,11 @@ function createPlumPassWorld(scene, assets) {
     petalPos[i * 3 + 2] = (Math.random() - 0.5) * 22;
     petalSeeds[i] = Math.random() * Math.PI * 2;
   }
-  const petalGeo = new THREE4.BufferGeometry();
-  petalGeo.setAttribute("position", new THREE4.BufferAttribute(petalPos, 3));
-  const petalPoints = new THREE4.Points(
+  const petalGeo = new THREE5.BufferGeometry();
+  petalGeo.setAttribute("position", new THREE5.BufferAttribute(petalPos, 3));
+  const petalPoints = new THREE5.Points(
     petalGeo,
-    new THREE4.PointsMaterial({
+    new THREE5.PointsMaterial({
       size: 0.22,
       map: glowTex,
       transparent: true,
@@ -6461,14 +6572,14 @@ function createPlumPassWorld(scene, assets) {
     })
   );
   group.add(petalPoints);
-  const eastLaneMat = new THREE4.MeshBasicMaterial({
+  const eastLaneMat = new THREE5.MeshBasicMaterial({
     color: 8246268,
     transparent: true,
     opacity: 0.65,
-    side: THREE4.DoubleSide,
+    side: THREE5.DoubleSide,
     depthWrite: false
   });
-  const eastBracket = new THREE4.Shape();
+  const eastBracket = new THREE5.Shape();
   eastBracket.moveTo(-0.34, -0.14);
   eastBracket.lineTo(-0.12, -0.14);
   eastBracket.lineTo(-0.12, 0.08);
@@ -6478,18 +6589,18 @@ function createPlumPassWorld(scene, assets) {
   eastBracket.lineTo(0.34, 0.24);
   eastBracket.lineTo(-0.34, 0.24);
   eastBracket.closePath();
-  const eastTip = new THREE4.Shape();
+  const eastTip = new THREE5.Shape();
   eastTip.moveTo(-0.22, 0.28);
   eastTip.lineTo(0.22, 0.28);
   eastTip.lineTo(0, 0.48);
   eastTip.closePath();
-  const eastMarkerGeo = new THREE4.ShapeGeometry([eastBracket, eastTip]);
+  const eastMarkerGeo = new THREE5.ShapeGeometry([eastBracket, eastTip]);
   eastMarkerGeo.rotateX(-Math.PI / 2);
   const eastMarkers = [];
   for (const frac of [0.06, 0.16, 0.27]) {
     const pt = eastPreCurve.getPointAt(frac);
     const tan = eastPreCurve.getTangentAt(frac).normalize();
-    const m = new THREE4.Mesh(eastMarkerGeo, eastLaneMat);
+    const m = new THREE5.Mesh(eastMarkerGeo, eastLaneMat);
     m.position.set(pt.x, pt.y + 0.115, pt.z);
     m.rotation.y = Math.atan2(tan.x, tan.z);
     group.add(m);
@@ -6607,7 +6718,7 @@ function createPlumPassWorld(scene, assets) {
   function dispose() {
     scene.remove(group);
     group.traverse((obj) => {
-      if (obj instanceof THREE4.Mesh || obj instanceof THREE4.Points || obj instanceof THREE4.Sprite) {
+      if (obj instanceof THREE5.Mesh || obj instanceof THREE5.Points || obj instanceof THREE5.Sprite) {
         obj.geometry?.dispose();
         const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const m of mats) {
@@ -6633,7 +6744,7 @@ function createPlumPassWorld(scene, assets) {
 }
 
 // src/campaignWorld.ts
-import * as THREE5 from "three";
+import * as THREE6 from "three";
 var THEMES2 = {
   jade_bamboo: { sky: 2505787, air: 4810072, light: 16768681, soil: 4019778, ridge: 3491902, road: 9146489, edge: 6388568, beam: 5519658, roof: 2243892, accent: 12048778, particle: 14016672, ground: 0.1, basin: 0.72, water: 3171412 },
   iron_forge: { sky: 2431008, air: 5976617, light: 16755045, soil: 4010810, ridge: 2697522, road: 7820870, edge: 5978412, beam: 4336421, roof: 3420218, accent: 16742453, particle: 16750672, ground: 0.25, basin: 0.95, water: 13914662 },
@@ -6653,14 +6764,14 @@ function rng(seed) {
 }
 function createCampaignWorld(scene, assets, stage) {
   const id = stage.id, theme = THEMES2[id], layout = CAMPAIGN_LAYOUTS[id];
-  const group = new THREE5.Group();
+  const group = new THREE6.Group();
   group.name = "campaign-" + id;
   const rand = rng(Array.from(id).reduce((a, c) => Math.imul(a, 31) + c.charCodeAt(0), 217));
-  scene.background = new THREE5.Color(theme.sky);
-  scene.fog = new THREE5.FogExp2(theme.air, id === "cloud_temple" ? 0.014 : 0.01);
+  scene.background = new THREE6.Color(theme.sky);
+  scene.fog = new THREE6.FogExp2(theme.air, id === "cloud_temple" ? 0.014 : 0.01);
   scene.add(group);
-  const ambient = new THREE5.HemisphereLight(theme.light, theme.ridge, id === "sunken_ruins" ? 1.72 : 2.01);
-  const sun = new THREE5.DirectionalLight(theme.light, 2.1);
+  const ambient = new THREE6.HemisphereLight(theme.light, theme.ridge, id === "sunken_ruins" ? 1.72 : 2.01);
+  const sun = new THREE6.DirectionalLight(theme.light, 2.1);
   sun.position.set(-14, 23, -11);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -6668,17 +6779,17 @@ function createCampaignWorld(scene, assets, stage) {
   sun.shadow.normalBias = 0.03;
   sun.shadow.bias = -17e-5;
   group.add(ambient, sun);
-  const corePointLight = new THREE5.PointLight(theme.accent, 34, 9, 2);
+  const corePointLight = new THREE6.PointLight(theme.accent, 34, 9, 2);
   corePointLight.position.set(stage.corePos.x, stage.corePos.y + 1.8, stage.corePos.z);
   group.add(corePointLight);
-  const rim = new THREE5.DirectionalLight(theme.accent, 0.74);
+  const rim = new THREE6.DirectionalLight(theme.accent, 0.74);
   rim.position.set(8, 12, 14);
   group.add(rim);
   const instancedMeshes = [];
   const privateResources = /* @__PURE__ */ new Set();
   const nextTex = (source, x, y) => {
     const t = source.clone();
-    t.wrapS = t.wrapT = THREE5.RepeatWrapping;
+    t.wrapS = t.wrapT = THREE6.RepeatWrapping;
     t.repeat.set(x, y);
     t.needsUpdate = true;
     privateResources.add(t);
@@ -6691,13 +6802,13 @@ function createCampaignWorld(scene, assets, stage) {
     else privateResources.add(obj2.material);
     return obj2;
   };
-  const box = new THREE5.BoxGeometry(1, 1, 1);
-  const rock = new THREE5.DodecahedronGeometry(1, 0);
-  const log = new THREE5.CylinderGeometry(0.42, 0.52, 1, 7);
-  const cone = new THREE5.ConeGeometry(0.65, 1, 7);
-  const drop = new THREE5.CylinderGeometry(0.46, 0.63, 1, 8);
-  const leaf = new THREE5.BufferGeometry();
-  leaf.setAttribute("position", new THREE5.Float32BufferAttribute([
+  const box = new THREE6.BoxGeometry(1, 1, 1);
+  const rock = new THREE6.DodecahedronGeometry(1, 0);
+  const log = new THREE6.CylinderGeometry(0.42, 0.52, 1, 7);
+  const cone = new THREE6.ConeGeometry(0.65, 1, 7);
+  const drop = new THREE6.CylinderGeometry(0.46, 0.63, 1, 8);
+  const leaf = new THREE6.BufferGeometry();
+  leaf.setAttribute("position", new THREE6.Float32BufferAttribute([
     0,
     0,
     0,
@@ -6754,8 +6865,8 @@ function createCampaignWorld(scene, assets, stage) {
     0.03
   ], 3));
   leaf.computeVertexNormals();
-  const obj = new THREE5.Object3D();
-  const color2 = new THREE5.Color();
+  const obj = new THREE6.Object3D();
+  const color2 = new THREE6.Color();
   const batch = /* @__PURE__ */ new Map();
   const calibrated = /* @__PURE__ */ new Map();
   function neutralAlbedo(source, scaleX, scaleY) {
@@ -6778,8 +6889,8 @@ function createCampaignWorld(scene, assets, stage) {
           patch.data[k + 3] = 255;
         }
         ctx.putImageData(patch, 0, 0);
-        master = new THREE5.CanvasTexture(canvas);
-        master.colorSpace = THREE5.SRGBColorSpace;
+        master = new THREE6.CanvasTexture(canvas);
+        master.colorSpace = THREE6.SRGBColorSpace;
         calibrated.set(source, master);
         privateResources.add(master);
       }
@@ -6787,11 +6898,11 @@ function createCampaignWorld(scene, assets, stage) {
     return nextTex(master ?? source, scaleX, scaleY);
   }
   function coatWith(b, rx, ry, power, roughness, metalness = 0) {
-    return new THREE5.MeshStandardMaterial({
+    return new THREE6.MeshStandardMaterial({
       map: neutralAlbedo(b.map, rx, ry),
       normalMap: nextTex(b.normalMap, rx, ry),
       roughnessMap: nextTex(b.roughnessMap, rx, ry),
-      normalScale: new THREE5.Vector2(power, power),
+      normalScale: new THREE6.Vector2(power, power),
       roughness,
       metalness
     });
@@ -6805,8 +6916,8 @@ function createCampaignWorld(scene, assets, stage) {
     return id === "salt_marsh" || id === "cloud_temple" ? assets.darkTimberTex : assets.roadTex;
   }
   const matMetal = coatWith(assets.cinnabarLacquerTex, 1.08, 1.08, 0.34, 0.44, 0.28);
-  const matGem = new THREE5.MeshStandardMaterial({ roughness: 0.31, emissive: theme.accent, emissiveIntensity: id === "iron_forge" ? 0.86 : 0.44 });
-  const matLeaf = new THREE5.MeshStandardMaterial({ roughness: 0.86, side: THREE5.DoubleSide });
+  const matGem = new THREE6.MeshStandardMaterial({ roughness: 0.31, emissive: theme.accent, emissiveIntensity: id === "iron_forge" ? 0.86 : 0.44 });
+  const matLeaf = new THREE6.MeshStandardMaterial({ roughness: 0.86, side: THREE6.DoubleSide });
   function use(shape, p, s, c, r = [0, 0, 0], surface = "wall") {
     const key2 = shape + surface;
     let b = batch.get(key2);
@@ -6821,11 +6932,11 @@ function createCampaignWorld(scene, assets, stage) {
   const C = (x, y, z, w, h, d, c, yaw = 0, surface = "wall") => use("log", [x, y, z], [w, h, d], c, [0, yaw, 0], surface);
   const R = (x, y, z, w, h, d, c = theme.ridge) => use("rock", [x, y, z], [w, h, d], c, [rand() * 0.7, rand() * Math.PI, rand() * 0.55]);
   const unit = (v) => Math.max(0, Math.min(1, v));
-  const curves = layout.lanes.map((path) => new THREE5.CatmullRomCurve3(path.map((p) => new THREE5.Vector3(p.x, p.y, p.z)), false, "centripetal"));
+  const curves = layout.lanes.map((path) => new THREE6.CatmullRomCurve3(path.map((p) => new THREE6.Vector3(p.x, p.y, p.z)), false, "centripetal"));
   const lengths = curves.map((c) => c.getLength());
   const sampleSets = curves.map((c) => c.getSpacedPoints(100));
   const samples = sampleSets.flat();
-  const all = [...samples, ...stage.sockets.map((s) => new THREE5.Vector3(s.x, s.y, s.z))];
+  const all = [...samples, ...stage.sockets.map((s) => new THREE6.Vector3(s.x, s.y, s.z))];
   const boardX = Math.max(14, ...all.map((p) => Math.abs(p.x) + 2.4));
   const boardZ = Math.max(10.5, ...all.map((p) => Math.abs(p.z) + 2.4));
   function distanceToPath(x, z) {
@@ -6857,18 +6968,18 @@ function createCampaignWorld(scene, assets, stage) {
     if (id === "scarlet_city") border = 0.33 + undulate * 0.14;
     const road = y - 0.13 - (id === "salt_marsh" ? 0.17 : 0);
     const k = unit((q - 1.05) / 2);
-    let base = THREE5.MathUtils.lerp(road, border, k * k * (3 - 2 * k)) - 0.27 * Math.max(0, (sx - 0.86) / 0.14);
+    let base = THREE6.MathUtils.lerp(road, border, k * k * (3 - 2 * k)) - 0.27 * Math.max(0, (sx - 0.86) / 0.14);
     for (const s of stage.sockets) {
       const d = Math.hypot(s.x - x, s.z - z);
-      if (d < 1.63) base = THREE5.MathUtils.lerp(base, s.y - 0.16, unit((1.63 - d) / 0.95));
+      if (d < 1.63) base = THREE6.MathUtils.lerp(base, s.y - 0.16, unit((1.63 - d) / 0.95));
     }
     return base;
   }
-  const groundGeo = new THREE5.PlaneGeometry(boardX * 2, boardZ * 2, 58, 46);
+  const groundGeo = new THREE6.PlaneGeometry(boardX * 2, boardZ * 2, 58, 46);
   groundGeo.rotateX(-Math.PI / 2);
   const attr = groundGeo.attributes.position;
   const colours = new Float32Array(attr.count * 3);
-  const groundC = new THREE5.Color(theme.soil), edgeC = new THREE5.Color(theme.ridge), snowC = new THREE5.Color(10267586);
+  const groundC = new THREE6.Color(theme.soil), edgeC = new THREE6.Color(theme.ridge), snowC = new THREE6.Color(10267586);
   for (let i = 0; i < attr.count; i++) {
     const x = attr.getX(i), z = attr.getZ(i), h = floorY(x, z);
     attr.setY(i, h);
@@ -6877,7 +6988,7 @@ function createCampaignWorld(scene, assets, stage) {
     if (id === "storm_citadel" && fleck > 0.43) color2.lerp(snowC, fleck * 0.67);
     colours.set([color2.r, color2.g, color2.b], i * 3);
   }
-  groundGeo.setAttribute("color", new THREE5.BufferAttribute(colours, 3));
+  groundGeo.setAttribute("color", new THREE6.BufferAttribute(colours, 3));
   if (id === "cloud_temple" && groundGeo.index) {
     const islands = [
       [-12, 6.8, 2.8],
@@ -6915,10 +7026,10 @@ function createCampaignWorld(scene, assets, stage) {
     0.91
   );
   terrainMat.vertexColors = true;
-  const terrain = track(new THREE5.Mesh(groundGeo, terrainMat));
+  const terrain = track(new THREE6.Mesh(groundGeo, terrainMat));
   terrain.receiveShadow = true;
   if (id !== "cloud_temple") {
-    const cliff = track(new THREE5.Mesh(new THREE5.BoxGeometry(boardX * 2, 1.45, boardZ * 2), new THREE5.MeshStandardMaterial({ color: theme.ridge, roughness: 0.96, map: assets.cliffTex.map })));
+    const cliff = track(new THREE6.Mesh(new THREE6.BoxGeometry(boardX * 2, 1.45, boardZ * 2), new THREE6.MeshStandardMaterial({ color: theme.ridge, roughness: 0.96, map: assets.cliffTex.map })));
     const min = Math.min(...Array.from({ length: 60 }, (_, i) => floorY((i % 2 ? 1 : -1) * boardX, (i / 30 - 1) * boardZ)));
     cliff.position.y = min - 0.71;
   }
@@ -6927,19 +7038,19 @@ function createCampaignWorld(scene, assets, stage) {
   let fluidNormal;
   if (theme.water !== null) {
     fluidNormal = assets.waterNormalTex.clone();
-    fluidNormal.wrapS = fluidNormal.wrapT = THREE5.RepeatWrapping;
+    fluidNormal.wrapS = fluidNormal.wrapT = THREE6.RepeatWrapping;
     fluidNormal.repeat.set(3.8, 2.8);
     fluidNormal.needsUpdate = true;
-    liquidMat = new THREE5.MeshStandardMaterial({
+    liquidMat = new THREE6.MeshStandardMaterial({
       color: theme.water,
       normalMap: fluidNormal,
-      normalScale: new THREE5.Vector2(0.32, 0.32),
+      normalScale: new THREE6.Vector2(0.32, 0.32),
       roughness: id === "iron_forge" ? 0.57 : 0.32,
       metalness: id === "iron_forge" ? 0 : 0.23,
       emissive: id === "iron_forge" ? 16726032 : theme.water,
       emissiveIntensity: id === "iron_forge" ? 0.44 : 0.07
     });
-    liquid = track(new THREE5.Mesh(new THREE5.PlaneGeometry(boardX * 1.97, boardZ * 1.97, 1, 1), liquidMat));
+    liquid = track(new THREE6.Mesh(new THREE6.PlaneGeometry(boardX * 1.97, boardZ * 1.97, 1, 1), liquidMat));
     liquid.rotation.x = -Math.PI / 2;
     liquid.position.y = Math.min(...samples.map((p) => p.y)) - (id === "salt_marsh" ? 0.35 : id === "jade_bamboo" ? 0.41 : id === "iron_forge" ? 0.44 : 0.3);
     liquid.receiveShadow = true;
@@ -6947,17 +7058,17 @@ function createCampaignWorld(scene, assets, stage) {
   const bridgeDeck = id === "salt_marsh" || id === "cloud_temple";
   const laneDecals = [];
   for (let lane = 0; lane < curves.length; lane++) {
-    const flags = new THREE5.MeshBasicMaterial({ color: lane ? 16299109 : theme.accent, transparent: true, opacity: 0.42, depthWrite: false, side: THREE5.DoubleSide });
+    const flags = new THREE6.MeshBasicMaterial({ color: lane ? 16299109 : theme.accent, transparent: true, opacity: 0.42, depthWrite: false, side: THREE6.DoubleSide });
     privateResources.add(flags);
     laneDecals.push(flags);
     const c = curves[lane], count2 = Math.ceil(lengths[lane] / 0.56);
-    const arrowGeo = new THREE5.BufferGeometry();
+    const arrowGeo = new THREE6.BufferGeometry();
     const arrowVerts = [];
     for (let i = 0; i <= count2; i++) {
       const u = i / count2, p = c.getPointAt(u), t = c.getTangentAt(u);
       const yaw = Math.atan2(t.x, t.z), coverage = 1.67;
       if (lane === 0 || !sampleSets[0].some((q) => q.distanceToSquared(p) < 0.27 * 0.27)) {
-        const jitter = 0.93 + rand() * 0.14, stoneColor = new THREE5.Color(theme.road).multiplyScalar(jitter).getHex();
+        const jitter = 0.93 + rand() * 0.14, stoneColor = new THREE6.Color(theme.road).multiplyScalar(jitter).getHex();
         B(p.x, p.y - 0.105, p.z, coverage, 0.19, 0.68, stoneColor, yaw, "road");
         for (const side of [-1, 1]) {
           const dx = side * Math.cos(yaw) * 0.87, dz = -side * Math.sin(yaw) * 0.87;
@@ -6976,8 +7087,8 @@ function createCampaignWorld(scene, assets, stage) {
         for (const side of [-1, 1]) arrowVerts.push(...v(0.18, 0), ...v(-0.16, 0.24 * side), ...v(-0.07, 0.24 * side), ...v(0.18, 0), ...v(-0.07, 0.24 * side), ...v(0.28, 0));
       }
     }
-    arrowGeo.setAttribute("position", new THREE5.Float32BufferAttribute(arrowVerts, 3));
-    track(new THREE5.Mesh(arrowGeo, flags));
+    arrowGeo.setAttribute("position", new THREE6.Float32BufferAttribute(arrowVerts, 3));
+    track(new THREE6.Mesh(arrowGeo, flags));
   }
   function lantern(x, y, z, tall) {
     const h = tall ? 1.55 : 0.82;
@@ -6995,7 +7106,7 @@ function createCampaignWorld(scene, assets, stage) {
       for (const side of [-1, 1]) {
         const [px, pz] = pos2(u, side * d * 0.27);
         const localH = y + roofHeight * 0.53 + 0.16 * Math.pow(Math.abs(u) / (w * 0.52), 2);
-        use("box", [px, localH, pz], [w / 6 + 0.04, 0.154, d * 0.6], j % 2 ? c : new THREE5.Color(c).multiplyScalar(0.86).getHex(), [side * -0.39, yaw, 0], "roof");
+        use("box", [px, localH, pz], [w / 6 + 0.04, 0.154, d * 0.6], j % 2 ? c : new THREE6.Color(c).multiplyScalar(0.86).getHex(), [side * -0.39, yaw, 0], "roof");
       }
     }
     B(x, y + roofHeight, z, w * 1.09, 0.12, 0.16, theme.edge, yaw, "metal");
@@ -7289,17 +7400,17 @@ function createCampaignWorld(scene, assets, stage) {
   }
   const sockets = [];
   for (const s of stage.sockets) {
-    const root = new THREE5.Group();
+    const root = new THREE6.Group();
     root.position.set(s.x, s.y, s.z);
     group.add(root);
     C(s.x, s.y - 0.23, s.z, 1.52, 0.47, 1.52, theme.edge, 0, "metal");
     C(s.x, s.y - 0.04, s.z, 1.24, 0.22, 1.24, theme.ridge, 0, "wall");
-    const runeMat = new THREE5.MeshBasicMaterial({ color: 7725805, transparent: true, opacity: 0.78, side: THREE5.DoubleSide });
-    const runeRing = new THREE5.Mesh(new THREE5.RingGeometry(0.52, 0.67, 10), runeMat);
+    const runeMat = new THREE6.MeshBasicMaterial({ color: 7725805, transparent: true, opacity: 0.78, side: THREE6.DoubleSide });
+    const runeRing = new THREE6.Mesh(new THREE6.RingGeometry(0.52, 0.67, 10), runeMat);
     runeRing.rotation.x = -Math.PI / 2;
     runeRing.position.y = 0.082;
     root.add(runeRing);
-    const hitMesh = new THREE5.Mesh(new THREE5.CylinderGeometry(0.9, 0.9, 1.07, 9), new THREE5.MeshBasicMaterial({ visible: false }));
+    const hitMesh = new THREE6.Mesh(new THREE6.CylinderGeometry(0.9, 0.9, 1.07, 9), new THREE6.MeshBasicMaterial({ visible: false }));
     hitMesh.position.y = 0.49;
     hitMesh.userData.socketId = s.id;
     root.add(hitMesh);
@@ -7310,7 +7421,7 @@ function createCampaignWorld(scene, assets, stage) {
     sockets.push({ id: s.id, root, hitMesh, runeRing, runeMat, towerGroup: null, deckY: s.y, towerMountY: 0.079, rangePreviewY: s.y + 0.088 });
   }
   for (const { geo, mat, items } of batch.values()) {
-    const mesh = track(new THREE5.InstancedMesh(geo, mat, items.length));
+    const mesh = track(new THREE6.InstancedMesh(geo, mat, items.length));
     instancedMeshes.push(mesh);
     for (let k = 0; k < items.length; k++) {
       const { s, p, r, c } = items[k];
@@ -7329,10 +7440,10 @@ function createCampaignWorld(scene, assets, stage) {
   }
   const clouds = [];
   if (id === "cloud_temple") {
-    const hazeMat = new THREE5.SpriteMaterial({ map: assets.mistPuffTex, color: 13357548, opacity: 0.36, depthWrite: false, transparent: true, fog: false });
+    const hazeMat = new THREE6.SpriteMaterial({ map: assets.mistPuffTex, color: 13357548, opacity: 0.36, depthWrite: false, transparent: true, fog: false });
     privateResources.add(hazeMat);
     for (let i = 0; i < 16; i++) {
-      const sprite = new THREE5.Sprite(hazeMat);
+      const sprite = new THREE6.Sprite(hazeMat);
       sprite.scale.set(6.2 + rand() * 7.3, 1.3 + rand() * 1.07, 1);
       sprite.position.set((rand() - 0.5) * 31, minFloor - 2.8 + rand() * 0.69, (rand() - 0.5) * 25);
       sprite.userData.anchor = sprite.position.x;
@@ -7348,17 +7459,17 @@ function createCampaignWorld(scene, assets, stage) {
     basePos[i * 3 + 2] = (rand() - 0.5) * boardZ * 2.2;
   }
   pointPos.set(basePos);
-  const particleGeo = new THREE5.BufferGeometry();
-  particleGeo.setAttribute("position", new THREE5.BufferAttribute(pointPos, 3));
-  const particleMat = new THREE5.PointsMaterial({ color: theme.particle, size: id === "sunken_ruins" ? 0.091 : 0.056, transparent: true, opacity: id === "cloud_temple" ? 0.29 : 0.66, depthWrite: false });
-  const particles = track(new THREE5.Points(particleGeo, particleMat));
+  const particleGeo = new THREE6.BufferGeometry();
+  particleGeo.setAttribute("position", new THREE6.BufferAttribute(pointPos, 3));
+  const particleMat = new THREE6.PointsMaterial({ color: theme.particle, size: id === "sunken_ruins" ? 0.091 : 0.056, transparent: true, opacity: id === "cloud_temple" ? 0.29 : 0.66, depthWrite: false });
+  const particles = track(new THREE6.Points(particleGeo, particleMat));
   particles.frustumCulled = false;
   let bolt;
   if (id === "storm_citadel") {
     const pts = [];
-    for (let i = 0; i < 8; i++) pts.push(new THREE5.Vector3(-boardX * 0.83 + (rand() - 0.5) * 1.3 - i * 0.29, 9 - i * 1.36, -boardZ * 0.89 + (rand() - 0.5) * 1.18));
-    const boltGeo = new THREE5.BufferGeometry().setFromPoints(pts);
-    bolt = track(new THREE5.Line(boltGeo, new THREE5.LineBasicMaterial({ color: 10670079, transparent: true, opacity: 0.89 })));
+    for (let i = 0; i < 8; i++) pts.push(new THREE6.Vector3(-boardX * 0.83 + (rand() - 0.5) * 1.3 - i * 0.29, 9 - i * 1.36, -boardZ * 0.89 + (rand() - 0.5) * 1.18));
+    const boltGeo = new THREE6.BufferGeometry().setFromPoints(pts);
+    bolt = track(new THREE6.Line(boltGeo, new THREE6.LineBasicMaterial({ color: 10670079, transparent: true, opacity: 0.89 })));
     bolt.visible = false;
   }
   let low = false;
@@ -7410,14 +7521,14 @@ function createCampaignWorld(scene, assets, stage) {
       for (const resource of privateResources) resource.dispose();
       sun.shadow.map?.dispose();
       fluidNormal?.dispose();
-      scene.background = new THREE5.Color(923435);
+      scene.background = new THREE6.Color(923435);
       scene.fog = null;
     }
   };
 }
 
 // src/campaignModels.ts
-import * as THREE6 from "three";
+import * as THREE7 from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 var stone = 2701888;
 var edge = 6517879;
@@ -7427,16 +7538,16 @@ var brass = 9986103;
 var ink = 1253412;
 var wood = 6766898;
 var pearl = 16769697;
-var solid = new THREE6.MeshStandardMaterial({ vertexColors: true, metalness: 0.24, roughness: 0.69 });
-var gleam = new THREE6.MeshStandardMaterial({ vertexColors: true, metalness: 0.38, roughness: 0.45 });
-var lumen = new THREE6.MeshBasicMaterial({ vertexColors: true });
+var solid = new THREE7.MeshStandardMaterial({ vertexColors: true, metalness: 0.24, roughness: 0.69 });
+var gleam = new THREE7.MeshStandardMaterial({ vertexColors: true, metalness: 0.38, roughness: 0.45 });
+var lumen = new THREE7.MeshBasicMaterial({ vertexColors: true });
 var prefabs = /* @__PURE__ */ new Map();
-var color = new THREE6.Color();
-var pos = new THREE6.Vector3();
-var size = new THREE6.Vector3();
-var rot = new THREE6.Quaternion();
-var euler = new THREE6.Euler();
-var transform = new THREE6.Matrix4();
+var color = new THREE7.Color();
+var pos = new THREE7.Vector3();
+var size = new THREE7.Vector3();
+var rot = new THREE7.Quaternion();
+var euler = new THREE7.Euler();
+var transform = new THREE7.Matrix4();
 var Sculpture = class {
   constructor(group) {
     this.group = group;
@@ -7452,7 +7563,7 @@ var Sculpture = class {
       tint[i + 1] = color.g;
       tint[i + 2] = color.b;
     }
-    shape.setAttribute("color", new THREE6.BufferAttribute(tint, 3));
+    shape.setAttribute("color", new THREE7.BufferAttribute(tint, 3));
     shape.deleteAttribute("uv");
     pos.set(...at);
     size.set(...scale);
@@ -7462,7 +7573,7 @@ var Sculpture = class {
   }
   // A tapered plate has actual chamfered edges rather than a painted border.
   box(at, scale, tone, rotation = [0, 0, 0], layer = 0) {
-    const shape = new THREE6.Shape();
+    const shape = new THREE7.Shape();
     shape.moveTo(-0.42, -0.5);
     shape.lineTo(0.42, -0.5);
     shape.lineTo(0.5, -0.42);
@@ -7472,33 +7583,33 @@ var Sculpture = class {
     shape.lineTo(-0.5, 0.42);
     shape.lineTo(-0.5, -0.42);
     shape.closePath();
-    const g = new THREE6.ExtrudeGeometry(shape, { depth: 0.9, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.043, bevelSegments: 1, curveSegments: 1 });
+    const g = new THREE7.ExtrudeGeometry(shape, { depth: 0.9, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.043, bevelSegments: 1, curveSegments: 1 });
     g.translate(0, 0, -0.45);
     this.put(g, at, scale, rotation, tone, layer);
   }
   cyl(at, top, bottom, height, tone, sides = 10, rotation = [0, 0, 0], layer = 0) {
-    this.put(new THREE6.CylinderGeometry(top, bottom, height, sides), at, [1, 1, 1], rotation, tone, layer);
+    this.put(new THREE7.CylinderGeometry(top, bottom, height, sides), at, [1, 1, 1], rotation, tone, layer);
   }
   gem(at, scale, tone, rotation = [0, 0, 0], layer = 0) {
-    this.put(new THREE6.OctahedronGeometry(1, 0), at, scale, rotation, tone, layer);
+    this.put(new THREE7.OctahedronGeometry(1, 0), at, scale, rotation, tone, layer);
   }
   egg(at, scale, tone, rotation = [0, 0, 0], layer = 0) {
-    this.put(new THREE6.SphereGeometry(1, 10, 7), at, scale, rotation, tone, layer);
+    this.put(new THREE7.SphereGeometry(1, 10, 7), at, scale, rotation, tone, layer);
   }
   ring(at, radius, tube, tone, rotation = [0, 0, 0], layer = 1) {
-    this.put(new THREE6.TorusGeometry(radius, tube, 6, 21), at, [1, 1, 1], rotation, tone, layer);
+    this.put(new THREE7.TorusGeometry(radius, tube, 6, 21), at, [1, 1, 1], rotation, tone, layer);
   }
   line(from, to, radius, tone, layer = 0) {
-    const a = new THREE6.Vector3(...from), b = new THREE6.Vector3(...to);
+    const a = new THREE7.Vector3(...from), b = new THREE7.Vector3(...to);
     const delta = b.clone().sub(a);
-    rot.setFromUnitVectors(new THREE6.Vector3(0, 1, 0), delta.clone().normalize());
+    rot.setFromUnitVectors(new THREE7.Vector3(0, 1, 0), delta.clone().normalize());
     euler.setFromQuaternion(rot);
     this.cyl(a.add(b).multiplyScalar(0.5).toArray(), radius * 0.91, radius, delta.length(), tone, 7, [euler.x, euler.y, euler.z], layer);
   }
   finish() {
     this.batches.forEach((batch, i) => {
       if (!batch.length) return;
-      const mesh = new THREE6.Mesh(mergeGeometries(batch), [solid, gleam, lumen][i]);
+      const mesh = new THREE7.Mesh(mergeGeometries(batch), [solid, gleam, lumen][i]);
       mesh.castShadow = i !== 2;
       mesh.receiveShadow = i !== 2;
       this.group.add(mesh);
@@ -7507,7 +7618,7 @@ var Sculpture = class {
   }
 };
 function segment(parent, name, at) {
-  const g = new THREE6.Group();
+  const g = new THREE7.Group();
   g.name = name;
   g.position.set(...at);
   parent.add(g);
@@ -7526,7 +7637,7 @@ function foot(s, lv, hue, kind) {
 function towerDesign(id, lv) {
   const colors = { mortar: 16751186, venom: 9432974, solar: 16770944, wind: 8975866, arcane: 13210111 };
   if (!(id in colors)) return null;
-  const hue = colors[id], g = new THREE6.Group(), s = new Sculpture(g), upgrade = lv - 1;
+  const hue = colors[id], g = new THREE7.Group(), s = new Sculpture(g), upgrade = lv - 1;
   foot(s, lv, hue, id);
   const height = id === "mortar" ? 0.52 : id === "venom" ? 0.74 : 1.04;
   const spin = new Sculpture(segment(g, "CampaignRotor", [0, height, 0]));
@@ -7640,7 +7751,7 @@ function enemyDesign(role) {
   const tones = hues[role];
   if (!tones) return null;
   const [main, trim, lit] = tones;
-  const g = new THREE6.Group();
+  const g = new THREE7.Group();
   const spine = segment(g, "Torso", [0, 0.48, 0]);
   const s = new Sculpture(spine);
   if (role === "burrower") {
@@ -7762,7 +7873,7 @@ function makeCampaignEnemy(role) {
   return prefabs.get(key2).clone(true);
 }
 function bossDesign(ability, lit) {
-  const g = new THREE6.Group();
+  const g = new THREE7.Group();
   const armor = ability === "armor", brood = ability === "swarm";
   const main = armor ? 5523785 : brood ? 4209245 : 4938351;
   const trim = armor ? 11633234 : brood ? 10974597 : 11573616;
@@ -7883,6 +7994,7 @@ var GameController = class {
     __publicField(this, "pulseVfx", []);
     __publicField(this, "lightningVfx", []);
     __publicField(this, "sparks", []);
+    __publicField(this, "waveRouteVisual");
     __publicField(this, "rangeGroup");
     __publicField(this, "rangeFill");
     __publicField(this, "rangeFillMat");
@@ -7897,8 +8009,8 @@ var GameController = class {
     __publicField(this, "coreHitFlash", 0);
     __publicField(this, "hudDirty", true);
     __publicField(this, "lastHudPush", 0);
-    __publicField(this, "tmpVec", new THREE7.Vector3());
-    __publicField(this, "tmpTan", new THREE7.Vector3());
+    __publicField(this, "tmpVec", new THREE8.Vector3());
+    __publicField(this, "tmpTan", new THREE8.Vector3());
     this.scene = scene;
     this.camera = camera;
     this.assets = assets;
@@ -7915,24 +8027,25 @@ var GameController = class {
     this.coreHp = this.stageConfig.maxCoreHp;
     this.world = this.buildWorldForStage(initialStageId);
     this.world.setLowFx(this.lowFx);
-    this.rangeGroup = new THREE7.Group();
+    this.waveRouteVisual = new WaveRouteVisual(scene);
+    this.rangeGroup = new THREE8.Group();
     this.rangeGroup.visible = false;
     this.scene.add(this.rangeGroup);
-    this.rangeFillMat = new THREE7.MeshBasicMaterial({
+    this.rangeFillMat = new THREE8.MeshBasicMaterial({
       color: 16569165,
       transparent: true,
       opacity: 0.13,
-      side: THREE7.DoubleSide,
+      side: THREE8.DoubleSide,
       depthWrite: false
     });
-    this.rangeFill = new THREE7.Mesh(new THREE7.CircleGeometry(1, 48), this.rangeFillMat);
+    this.rangeFill = new THREE8.Mesh(new THREE8.CircleGeometry(1, 48), this.rangeFillMat);
     this.rangeFill.rotation.x = -Math.PI / 2;
     this.rangeGroup.add(this.rangeFill);
-    this.rangeOutlineMat = new THREE7.MeshBasicMaterial({
+    this.rangeOutlineMat = new THREE8.MeshBasicMaterial({
       color: 16569165,
       transparent: true,
       opacity: 0.88,
-      side: THREE7.DoubleSide,
+      side: THREE8.DoubleSide,
       depthWrite: false
     });
     this.rangeShapes = Object.fromEntries(TOWER_ORDER.map((id) => [id, this.createTowerRangeShape(id, this.rangeOutlineMat)]));
@@ -7940,43 +8053,43 @@ var GameController = class {
       grp.visible = false;
       this.rangeGroup.add(grp);
     }
-    this.upgradeOutlineMat = new THREE7.MeshBasicMaterial({
+    this.upgradeOutlineMat = new THREE8.MeshBasicMaterial({
       color: 6809849,
       transparent: true,
       opacity: 0.55,
-      side: THREE7.DoubleSide,
+      side: THREE8.DoubleSide,
       depthWrite: false
     });
-    this.upgradeOutline = new THREE7.Mesh(new THREE7.RingGeometry(0.97, 1, 56), this.upgradeOutlineMat);
+    this.upgradeOutline = new THREE8.Mesh(new THREE8.RingGeometry(0.97, 1, 56), this.upgradeOutlineMat);
     this.upgradeOutline.rotation.x = -Math.PI / 2;
     this.upgradeOutline.position.y = 0.015;
     this.upgradeOutline.visible = false;
     this.rangeGroup.add(this.upgradeOutline);
-    this.selectedRingGroup = new THREE7.Group();
+    this.selectedRingGroup = new THREE8.Group();
     this.selectedRingGroup.visible = false;
     this.scene.add(this.selectedRingGroup);
-    this.selectedRingMat = new THREE7.MeshBasicMaterial({
+    this.selectedRingMat = new THREE8.MeshBasicMaterial({
       color: 16569165,
       transparent: true,
       opacity: 0.92,
-      side: THREE7.DoubleSide,
+      side: THREE8.DoubleSide,
       depthWrite: false
     });
-    this.selectedRingInner = new THREE7.Mesh(new THREE7.RingGeometry(0.86, 1.02, 8), this.selectedRingMat);
+    this.selectedRingInner = new THREE8.Mesh(new THREE8.RingGeometry(0.86, 1.02, 8), this.selectedRingMat);
     this.selectedRingInner.rotation.x = -Math.PI / 2;
     this.selectedRingGroup.add(this.selectedRingInner);
-    this.selectedRingPips = new THREE7.Group();
-    const pipShape = new THREE7.Shape();
+    this.selectedRingPips = new THREE8.Group();
+    const pipShape = new THREE8.Shape();
     pipShape.moveTo(0, 0.22);
     pipShape.lineTo(0.14, 0);
     pipShape.lineTo(0, -0.14);
     pipShape.lineTo(-0.14, 0);
     pipShape.closePath();
-    const pipGeo = new THREE7.ShapeGeometry(pipShape);
+    const pipGeo = new THREE8.ShapeGeometry(pipShape);
     pipGeo.rotateX(-Math.PI / 2);
     for (let i = 0; i < 4; i++) {
       const ang = i * Math.PI / 2;
-      const pip = new THREE7.Mesh(pipGeo, this.selectedRingMat);
+      const pip = new THREE8.Mesh(pipGeo, this.selectedRingMat);
       pip.position.set(Math.sin(ang) * 1.15, 0.01, Math.cos(ang) * 1.15);
       pip.rotation.y = ang;
       this.selectedRingPips.add(pip);
@@ -7985,97 +8098,97 @@ var GameController = class {
     this.syncActiveLanesVisual();
   }
   createTowerRangeShape(towerId, mat) {
-    const g = new THREE7.Group();
+    const g = new THREE8.Group();
     g.position.y = 0.012;
     if (towerId === "arrow") {
-      const ring = new THREE7.Mesh(new THREE7.RingGeometry(0.955, 1, 56), mat);
+      const ring = new THREE8.Mesh(new THREE8.RingGeometry(0.955, 1, 56), mat);
       ring.rotation.x = -Math.PI / 2;
       g.add(ring);
-      const tri = new THREE7.Shape();
+      const tri = new THREE8.Shape();
       tri.moveTo(-0.045, 0.99);
       tri.lineTo(0.045, 0.99);
       tri.lineTo(0, 1.08);
       tri.closePath();
-      const triGeo = new THREE7.ShapeGeometry(tri);
+      const triGeo = new THREE8.ShapeGeometry(tri);
       triGeo.rotateX(-Math.PI / 2);
       for (let i = 0; i < 8; i++) {
-        const m = new THREE7.Mesh(triGeo, mat);
+        const m = new THREE8.Mesh(triGeo, mat);
         m.rotation.y = i * Math.PI / 4;
         g.add(m);
       }
     } else if (towerId === "frost") {
-      const hex = new THREE7.Mesh(new THREE7.RingGeometry(0.94, 1, 6), mat);
+      const hex = new THREE8.Mesh(new THREE8.RingGeometry(0.94, 1, 6), mat);
       hex.rotation.x = -Math.PI / 2;
       g.add(hex);
-      const hexInner = new THREE7.Mesh(new THREE7.RingGeometry(0.86, 0.89, 6), mat);
+      const hexInner = new THREE8.Mesh(new THREE8.RingGeometry(0.86, 0.89, 6), mat);
       hexInner.rotation.x = -Math.PI / 2;
       g.add(hexInner);
-      const dia = new THREE7.Shape();
+      const dia = new THREE8.Shape();
       dia.moveTo(0, 0.98);
       dia.lineTo(0.045, 1.04);
       dia.lineTo(0, 1.1);
       dia.lineTo(-0.045, 1.04);
       dia.closePath();
-      const diaGeo = new THREE7.ShapeGeometry(dia);
+      const diaGeo = new THREE8.ShapeGeometry(dia);
       diaGeo.rotateX(-Math.PI / 2);
       for (let i = 0; i < 6; i++) {
-        const m = new THREE7.Mesh(diaGeo, mat);
+        const m = new THREE8.Mesh(diaGeo, mat);
         m.rotation.y = i * Math.PI / 3;
         g.add(m);
       }
     } else if (towerId === "thunder") {
-      const sq1 = new THREE7.Mesh(new THREE7.RingGeometry(0.94, 0.99, 4), mat);
+      const sq1 = new THREE8.Mesh(new THREE8.RingGeometry(0.94, 0.99, 4), mat);
       sq1.rotation.x = -Math.PI / 2;
       g.add(sq1);
-      const sq2 = new THREE7.Mesh(new THREE7.RingGeometry(0.94, 0.99, 4), mat);
+      const sq2 = new THREE8.Mesh(new THREE8.RingGeometry(0.94, 0.99, 4), mat);
       sq2.rotation.x = -Math.PI / 2;
       sq2.rotation.z = Math.PI / 4;
       g.add(sq2);
-      const spike = new THREE7.Shape();
+      const spike = new THREE8.Shape();
       spike.moveTo(-0.032, 0.96);
       spike.lineTo(0.032, 0.96);
       spike.lineTo(0, 1.11);
       spike.closePath();
-      const spikeGeo = new THREE7.ShapeGeometry(spike);
+      const spikeGeo = new THREE8.ShapeGeometry(spike);
       spikeGeo.rotateX(-Math.PI / 2);
       for (let i = 0; i < 8; i++) {
-        const m = new THREE7.Mesh(spikeGeo, mat);
+        const m = new THREE8.Mesh(spikeGeo, mat);
         m.rotation.y = i * Math.PI / 4;
         g.add(m);
       }
     } else if (towerId === "blade") {
-      const ring = new THREE7.Mesh(new THREE7.RingGeometry(0.95, 1, 32), mat);
+      const ring = new THREE8.Mesh(new THREE8.RingGeometry(0.95, 1, 32), mat);
       ring.rotation.x = -Math.PI / 2;
       g.add(ring);
-      const tooth = new THREE7.Shape();
+      const tooth = new THREE8.Shape();
       tooth.moveTo(-0.06, 0.98);
       tooth.lineTo(0.02, 0.98);
       tooth.lineTo(0.09, 1.09);
       tooth.closePath();
-      const toothGeo = new THREE7.ShapeGeometry(tooth);
+      const toothGeo = new THREE8.ShapeGeometry(tooth);
       toothGeo.rotateX(-Math.PI / 2);
       for (let i = 0; i < 8; i++) {
-        const m = new THREE7.Mesh(toothGeo, mat);
+        const m = new THREE8.Mesh(toothGeo, mat);
         m.rotation.y = i * Math.PI / 4;
         g.add(m);
       }
     } else {
-      const outer = new THREE7.Mesh(new THREE7.RingGeometry(0.96, 1, 56), mat);
+      const outer = new THREE8.Mesh(new THREE8.RingGeometry(0.96, 1, 56), mat);
       outer.rotation.x = -Math.PI / 2;
       g.add(outer);
-      const inner = new THREE7.Mesh(new THREE7.RingGeometry(0.84, 0.875, 56), mat);
+      const inner = new THREE8.Mesh(new THREE8.RingGeometry(0.84, 0.875, 56), mat);
       inner.rotation.x = -Math.PI / 2;
       g.add(inner);
-      const bar = new THREE7.Shape();
+      const bar = new THREE8.Shape();
       bar.moveTo(-0.018, 0.87);
       bar.lineTo(0.018, 0.87);
       bar.lineTo(0.018, 1.04);
       bar.lineTo(-0.018, 1.04);
       bar.closePath();
-      const barGeo = new THREE7.ShapeGeometry(bar);
+      const barGeo = new THREE8.ShapeGeometry(bar);
       barGeo.rotateX(-Math.PI / 2);
       for (let i = 0; i < 8; i++) {
-        const m = new THREE7.Mesh(barGeo, mat);
+        const m = new THREE8.Mesh(barGeo, mat);
         m.rotation.y = i * Math.PI / 4;
         g.add(m);
       }
@@ -8110,6 +8223,16 @@ var GameController = class {
       laneSet.add(grp.lane ?? 0);
     }
     this.world.setActiveLanes(Array.from(laneSet));
+  }
+  getUpcomingApproaches() {
+    return this.waveRouteVisual.root.visible ? getApproachPreview(this.stageConfig.waves, this.waveIndex) : [];
+  }
+  showUpcomingApproaches() {
+    this.waveRouteVisual.show(
+      this.world,
+      `${this.stageId}:${this.waveIndex}`,
+      getApproachPreview(this.stageConfig.waves, this.waveIndex)
+    );
   }
   setLowFx(enabled) {
     this.lowFx = enabled;
@@ -8181,6 +8304,7 @@ var GameController = class {
     this.coreHitFlash = 0;
     this.selectedSocketId = null;
     this.hideRangePreview();
+    this.waveRouteVisual.hide();
     this.syncFlankWarningVisual();
     this.syncActiveLanesVisual();
   }
@@ -8226,6 +8350,7 @@ var GameController = class {
     this.audio.play("ui");
     this.screen = "playing";
     this.waveClock.prepare(FIRST_WAVE_SECONDS);
+    this.showUpcomingApproaches();
     this.pushHud(true);
   }
   returnToTitle() {
@@ -8290,7 +8415,7 @@ var GameController = class {
         grp.scale.setScalar(radius);
       }
     }
-    const col = new THREE7.Color(colorHex);
+    const col = new THREE8.Color(colorHex);
     this.rangeFillMat.color.copy(col);
     this.rangeOutlineMat.color.copy(col);
     if (upgradeRadius && upgradeRadius > radius) {
@@ -8303,7 +8428,7 @@ var GameController = class {
     if (showSelectedRing || this.selectedSocketId === socketId) {
       this.selectedRingGroup.position.set(sock.x, sockVisual.rangePreviewY + 0.015, sock.z);
       const built = this.towers.get(socketId);
-      const selCol = built ? new THREE7.Color(TOWERS[built.towerId].accentColor) : col;
+      const selCol = built ? new THREE8.Color(TOWERS[built.towerId].accentColor) : col;
       this.selectedRingMat.color.copy(selCol);
       this.selectedRingGroup.visible = true;
     } else {
@@ -8424,13 +8549,13 @@ var GameController = class {
     });
     let bellBuffRing = null;
     if (towerId !== "bell") {
-      bellBuffRing = new THREE7.Mesh(
-        new THREE7.RingGeometry(0.72, 0.86, 28),
-        new THREE7.MeshBasicMaterial({
+      bellBuffRing = new THREE8.Mesh(
+        new THREE8.RingGeometry(0.72, 0.86, 28),
+        new THREE8.MeshBasicMaterial({
           color: 16498468,
           transparent: true,
           opacity: 0.72,
-          side: THREE7.DoubleSide,
+          side: THREE8.DoubleSide,
           depthWrite: false
         })
       );
@@ -8498,6 +8623,7 @@ var GameController = class {
     }
     this.pendingSpawns.sort((a, b) => a.spawnAt - b.spawnAt);
     this.waveActive = true;
+    this.waveRouteVisual.hide();
     this.waveClock.clear();
     this.syncFlankWarningVisual();
     this.syncActiveLanesVisual();
@@ -8640,7 +8766,7 @@ var GameController = class {
       }
       this.world.samplePath(e.progress, e.lane, this.tmpVec, this.tmpTan);
       if (e.role === "mist_beast") {
-        const dot = THREE7.MathUtils.clamp(
+        const dot = THREE8.MathUtils.clamp(
           e.prevTan.x * this.tmpTan.x + e.prevTan.z * this.tmpTan.z,
           -1,
           1
@@ -8934,9 +9060,9 @@ var GameController = class {
       const proj = this.arrows[i];
       const target = this.enemies.find((e) => e.id === proj.targetId);
       if (target) {
-        proj.lastTargetPos.copy(target.pos).add(new THREE7.Vector3(0, 0.55, 0));
+        proj.lastTargetPos.copy(target.pos).add(new THREE8.Vector3(0, 0.55, 0));
       }
-      const delta = new THREE7.Vector3().subVectors(proj.lastTargetPos, proj.pos);
+      const delta = new THREE8.Vector3().subVectors(proj.lastTargetPos, proj.pos);
       const dist = delta.length();
       const stepDist = proj.speed * dt;
       if (dist <= stepDist + 0.15) {
@@ -8973,6 +9099,7 @@ var GameController = class {
         this.audio.play("victory");
       } else {
         this.waveClock.prepare(INTERMISSION_SECONDS);
+        this.showUpcomingApproaches();
         this.audio.play("build");
       }
       this.hudDirty = true;
@@ -9001,7 +9128,7 @@ var GameController = class {
       if (e.sprintTimer <= 0) {
         e.sprintState = "sprint";
         e.sprintTimer = 1.15;
-        this.spawnImpactSparks(e.pos.clone().add(new THREE7.Vector3(0, 0.35, 0)), 12248829, 6);
+        this.spawnImpactSparks(e.pos.clone().add(new THREE8.Vector3(0, 0.35, 0)), 12248829, 6);
       }
       return 0.6;
     }
@@ -9070,30 +9197,30 @@ var GameController = class {
     this.world.samplePath(progress, lane, this.tmpVec, this.tmpTan);
     model.position.copy(this.tmpVec);
     this.scene.add(model);
-    const hpBarGroup = new THREE7.Group();
+    const hpBarGroup = new THREE8.Group();
     const barY = role === "boss" ? 3.2 : role === "shield" || role === "mirror_shield" ? 1.98 : role === "mist_beast" ? 1.35 : role === "swarm" ? 1.05 : 1.65;
     hpBarGroup.position.set(0, barY, 0);
     model.add(hpBarGroup);
     const barW = role === "boss" ? 2.2 : 1.1;
-    const bg = new THREE7.Mesh(
-      new THREE7.PlaneGeometry(barW + 0.08, 0.16),
-      new THREE7.MeshBasicMaterial({ color: 988970, transparent: true, opacity: 0.85, side: THREE7.DoubleSide })
+    const bg = new THREE8.Mesh(
+      new THREE8.PlaneGeometry(barW + 0.08, 0.16),
+      new THREE8.MeshBasicMaterial({ color: 988970, transparent: true, opacity: 0.85, side: THREE8.DoubleSide })
     );
     hpBarGroup.add(bg);
-    const hpFillMat = new THREE7.MeshBasicMaterial({ color: 16281969, side: THREE7.DoubleSide });
-    const hpFill = new THREE7.Mesh(new THREE7.PlaneGeometry(barW, 0.1), hpFillMat);
+    const hpFillMat = new THREE8.MeshBasicMaterial({ color: 16281969, side: THREE8.DoubleSide });
+    const hpFill = new THREE8.Mesh(new THREE8.PlaneGeometry(barW, 0.1), hpFillMat);
     hpFill.position.z = 0.01;
     hpBarGroup.add(hpFill);
     if (role !== "boss" && role !== "shield" && role !== "mirror_shield") {
       hpBarGroup.visible = false;
     }
-    const armorBreakRing = new THREE7.Mesh(
-      new THREE7.RingGeometry(0.46, 0.62, 16),
-      new THREE7.MeshBasicMaterial({
+    const armorBreakRing = new THREE8.Mesh(
+      new THREE8.RingGeometry(0.46, 0.62, 16),
+      new THREE8.MeshBasicMaterial({
         color: 16486972,
         transparent: true,
         opacity: 0.85,
-        side: THREE7.DoubleSide,
+        side: THREE8.DoubleSide,
         depthWrite: false
       })
     );
@@ -9103,13 +9230,13 @@ var GameController = class {
     model.add(armorBreakRing);
     let shieldOpenRing = null;
     if (role === "mirror_shield") {
-      shieldOpenRing = new THREE7.Mesh(
-        new THREE7.RingGeometry(0.58, 0.78, 8),
-        new THREE7.MeshBasicMaterial({
+      shieldOpenRing = new THREE8.Mesh(
+        new THREE8.RingGeometry(0.58, 0.78, 8),
+        new THREE8.MeshBasicMaterial({
           color: 16498468,
           transparent: true,
           opacity: 0.88,
-          side: THREE7.DoubleSide,
+          side: THREE8.DoubleSide,
           depthWrite: false
         })
       );
@@ -9120,13 +9247,13 @@ var GameController = class {
     }
     let beastSprintRing = null;
     if (role === "mist_beast") {
-      beastSprintRing = new THREE7.Mesh(
-        new THREE7.RingGeometry(0.52, 0.74, 6),
-        new THREE7.MeshBasicMaterial({
+      beastSprintRing = new THREE8.Mesh(
+        new THREE8.RingGeometry(0.52, 0.74, 6),
+        new THREE8.MeshBasicMaterial({
           color: 6809849,
           transparent: true,
           opacity: 0.82,
-          side: THREE7.DoubleSide,
+          side: THREE8.DoubleSide,
           depthWrite: false
         })
       );
@@ -9139,9 +9266,9 @@ var GameController = class {
     let bossAuraMesh = null;
     if (role === "boss") {
       const wardCol = this.stageConfig.bossAccent ?? (this.stageId === "plum_pass" ? 16478597 : 3718648);
-      bossShieldMesh = new THREE7.Mesh(
-        new THREE7.IcosahedronGeometry(1.75, 1),
-        new THREE7.MeshBasicMaterial({
+      bossShieldMesh = new THREE8.Mesh(
+        new THREE8.IcosahedronGeometry(1.75, 1),
+        new THREE8.MeshBasicMaterial({
           color: wardCol,
           wireframe: true,
           transparent: true,
@@ -9151,13 +9278,13 @@ var GameController = class {
       bossShieldMesh.position.y = 1.3;
       bossShieldMesh.visible = false;
       model.add(bossShieldMesh);
-      bossAuraMesh = new THREE7.Mesh(
-        new THREE7.RingGeometry(1.35, 1.75, 24),
-        new THREE7.MeshBasicMaterial({
+      bossAuraMesh = new THREE8.Mesh(
+        new THREE8.RingGeometry(1.35, 1.75, 24),
+        new THREE8.MeshBasicMaterial({
           color: 16498468,
           transparent: true,
           opacity: 0.78,
-          side: THREE7.DoubleSide
+          side: THREE8.DoubleSide
         })
       );
       bossAuraMesh.rotation.x = -Math.PI / 2;
@@ -9262,7 +9389,7 @@ var GameController = class {
       for (const ally of allies) {
         const healing = (ally.poisonTimer > 0 ? 0.3 : 1) * Math.min(31, ally.maxHp * 0.22);
         ally.hp = Math.min(ally.maxHp, ally.hp + healing);
-        if (!this.lowFx) this.spawnLightningArc(e.pos.clone().add(new THREE7.Vector3(0, 1, 0)), ally.pos.clone().add(new THREE7.Vector3(0, 0.7, 0)), 10285993);
+        if (!this.lowFx) this.spawnLightningArc(e.pos.clone().add(new THREE8.Vector3(0, 1, 0)), ally.pos.clone().add(new THREE8.Vector3(0, 0.7, 0)), 10285993);
       }
       if (allies.length) this.spawnPulseRing(e.pos.x, e.pos.y + 0.08, e.pos.z, 3.25, 10285993, 0.48, 0.56);
     }
@@ -9298,8 +9425,8 @@ var GameController = class {
   }
   fireCampaignTower(t, sock, baseY, spec) {
     const id = t.towerId;
-    const tone = new THREE7.Color(TOWERS[id].accentColor).getHex();
-    const origin = new THREE7.Vector3(sock.x, baseY + 1.42, sock.z);
+    const tone = new THREE8.Color(TOWERS[id].accentColor).getHex();
+    const origin = new THREE8.Vector3(sock.x, baseY + 1.42, sock.z);
     if (id === "wind") {
       const crowd = this.findTargetsInRange(sock.x, sock.z, spec.range).filter((e) => !e.underground).sort((a, b) => b.progress - a.progress).slice(0, spec.targetLimit ?? 4);
       if (!crowd.length) return false;
@@ -9322,10 +9449,10 @@ var GameController = class {
     if (t.campaignRotor && (id === "mortar" || id === "solar")) t.campaignRotor.rotation.y = Math.atan2(target.pos.x - sock.x, target.pos.z - sock.z);
     if (id === "mortar") {
       const flight = 0.4 + Math.min(0.25, origin.distanceTo(target.pos) * 0.027);
-      const predicted = new THREE7.Vector3(), tangent = new THREE7.Vector3();
+      const predicted = new THREE8.Vector3(), tangent = new THREE8.Vector3();
       const ahead = Math.min(0.995, target.progress + ENEMIES[target.role].speed * (target.slowTimer > 0 ? 1 - target.slowPct : 1) * flight * 0.85 / this.world.getPathLength(target.lane));
       this.world.samplePath(ahead, target.lane, predicted, tangent);
-      const mesh = new THREE7.Mesh(new THREE7.SphereGeometry(0.11, 8, 6), new THREE7.MeshBasicMaterial({ color: tone }));
+      const mesh = new THREE8.Mesh(new THREE8.SphereGeometry(0.11, 8, 6), new THREE8.MeshBasicMaterial({ color: tone }));
       mesh.position.copy(origin);
       this.scene.add(mesh);
       this.mortarShots.push({ mesh, origin, destination: predicted, damage: spec.damage, radius: spec.splashRadius ?? 1.8, age: 0, flight });
@@ -9336,7 +9463,7 @@ var GameController = class {
       this.spawnPulseRing(target.pos.x, target.pos.y + 0.12, target.pos.z, spec.splashRadius ?? 1.3, tone, 0.52, 0.68);
       if (!this.lowFx) {
         this.spawnPulseRing(target.pos.x, target.pos.y + 0.38, target.pos.z, (spec.splashRadius ?? 1.3) * 0.82, tone, 0.84, 0.33);
-        this.spawnImpactSparks(target.pos.clone().add(new THREE7.Vector3(0, 0.45, 0)), tone, 3);
+        this.spawnImpactSparks(target.pos.clone().add(new THREE8.Vector3(0, 0.45, 0)), tone, 3);
       }
       for (const enemy of this.findTargetsInRange(target.pos.x, target.pos.z, spec.splashRadius ?? 1.3)) {
         enemy.poisonTimer = Math.max(enemy.poisonTimer, spec.poisonSeconds ?? 3);
@@ -9350,14 +9477,14 @@ var GameController = class {
       target.silenceTimer = Math.max(target.silenceTimer, spec.silenceSeconds ?? 2.4);
       target.underground = false;
       target.chargeTimer = 0;
-      this.spawnLightningArc(origin, target.pos.clone().add(new THREE7.Vector3(0, 0.75, 0)), tone);
+      this.spawnLightningArc(origin, target.pos.clone().add(new THREE8.Vector3(0, 0.75, 0)), tone);
       this.spawnPulseRing(target.pos.x, target.pos.y + 0.1, target.pos.z, 1.14, tone, 0.4, 0.78);
       this.applyDamage(target, spec.damage * (target.role === "burrower" ? 1.26 : 1), id, 0, 0);
       this.audio.play("thunder");
       return true;
     }
     if (id === "solar") {
-      const aim = target.pos.clone().add(new THREE7.Vector3(0, target.role === "glider" ? 1.6 : target.role === "boss" ? 1.5 : 0.81, 0));
+      const aim = target.pos.clone().add(new THREE8.Vector3(0, target.role === "glider" ? 1.6 : target.role === "boss" ? 1.5 : 0.81, 0));
       this.spawnSolarBeam(origin, aim, tone);
       if (!this.lowFx) this.spawnImpactSparks(aim, tone, 4);
       this.applyDamage(target, spec.damage * (this.targetScore(target, id) > 1.49 ? spec.eliteMult ?? 1.3 : 1), id, 0, 0);
@@ -9413,22 +9540,22 @@ var GameController = class {
   }
   fireArrow(sock, baseY, target, spec) {
     this.audio.play("arrow");
-    const boltGroup = new THREE7.Group();
-    const shaft = new THREE7.Mesh(
-      new THREE7.CylinderGeometry(0.035, 0.035, 0.65, 6),
-      new THREE7.MeshBasicMaterial({ color: spec.level === 3 ? 6809849 : 16639626 })
+    const boltGroup = new THREE8.Group();
+    const shaft = new THREE8.Mesh(
+      new THREE8.CylinderGeometry(0.035, 0.035, 0.65, 6),
+      new THREE8.MeshBasicMaterial({ color: spec.level === 3 ? 6809849 : 16639626 })
     );
     shaft.rotation.x = Math.PI / 2;
     boltGroup.add(shaft);
     const startY = baseY + 1.65 + (spec.level - 1) * 0.25;
-    const pos2 = new THREE7.Vector3(sock.x, startY, sock.z);
+    const pos2 = new THREE8.Vector3(sock.x, startY, sock.z);
     boltGroup.position.copy(pos2);
     this.scene.add(boltGroup);
     this.arrows.push({
       mesh: boltGroup,
       pos: pos2,
       targetId: target.id,
-      lastTargetPos: target.pos.clone().add(new THREE7.Vector3(0, 0.55, 0)),
+      lastTargetPos: target.pos.clone().add(new THREE8.Vector3(0, 0.55, 0)),
       damage: spec.damage,
       armorBreak: spec.armorBreak ?? 0,
       armorBreakDuration: spec.armorBreakDuration ?? 2.2,
@@ -9480,10 +9607,10 @@ var GameController = class {
       hitIds.add(next.id);
       curr = next;
     }
-    let prevPt = new THREE7.Vector3(sock.x, baseY + 1.9, sock.z);
+    let prevPt = new THREE8.Vector3(sock.x, baseY + 1.9, sock.z);
     let dmg = spec.damage;
     for (const e of chain) {
-      const targetPt = new THREE7.Vector3(e.pos.x, e.pos.y + 0.65, e.pos.z);
+      const targetPt = new THREE8.Vector3(e.pos.x, e.pos.y + 0.65, e.pos.z);
       this.spawnLightningArc(prevPt, targetPt, spec.level === 3 ? 14739455 : 12891645);
       this.spawnImpactSparks(targetPt, 12891645, 5);
       if (spec.stunDuration && e.role !== "boss") {
@@ -9500,7 +9627,7 @@ var GameController = class {
     const breakPct = spec.armorBreak ?? 0.25;
     const breakDur = spec.armorBreakDuration ?? 3.4;
     for (const e of targets) {
-      this.spawnImpactSparks(e.pos.clone().add(new THREE7.Vector3(0, 0.5, 0)), 16486972, 3);
+      this.spawnImpactSparks(e.pos.clone().add(new THREE8.Vector3(0, 0.5, 0)), 16486972, 3);
       this.applyDamage(e, spec.damage, "blade", breakPct, breakDur);
     }
   }
@@ -9561,7 +9688,7 @@ var GameController = class {
       this.gold += spec.gold;
       this.kills += 1;
       this.audio.play("defeat");
-      this.spawnImpactSparks(enemy.pos.clone().add(new THREE7.Vector3(0, 0.6, 0)), 6809849, 8);
+      this.spawnImpactSparks(enemy.pos.clone().add(new THREE8.Vector3(0, 0.6, 0)), 6809849, 8);
       this.scene.remove(enemy.model);
       const idx = this.enemies.indexOf(enemy);
       if (idx !== -1) this.enemies.splice(idx, 1);
@@ -9575,21 +9702,21 @@ var GameController = class {
     }
   }
   spawnBuildBurst(origin, colorHex) {
-    const col = new THREE7.Color(colorHex).getHex();
+    const col = new THREE8.Color(colorHex).getHex();
     this.spawnPulseRing(origin.x, origin.y + 0.35, origin.z, 1.85, col, 0.38);
     if (!this.lowFx) {
-      this.spawnImpactSparks(new THREE7.Vector3(origin.x, origin.y + 0.7, origin.z), col, 10);
+      this.spawnImpactSparks(new THREE8.Vector3(origin.x, origin.y + 0.7, origin.z), col, 10);
     }
   }
   spawnPulseRing(x, y, z, maxRadius, colorHex, duration, peakOpacity = 0.85) {
-    const mat = new THREE7.MeshBasicMaterial({
+    const mat = new THREE8.MeshBasicMaterial({
       color: colorHex,
       transparent: true,
       opacity: peakOpacity,
-      side: THREE7.DoubleSide,
+      side: THREE8.DoubleSide,
       depthWrite: false
     });
-    const mesh = new THREE7.Mesh(new THREE7.RingGeometry(0.84, 1, 40), mat);
+    const mesh = new THREE8.Mesh(new THREE8.RingGeometry(0.84, 1, 40), mat);
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(x, y, z);
     mesh.scale.setScalar(0.25);
@@ -9609,7 +9736,7 @@ var GameController = class {
     const segs = this.lowFx ? 3 : 6;
     for (let i = 0; i <= segs; i++) {
       const t = i / segs;
-      const p = new THREE7.Vector3().lerpVectors(a, b, t);
+      const p = new THREE8.Vector3().lerpVectors(a, b, t);
       if (i > 0 && i < segs) {
         p.x += (Math.random() - 0.5) * 0.45;
         p.y += (Math.random() - 0.5) * 0.35 + 0.15;
@@ -9617,22 +9744,22 @@ var GameController = class {
       }
       pts.push(p);
     }
-    const geo = new THREE7.BufferGeometry().setFromPoints(pts);
-    const mat = new THREE7.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
-    const line = new THREE7.Line(geo, mat);
+    const geo = new THREE8.BufferGeometry().setFromPoints(pts);
+    const mat = new THREE8.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
+    const line = new THREE8.Line(geo, mat);
     this.scene.add(line);
     this.lightningVfx.push({ line, mat, age: 0, maxAge: 0.18 });
   }
   spawnSolarBeam(start, end, color2) {
     const ray = end.clone().sub(start), len = ray.length();
     if (len < 0.1) return;
-    const geo = new THREE7.CylinderGeometry(0.034, 0.045, len, 6, 1, true);
-    const outer = new THREE7.CylinderGeometry(0.095, 0.11, len, 6, 1, true);
-    const core = new THREE7.Mesh(geo, new THREE7.MeshBasicMaterial({ color: 16773075, transparent: true, opacity: 0.94, depthWrite: false }));
-    const halo = new THREE7.Mesh(outer, new THREE7.MeshBasicMaterial({ color: color2, transparent: true, opacity: 0.64, blending: THREE7.AdditiveBlending, depthWrite: false }));
+    const geo = new THREE8.CylinderGeometry(0.034, 0.045, len, 6, 1, true);
+    const outer = new THREE8.CylinderGeometry(0.095, 0.11, len, 6, 1, true);
+    const core = new THREE8.Mesh(geo, new THREE8.MeshBasicMaterial({ color: 16773075, transparent: true, opacity: 0.94, depthWrite: false }));
+    const halo = new THREE8.Mesh(outer, new THREE8.MeshBasicMaterial({ color: color2, transparent: true, opacity: 0.64, blending: THREE8.AdditiveBlending, depthWrite: false }));
     for (const mesh of [core, halo]) {
       mesh.position.copy(start).addScaledVector(ray, 0.5);
-      mesh.quaternion.setFromUnitVectors(new THREE7.Vector3(0, 1, 0), ray.clone().normalize());
+      mesh.quaternion.setFromUnitVectors(new THREE8.Vector3(0, 1, 0), ray.clone().normalize());
       this.scene.add(mesh);
     }
     this.campaignBeams.push({ core, halo, age: 0 });
@@ -9647,14 +9774,14 @@ var GameController = class {
   spawnImpactSparks(origin, colorHex, count) {
     if (this.lowFx) return;
     for (let i = 0; i < count; i++) {
-      const mat = new THREE7.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 });
-      const mesh = new THREE7.Mesh(new THREE7.BoxGeometry(0.09, 0.09, 0.09), mat);
+      const mat = new THREE8.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9 });
+      const mesh = new THREE8.Mesh(new THREE8.BoxGeometry(0.09, 0.09, 0.09), mat);
       mesh.position.copy(origin);
       this.scene.add(mesh);
       this.sparks.push({
         mesh,
         mat,
-        vel: new THREE7.Vector3(
+        vel: new THREE8.Vector3(
           (Math.random() - 0.5) * 4.5,
           1.6 + Math.random() * 2.8,
           (Math.random() - 0.5) * 4.5
@@ -9793,7 +9920,7 @@ var GameController = class {
 };
 
 // src/hud.ts
-import * as THREE8 from "three";
+import * as THREE9 from "three";
 var LANE_PICTOGRAMS = {
   main: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 13L7 4L10 9L12 6L14 13H2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
   north: '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 13V3M8 3L4.5 6.5M8 3L11.5 6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -10278,7 +10405,7 @@ var HudController = class {
     if (isNarrow) return;
     const sock = this.game.stageConfig.sockets[this.lastSnap.selectedSocketId];
     if (!sock) return;
-    const pt = new THREE8.Vector3(sock.x, sock.y + 1, sock.z);
+    const pt = new THREE9.Vector3(sock.x, sock.y + 1, sock.z);
     pt.project(this.camera);
     const sx = (pt.x * 0.5 + 0.5) * window.innerWidth;
     const sy = (-pt.y * 0.5 + 0.5) * window.innerHeight;
@@ -10479,33 +10606,33 @@ async function bootstrap() {
   const rootEl = document.getElementById("game-root");
   const canvas = document.getElementById("game-canvas");
   const initialLowFx = loadLowFxPreference();
-  const renderer = new THREE9.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  const renderer = new THREE10.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, initialLowFx ? 1 : 1.25));
-  renderer.outputColorSpace = THREE9.SRGBColorSpace;
-  renderer.toneMapping = THREE9.ACESFilmicToneMapping;
+  renderer.outputColorSpace = THREE10.SRGBColorSpace;
+  renderer.toneMapping = THREE10.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.16;
   renderer.shadowMap.enabled = !initialLowFx;
-  renderer.shadowMap.type = THREE9.PCFShadowMap;
-  const scene = new THREE9.Scene();
-  scene.background = new THREE9.Color(989742);
-  const camera = new THREE9.PerspectiveCamera(36, 16 / 9, 0.5, 180);
+  renderer.shadowMap.type = THREE10.PCFShadowMap;
+  const scene = new THREE10.Scene();
+  scene.background = new THREE10.Color(989742);
+  const camera = new THREE10.PerspectiveCamera(36, 16 / 9, 0.5, 180);
   const initialStage = "snow_bastion";
   let activeStageConfig = STAGES[initialStage];
-  const lookTarget = new THREE9.Vector3(
+  const lookTarget = new THREE10.Vector3(
     activeStageConfig.cameraTarget.x,
     activeStageConfig.cameraTarget.y,
     activeStageConfig.cameraTarget.z
   );
-  const baseCamOffset = new THREE9.Vector3(
+  const baseCamOffset = new THREE10.Vector3(
     activeStageConfig.cameraOffset.x,
     activeStageConfig.cameraOffset.y,
     activeStageConfig.cameraOffset.z
   );
   let hud = null;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const previewOffset = new THREE9.Vector3();
-  const previewTarget = new THREE9.Vector3();
-  const worldUp = new THREE9.Vector3(0, 1, 0);
+  const previewOffset = new THREE10.Vector3();
+  const previewTarget = new THREE10.Vector3();
+  const worldUp = new THREE10.Vector3(0, 1, 0);
   let previewTime = 0;
   let wasPreview = false;
   let layoutZoom = 1;
@@ -10580,8 +10707,8 @@ async function bootstrap() {
   );
   hud = new HudController(game, audio, camera);
   hud.render(game.getHudSnapshot());
-  const raycaster = new THREE9.Raycaster();
-  const pointerNdc = new THREE9.Vector2();
+  const raycaster = new THREE10.Raycaster();
+  const pointerNdc = new THREE10.Vector2();
   const pickSocketId = (clientX, clientY) => {
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
@@ -10646,6 +10773,9 @@ async function bootstrap() {
       },
       get waveActive() {
         return game.waveActive;
+      },
+      get upcomingApproaches() {
+        return game.getUpcomingApproaches();
       },
       get prepRemaining() {
         return game.waveClock.remaining;
@@ -10719,7 +10849,7 @@ async function bootstrap() {
       return game.getEnemiesInfo();
     }
   };
-  const timer = new THREE9.Timer();
+  const timer = new THREE10.Timer();
   timer.connect(document);
   const loop = (time) => {
     requestAnimationFrame(loop);

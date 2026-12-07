@@ -193,6 +193,7 @@ export interface GameHandle {
     wave: number;
     waveActive: boolean;
     prepRemaining: number;
+    upcomingApproaches: ReturnType<typeof import("./waveRoutes").getApproachPreview>;
     lowFx: boolean;
     towersBuilt: number;
     enemiesAlive: number;

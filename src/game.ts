@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { FIRST_WAVE_SECONDS, INTERMISSION_SECONDS, WaveClock } from './waveClock';
+import { getApproachPreview } from './waveRoutes';
+import { WaveRouteVisual } from './waveRouteVisual';
 import {
   ENEMIES,
   SELL_REFUND_RATE,
@@ -226,6 +228,7 @@ export class GameController {
   private lightningVfx: LightningArcVfx[] = [];
   private sparks: SparkVfx[] = [];
 
+  private readonly waveRouteVisual: WaveRouteVisual;
   private rangeGroup: THREE.Group;
   private rangeFill: THREE.Mesh;
   private rangeFillMat: THREE.MeshBasicMaterial;
@@ -276,6 +279,7 @@ export class GameController {
     this.coreHp = this.stageConfig.maxCoreHp;
     this.world = this.buildWorldForStage(initialStageId);
     this.world.setLowFx(this.lowFx);
+    this.waveRouteVisual = new WaveRouteVisual(scene);
 
     // 3D Ground Range Preview Rings (each tower type gets distinct shape + tint)
     this.rangeGroup = new THREE.Group();
@@ -495,6 +499,17 @@ export class GameController {
     this.world.setActiveLanes(Array.from(laneSet));
   }
 
+  public getUpcomingApproaches() {
+    return this.waveRouteVisual.root.visible
+      ? getApproachPreview(this.stageConfig.waves, this.waveIndex)
+      : [];
+  }
+
+  private showUpcomingApproaches(): void {
+    this.waveRouteVisual.show(this.world, `${this.stageId}:${this.waveIndex}`,
+      getApproachPreview(this.stageConfig.waves, this.waveIndex));
+  }
+
   public setLowFx(enabled: boolean): void {
     this.lowFx = enabled;
     this.world.setLowFx(enabled);
@@ -574,6 +589,7 @@ export class GameController {
     this.coreHitFlash = 0;
     this.selectedSocketId = null;
     this.hideRangePreview();
+    this.waveRouteVisual.hide();
     this.syncFlankWarningVisual();
     this.syncActiveLanesVisual();
   }
@@ -625,6 +641,7 @@ export class GameController {
     this.audio.play('ui');
     this.screen = 'playing';
     this.waveClock.prepare(FIRST_WAVE_SECONDS);
+    this.showUpcomingApproaches();
     this.pushHud(true);
   }
 
@@ -940,6 +957,7 @@ export class GameController {
     this.pendingSpawns.sort((a, b) => a.spawnAt - b.spawnAt);
 
     this.waveActive = true;
+    this.waveRouteVisual.hide();
     this.waveClock.clear();
     this.syncFlankWarningVisual();
     this.syncActiveLanesVisual();
@@ -1477,6 +1495,7 @@ export class GameController {
         this.audio.play('victory');
       } else {
         this.waveClock.prepare(INTERMISSION_SECONDS);
+        this.showUpcomingApproaches();
         this.audio.play('build');
       }
       this.hudDirty = true;

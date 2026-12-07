@@ -212,6 +212,9 @@ async function bootstrap(): Promise<void> {
       get waveActive() {
         return game.waveActive;
       },
+      get upcomingApproaches() {
+        return game.getUpcomingApproaches();
+      },
       get prepRemaining() {
         return game.waveClock.remaining;
       },
