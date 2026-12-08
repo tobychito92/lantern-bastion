@@ -7,7 +7,7 @@
 ## 雪夜燈火更新
 - 選關改用三張新繪戰場插畫；HUD、圖鑑、建塔同結算統一成墨藍和暖金，以無框文字、圖示和圓角主按鈕為主。
 - 選關後先開即時 3D 戰場預覽，可以睇路線、築台同首波情報。部署前唔倒數、唔出怪。
-- 部署後首波有 14 秒，往後清完一波有 9 秒補塔或升級。2× 只加快戰鬥；暫停、開圖鑑、開選關或者離開分頁都唔扣準備時間。
+- 部署後首波有 14 秒，往後清完一波有 9 秒補塔或升級。2×／3× 只加快戰鬥；暫停、開圖鑑、開選關或者離開分頁都唔扣準備時間。
 - 手機或較慢裝置可以開「低特效」。減少動態效果嘅裝置設定亦會關閉預覽鏡頭掃動。
 
 ![新介面選關實拍](docs/previews/lantern-menu.jpg)
@@ -42,3 +42,11 @@ npm run test:browser
 
 ### CrazyGames Basic Launch
 `npm run build` then `python3 scripts/package-crazygames.py` produces an English-default, bilingual, ad-free and SDK-free ZIP with a root entry point. GitHub Pages keeps Traditional Chinese as its default. See [Basic Implementation](https://docs.crazygames.com/requirements/intro/) for the two launch phases.
+
+### 指揮台、塔專精同評級
+
+- 提前迎戰會按剩餘準備秒數給額外軍餉（每秒 1.5 金向下取整，最多 21）。自動開戰唔會領取獎勵。
+- 烽火令所有攻擊塔攻速 +35%，維持 6 秒，冷卻 34 個戰鬥秒；同鳴鐘唔疊加。額外鳴鐘塔每座遞增 20 金、上限 60 金，差價不計拆賣退款。
+- 塔選單顯示基礎單體 DPS、攻速、實際累計傷害。優先目標有最前、最高血、最快同破盾；本身會同時打圈內所有敵人嘅塔唔需要揀目標，冰封專精就可以揀定身優先。
+- 全部十款塔到 Lv.3 都有兩款永久二選一專精。雙路預告以移動光點指路；低特效／減少動態時保留靜態指引。
+- 戰役滿血三星，剩餘城門血量不少於六成兩星，其餘勝利一星。每關最高星級儲喺裝置，不會改寫舊有通關標記。無盡風雪獨立記錄波數。

@@ -1,5 +1,7 @@
 import { localize, onLocaleChange, tr } from './locale';
 import { EVOLUTIONS, evolutionChoices } from './evolutions';
+import { TARGET_MODES, BEACON_RATE } from './combatRules';
+import type { TargetMode } from './combatRules';
 import * as THREE from 'three';
 import {
   ENEMIES,
@@ -99,6 +101,10 @@ export class HudController {
   private waveCountdown = document.getElementById('wave-countdown')!;
   private waveTimeline = document.getElementById('wave-timeline')!;
   private btnSpeed = document.getElementById('btn-speed') as HTMLButtonElement;
+  private btnCallWave = document.getElementById('btn-call-wave') as HTMLButtonElement;
+  private btnBeacon = document.getElementById('btn-beacon') as HTMLButtonElement;
+  private endStars = document.getElementById('end-stars')!;
+  private towerStatsLine: HTMLElement | undefined;
   private btnPause = document.getElementById('btn-pause') as HTMLButtonElement;
   private btnGuide = document.getElementById('btn-guide') as HTMLButtonElement;
   private btnStageSelect = document.getElementById('btn-stage-select') as HTMLButtonElement;
@@ -227,6 +233,14 @@ export class HudController {
       else if (this.game.selectedSocketId !== null) this.game.selectSocket(null);
     });
 
+    this.btnCallWave.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.game.callWaveEarly();
+    });
+    this.btnBeacon.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.game.lightBeacon();
+    });
     this.btnSpeed.addEventListener('click', (e) => {
       e.stopPropagation();
       this.game.toggleSpeed();
@@ -365,7 +379,7 @@ export class HudController {
   }
 
   private renderStageGrids(snap: HudSnapshot): void {
-    const key = `${snap.stageId}|${STAGE_ORDER.map(id=>Number(Boolean(snap.completedStages[id]))).join('')}`;
+    const key = `${snap.stageId}|${STAGE_ORDER.map(id=>`${Number(Boolean(snap.completedStages[id]))}:${snap.stageStars[id] ?? 0}`).join('|')}`;
     if (key === this.lastStageCardsKey && this.titleStageGrid.children.length > 0 && this.modalStageGrid.children.length > 0) {
       return;
     }
@@ -388,7 +402,9 @@ export class HudController {
         card.innerHTML = `
           <img class="stage-art" src="assets/ui/${stageId}.webp" alt="" width="512" height="768" draggable="false" ${STAGE_ORDER.indexOf(stageId)>4?'loading="lazy"':''}>
           <span class="stage-chapter">${tr(`第 ${chapter} 幕`, `Chapter ${chapter}`)}</span>
-          ${cleared ? `<span class="stage-badge">✓ ${tr("已通關", "Cleared")}</span>` : ''}
+          ${snap.stageStars[stageId] ?
+            `<span class="stage-badge stage-stars" aria-label="${tr('最高星級','Best stars')} ${snap.stageStars[stageId]}/3">${'★'.repeat(snap.stageStars[stageId]!)}${'☆'.repeat(3-snap.stageStars[stageId]!)}</span>` :
+            cleared ? `<span class="stage-badge">✓ ${tr("已通關", "Cleared")}</span>` : ''}
           <span class="stage-card-copy">
             <strong class="stage-card-title">${localize(cfg.title)}</strong>
             <span class="stage-card-meta">${cfg.waves.length} ${tr("波", "waves")} · ${localize(STAGE_TERRAIN[stageId])}</span>
@@ -483,7 +499,20 @@ export class HudController {
     this.waveTimeline.style.transform = `scaleX(${snap.prepDuration > 0 ? snap.prepRemaining / snap.prepDuration : 0})`;
 
     this.btnSpeed.textContent = `${snap.speed}×`;
-    this.btnSpeed.classList.toggle('btn-active', snap.speed === 2);
+    this.btnSpeed.classList.toggle('btn-active', snap.speed > 1);
+    this.btnCallWave.hidden = !playing || snap.waveActive || snap.prepRemaining <= 0;
+    this.btnCallWave.disabled = snap.paused;
+    this.btnCallWave.textContent = tr('提前迎戰', 'Call wave') + (snap.callBonus > 0 ? ` +${snap.callBonus}◈` : '');
+    this.btnBeacon.hidden = !playing;
+    this.btnBeacon.disabled = snap.paused || !snap.waveActive || snap.beaconCooldown > 0;
+    this.btnBeacon.classList.toggle('is-lit', snap.beaconRemaining > 0);
+    this.btnBeacon.textContent = snap.beaconRemaining > 0
+      ? tr(`烽火 ${Math.ceil(snap.beaconRemaining)}秒`, `Beacon ${Math.ceil(snap.beaconRemaining)}s`)
+      : snap.beaconCooldown > 0
+        ? tr(`回氣 ${Math.ceil(snap.beaconCooldown)}秒`, `Beacon · ${Math.ceil(snap.beaconCooldown)}s`)
+        : tr('點烽火','Light beacon');
+    this.btnBeacon.title = tr(`全場攻擊塔攻速 +${BEACON_RATE*100}%；只在戰鬥時計時`, `+${BEACON_RATE*100}% attack speed for all attack towers; timers run during battles`);
+    this.btnBeacon.setAttribute('aria-label', this.btnBeacon.textContent + ' · ' + this.btnBeacon.title);
 
     this.btnPause.textContent = snap.paused ? tr("繼續","Resume") : tr("暫停","Pause");
     this.btnPause.classList.toggle('btn-active', snap.paused);
@@ -547,6 +576,11 @@ export class HudController {
         this.endSubtitle.textContent = cfg.defeatSubtitle;
         this.endDesc.textContent = localize(cfg.defeatDesc);
       }
+      this.endStars.hidden = snap.endless || snap.screen !== 'victory';
+      if (!this.endStars.hidden) {
+        this.endStars.textContent = '★'.repeat(snap.runStars) + '☆'.repeat(3 - snap.runStars);
+        this.endStars.setAttribute('aria-label', tr(`評級：${snap.runStars}／3 星。滿血三星，六成血或以上兩星。`, `Rating: ${snap.runStars}/3 stars. Full health earns three stars, at least 60% earns two.`));
+      }
       this.endWave.textContent = snap.endless ? String(snap.wavesDefended) : `${snap.wave}/${snap.totalWaves}`;
       this.endKills.textContent = String(snap.kills);
       this.endHp.textContent = String(snap.coreHp);
@@ -594,6 +628,19 @@ export class HudController {
     this.socketMenu.style.top = `${Math.round(top)}px`;
   }
 
+  private refreshTowerReadouts(t: NonNullable<ReturnType<GameController['getTowerAt']>>): void {
+    if (!this.towerStatsLine) return;
+    const stats = this.game.getTowerStats(t);
+    const bits = [
+      t.towerId === 'bell' ? tr(`鳴鐘 ${stats.attacksPerSecond.toFixed(2)}/秒`, `Chimes ${stats.attacksPerSecond.toFixed(2)}/s`)
+        : tr(`攻速 ${stats.attacksPerSecond.toFixed(2)}/秒`, `Rate ${stats.attacksPerSecond.toFixed(2)}/s`),
+      `DPS ${stats.dps.toFixed(1)}`,
+      tr(`累計傷害 ${Math.round(stats.damage)}`, `Damage dealt ${Math.round(stats.damage)}`),
+    ];
+    const out = bits.join(' · ');
+    if (this.towerStatsLine.textContent !== out) this.towerStatsLine.textContent = out;
+  }
+
   private renderSocketMenu(snap: HudSnapshot): void {
     if (snap.screen !== 'playing' || snap.selectedSocketId === null || this.guideModalOpen || this.stageModalOpen) {
       this.socketMenu.classList.remove('open');
@@ -603,10 +650,10 @@ export class HudController {
 
     const socketId = snap.selectedSocketId;
     const built = this.game.getTowerAt(socketId);
-    const info = built ? this.game.getTowersInfo().find((t) => t.socketId === socketId) : undefined;
-    const buffed = Boolean(info && info.bellBuffTimer > 0);
+    const buffed = Boolean(built && built.bellBuffTimer > 0);
     const key = `${snap.stageId}|${socketId}|${built ? `${built.towerId}_${built.level}_${built.evolution ?? ""}_${buffed ? 1 : 0}` : 'empty'}|${snap.gold}`;
     if (key === this.lastMenuKey && this.socketMenu.classList.contains('open')) {
+      if (built) this.refreshTowerReadouts(built);
       this.updateAnchoredMenuPosition();
       return;
     }
@@ -618,6 +665,7 @@ export class HudController {
       return;
     }
     this.socketMenu.innerHTML = '';
+    this.towerStatsLine = undefined;
 
     const header = document.createElement('div');
     header.className = 'menu-header';
@@ -648,7 +696,8 @@ export class HudController {
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'tower-card';
-        card.disabled = snap.gold < t1.cost;
+        const cost = this.game.getBuildPrice(tId);
+        card.disabled = snap.gold < cost;
         const statSummary =
           tId === 'bell'
             ? `${tr("範圍","Radius")} ${t1.range} • ${tr("提速","Speed")} +${Math.round((t1.buffRatePct ?? 0.15) * 100)}% • ${tr("持續","Duration")} ${t1.buffDuration}s`
@@ -659,10 +708,11 @@ export class HudController {
           <div class="tower-card-top">
             <span class="tower-name ${tId}"><span class="tower-symbol">${TOWER_PICTOGRAMS[tId]}</span>${localize(spec.title)}</span>
             <span class="tower-counter">${localize(spec.counterTag)}</span>
-            <span class="tower-cost">${t1.cost} ${tr("金","gold")}</span>
+            <span class="tower-cost">${cost} ${tr("金","gold")}</span>
           </div>
           <div class="tower-desc">${statSummary}</div>
           <div class="tower-desc">${localize(t1.desc)}</div>
+          ${cost > t1.cost ? `<div class="tower-desc">${tr(`重複鳴鐘費 +${cost-t1.cost}（拆塔唔退）`, `Extra chime +${cost-t1.cost} (non-refundable)`)}</div>` : ''}
         `;
         card.addEventListener('mouseenter', () => this.game.previewTowerRange(socketId, tId));
         card.addEventListener('focus', () => this.game.previewTowerRange(socketId, tId));
@@ -684,7 +734,7 @@ export class HudController {
       statsBox.className = 'upgrade-stats';
       statsBox.innerHTML = `
         <div>${tr("目前性能：","Current stats: ")}${formatTierStatsLine(built.towerId, curTier)}</div>
-        ${buffed ? `<div style="margin-top:3px;color:#fcd34d;font-weight:700">🔔 ${tr("鳴鐘鼓舞中：攻速 +15%","Bell buff: +15% attack speed")}</div>` : ''}
+        ${buffed ? `<div style="margin-top:3px;color:#fcd34d;font-weight:700">🔔 ${tr(`鳴鐘鼓舞：攻速 +${Math.round(built.bellBuffPct * 100)}%`,`Bell buff: +${Math.round(built.bellBuffPct * 100)}% attack speed`)}</div>` : ''}
         <div style="margin-top:4px;color:#e2e8f0">${
           nextTier
             ? tr(`下階「${localize(nextTier.name)}」：${localize(nextTier.desc)}`, `Next tier: ${localize(nextTier.name)}. ${localize(nextTier.desc)}`)
@@ -693,6 +743,30 @@ export class HudController {
         }</div>
       `;
       this.socketMenu.appendChild(statsBox);
+      this.towerStatsLine = document.createElement('div');
+      this.towerStatsLine.className = 'tower-live-stats';
+      this.towerStatsLine.title = tr('DPS 係單一目標基礎直接傷害；累計會計實際傷害，包括爆炸同毒傷。','DPS estimates base direct damage to one target; total counts actual damage, including splash and poison.');
+      this.socketMenu.appendChild(this.towerStatsLine);
+      this.refreshTowerReadouts(built);
+      if (built.towerId !== 'bell' && built.towerId !== 'blade' && (built.towerId !== 'frost' || built.evolution === 'icebind')) {
+        const label = document.createElement('label');
+        label.className = 'tower-target-mode';
+        label.htmlFor = 'tower-target-mode';
+        label.append(tr('優先目標', 'Aim first'));
+        const select = document.createElement('select');
+        select.id = 'tower-target-mode';
+        const labels: Record<TargetMode, string> = {
+          front: tr('最前','Front'), health: tr('最高血','Highest HP'),
+          fast: tr('最快','Fastest'), shield: tr('破盾','Shielded'), auto: tr('專精自動','Specialist auto'),
+        };
+        if (built.towerId === 'solar' || built.towerId === 'arcane') select.add(new Option(labels.auto, 'auto'));
+        for (const mode of TARGET_MODES) select.add(new Option(labels[mode], mode));
+        select.value = built.targetMode;
+        select.title = tr('破盾會先瞄準未破甲嘅盾兵；唔會改變塔嘅傷害。', 'Shielded prioritizes intact armor; it does not change the tower’s damage.');
+        select.addEventListener('change', () => this.game.setTargetMode(socketId, select.value as TargetMode));
+        label.append(select);
+        this.socketMenu.appendChild(label);
+      }
       if (choices.length) {
         const options = document.createElement('div');
         options.className = 'tower-cards evolution-choices';

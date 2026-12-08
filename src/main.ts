@@ -211,6 +211,10 @@ async function bootstrap(): Promise<void> {
       get wave() {
         return game.waveActive ? game.waveIndex + 1 : game.waveIndex;
       },
+      get speed() { return game.speed; },
+      get runStars() { return game.runStars; },
+      get beaconCooldown() { return game.beaconCooldown; },
+      get beaconRemaining() { return game.beaconRemaining; },
       get waveActive() {
         return game.waveActive;
       },
@@ -267,6 +271,8 @@ async function bootstrap(): Promise<void> {
     startWave() {
       game.startWave();
     },
+    callWaveEarly() { return game.callWaveEarly(); },
+    setTargetMode(socketId, mode) { return game.setTargetMode(socketId, mode); },
     buildTower(socketId: number, towerId: TowerId) {
       return game.buildTower(socketId, towerId);
     },

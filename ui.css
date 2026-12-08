@@ -189,3 +189,15 @@ html[lang="en"] .lane-chip{white-space:nowrap}
   .hud-controls .btn{min-height:44px}
   .preview-footer .modal-actions-row{gap:6px}
 }
+/* Compact command bar: keep all preparations and active skills reachable on phones. */
+.wave-control-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px;max-width:100%}
+.wave-action.btn{min-height:44px;white-space:nowrap;font-size:.78rem;padding:0 .7em;color:#ffdeaa;background:#27313af5}
+.beacon-action.btn{background:#472721f5;color:#ffd392}
+.beacon-action.btn.is-lit{background:#6a3d22;color:#fff2bc;box-shadow:0 0 12px #ffb56c77}
+.beacon-action.btn:disabled:not(.is-lit){opacity:.78}
+.wave-action[hidden],.result-stars[hidden]{display:none}
+.tower-live-stats{padding:7px 0 2px;color:#ffe6aa;font-size:.77rem;font-variant-numeric:tabular-nums}
+.tower-target-mode{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:.25rem 0 .5rem;color:#e1f2fc;font-size:.78rem}
+.tower-target-mode select{font:inherit;color:#f9ecdb;background:#233645;border:1px solid #77a0ad;border-radius:.6rem;padding:.35rem;min-height:36px}
+.result-stars{color:#ffce71;font-size:clamp(1.55rem,5vw,2.55rem);letter-spacing:.19em;line-height:1.15;text-shadow:0 0 12px #ffb05a77}
+.stage-stars{color:#ffd270;letter-spacing:.06em}

@@ -2565,7 +2565,7 @@ var content_en_default = {
   "\u9577\u5C04\u7A0B\u5149\u675F\u30FB\u7834\u9663": "Long-range beam \xB7 Anti-armor",
   "\u98DB\u884C\u30FB\u91CD\u7532\u9996\u9818": "Flyers \xB7 Armored bosses",
   \u66DC\u967D\u9285\u9451: "Bronze Sun Mirror",
-  "\u805A\u7126\u7167\u5C04\u55AE\u4E00\u76EE\u6A19\uFF0C\u512A\u5148\u653B\u64CA\u98DB\u6575\u3001\u91CD\u7532\u540C\u9996\u9818\u3002": "Focuses a beam on one target. Prioritizes flyers, armor and bosses.",
+  "\u81EA\u52D5\u7784\u6E96\u98DB\u6575\u3001\u91CD\u7532\u540C\u9996\u9818\u4E26\u52A0\u50B7\uFF1B\u4EA6\u53EF\u624B\u52D5\u5207\u63DB\u512A\u5148\u76EE\u6A19\u3002": "Auto prioritizes flyers, armored elites and bosses for extra damage. You can override this in the tower menu.",
   \u6D41\u91D1\u7167\u9B44\u93E1: "Gilded Soul Mirror",
   "\u51DD\u7DF4\u5149\u675F\uFF0C\u5C0D\u9996\u9818\u8B77\u7532\u9663\u66F4\u6709\u6548\u3002": "A stronger beam counters boss armor.",
   \u4E5D\u65E5\u795E\u93E1: "Nine-Sun Mirror",
@@ -2583,7 +2583,7 @@ var content_en_default = {
   "\u9A45\u6563\u30FB\u63ED\u96B1": "Dispels \xB7 Reveals",
   "\u6F5B\u884C\u30FB\u6230\u9F13": "Burrowers \xB7 Drummers",
   \u93AE\u9B42\u77F3\u53F0: "Stone Spirit Seal",
-  "\u512A\u5148\u6253\u6F5B\u884C\u8005\u6216\u6230\u9F13\u5175\uFF1B\u63ED\u9732\u3001\u5C01\u4F4F\u6575\u8ECD\u7279\u6B8A\u80FD\u529B\u4E00\u6BB5\u6642\u9593\u3002": "Prioritizes burrowers and drummers. Reveals enemies and suppresses special abilities.",
+  "\u81EA\u52D5\u512A\u5148\u6253\u6F5B\u884C\u8005\u6216\u6230\u9F13\u5175\uFF1B\u80FD\u63ED\u9732\u6575\u8ECD\u4E26\u77ED\u66AB\u5C01\u4F4F\u7279\u6B8A\u80FD\u529B\u3002": "Auto prioritizes burrowers and drummers, exposing enemies and briefly silencing special abilities.",
   \u93AE\u9B42\u6CD5\u8F2A: "Spirit Wheel",
   "\u63ED\u9732\u6642\u9593\u5EF6\u9577\uFF0C\u7834\u9664\u53EC\u7FA4\u9996\u9818\u8B77\u5492\u3002": "Reveals for longer and disrupts summoning shields.",
   \u93AE\u9B42\u5929\u58C7: "Sky Seal Shrine",
@@ -3234,6 +3234,9 @@ var WaveRouteVisual = class {
     __publicField(this, "familiar", material(16767620, 0.78));
     __publicField(this, "firstTime", material(16755289, 0.97));
     __publicField(this, "air", material(14603519, 0.97));
+    __publicField(this, "pipGeometry", new THREE2.CircleGeometry(0.13, 9).rotateX(-Math.PI / 2));
+    __publicField(this, "pipMaterials", [material(9300223, 0.87), material(16751974, 0.89)]);
+    __publicField(this, "pips", []);
     __publicField(this, "pos", new THREE2.Vector3());
     __publicField(this, "tan", new THREE2.Vector3());
     __publicField(this, "world");
@@ -3247,6 +3250,7 @@ var WaveRouteVisual = class {
       this.world = world;
       this.key = key2;
       this.root.clear();
+      this.pips.length = 0;
       for (const route of routes) {
         const length = world.getPathLength(route.lane);
         const count = route.ground ? Math.min(8, Math.max(4, Math.floor(length * 0.24))) : 0;
@@ -3271,12 +3275,34 @@ var WaveRouteVisual = class {
           this.root.add(edge2, mark);
         };
         for (let i = 0; i < count; i++) marker(1.1 + i * 1.46, false, 0);
+        const map = key2.split(":", 1)[0];
+        if (route.ground && (routes.length > 1 || map === "mirror_lake" || map === "plum_pass")) {
+          for (let i = 0; i < 8; i++) {
+            const pip = new THREE2.Mesh(this.pipGeometry, this.pipMaterials[route.lane]);
+            pip.name = "Approach light";
+            pip.renderOrder = 8;
+            this.root.add(pip);
+            this.pips.push({ mesh: pip, lane: route.lane, offset: (i + 0.35) / 8 });
+          }
+        }
         if (route.gliders) {
           for (let i = 0; i < 3; i++) marker(1.7 + i * 2.45, true, route.ground ? 0.68 : 0);
         }
       }
     }
     this.root.visible = this.root.children.length > 0;
+    this.update(0, true);
+  }
+  update(elapsed, lowFx) {
+    if (!this.root.visible || !this.world || !this.pips.length) return;
+    const drift = lowFx ? 0 : elapsed * 0.145;
+    for (const { mesh, lane, offset } of this.pips) {
+      const phase = (drift + offset) % 1;
+      this.world.samplePath(0.025 + phase * 0.66, lane, this.pos, this.tan);
+      mesh.position.copy(this.pos);
+      mesh.position.y += 0.185;
+      mesh.scale.setScalar(Math.min(1, phase * 11, (1 - phase) * 11));
+    }
   }
   hide() {
     this.root.visible = false;
@@ -3373,9 +3399,219 @@ var EVOLUTIONS = {
     tipZh: "\u51CD\u5370\u6A19\u8A18\u6575\u4EBA 2.1 \u79D2\uFF0C\u4EE4\u4F62\u627F\u53D7\u50B7\u5BB3 +45%\uFF1B\u6E1B\u901F\u8F03\u5F31\u3002",
     tipEn: "Marks enemies for 2.1s so they take 45% more damage. Weaker slow.",
     stats: { range: 6.4, cooldown: 1.05, damage: 26, slowPct: 0.31, slowDuration: 2.1, frostVuln: 0.45 }
+  },
+  forked: {
+    id: "forked",
+    tower: "thunder",
+    zh: "\u516B\u65B9\u8D70\u96F7",
+    en: "Forked Storm",
+    cost: 110,
+    color: 11904511,
+    tipZh: "\u6700\u591A\u8DF3\u64CA 8 \u6575\uFF1B\u96F7\u5F27\u8DF3\u5F97\u8F03\u9060\uFF0C\u9EBB\u75FA\u8F03\u77ED\u3002",
+    tipEn: "Chains to 8 enemies farther apart, with a shorter stun.",
+    stats: { chainCount: 8, chainRadius: 4.8, stunDuration: 0.16, damage: 79 }
+  },
+  stormlock: {
+    id: "stormlock",
+    tower: "thunder",
+    zh: "\u9396\u96F7\u9663",
+    en: "Stormlock",
+    cost: 110,
+    color: 8579327,
+    tipZh: "\u96C6\u4E2D\u6700\u591A 3 \u6575\uFF0C\u6BCF\u64CA\u5B9A\u8EAB 0.52 \u79D2\uFF1B\u5C0D\u4E3B\u529B\u6575\u5718\u66F4\u7A69\u3002",
+    tipEn: "Hits up to 3 targets with a .52s stun.",
+    stats: { chainCount: 3, damage: 102, stunDuration: 0.52, chainFalloff: 0.94 }
+  },
+  shred: {
+    id: "shred",
+    tower: "blade",
+    zh: "\u91CD\u5203\u5378\u7532",
+    en: "Armor Shredder",
+    cost: 100,
+    color: 16745058,
+    tipZh: "\u5378\u7532 +50% \u6613\u50B7\uFF0C\u7DAD\u6301 4.4 \u79D2\uFF1B\u7BC4\u570D\u7A0D\u7D30\u3002",
+    tipEn: "50% vulnerability for 4.4s, in a smaller area.",
+    stats: { armorBreak: 0.5, armorBreakDuration: 4.4, range: 3.7 }
+  },
+  whirl: {
+    id: "whirl",
+    tower: "blade",
+    zh: "\u98DB\u8F2A\u6E05\u9663",
+    en: "Whirlwind Blades",
+    cost: 100,
+    color: 16760688,
+    tipZh: "\u52A0\u5BEC\u540C\u52A0\u5FEB\u65CB\u65AC\uFF0C\u7834\u7532\u8F03\u5F31\uFF0C\u9069\u5408\u6514\u622A\u5927\u7FA4\u3002",
+    tipEn: "Faster, wider slashes with weaker armor break.",
+    stats: { armorBreak: 0.29, range: 4.6, cooldown: 0.52, damage: 40 }
+  },
+  fortissimo: {
+    id: "fortissimo",
+    tower: "bell",
+    zh: "\u6D2A\u9418\u6025\u9F13",
+    en: "Rallying Chime",
+    cost: 100,
+    color: 16760408,
+    tipZh: "\u8FD1\u8655\u9130\u5854\u653B\u901F +23%\uFF0C\u9418\u8207\u9418\u3001\u70FD\u706B\u5514\u758A\u52A0\u3002",
+    tipEn: "23% faster attacks nearby. Does not stack with chimes or the beacon.",
+    stats: { range: 5.4, buffRatePct: 0.23, buffDuration: 3.8, cooldown: 4.3 }
+  },
+  resonant: {
+    id: "resonant",
+    tower: "bell",
+    zh: "\u9060\u8072\u9577\u9CF4",
+    en: "Far-Reaching Chime",
+    cost: 100,
+    color: 16768932,
+    tipZh: "\u66F4\u5927\u7BC4\u570D\u5167\u7DAD\u6301 +16% \u653B\u901F\uFF0C\u806F\u7D50\u5169\u908A\u9632\u7DDA\u3002",
+    tipEn: "Sustains +16% attack speed across a wider radius.",
+    stats: { range: 7.3, buffRatePct: 0.16, buffDuration: 4.8, cooldown: 4.6 }
+  },
+  heavyShell: {
+    id: "heavyShell",
+    tower: "mortar",
+    zh: "\u55AE\u5FC3\u7206\u5F48",
+    en: "Heavy Shell",
+    cost: 115,
+    color: 16749144,
+    tipZh: "\u66F4\u9060\u5C04\u7A0B\u540C\u66F4\u91CD\u7206\u5FC3\u50B7\u5BB3\uFF0C\u7206\u5708\u7E2E\u7D30\u3002",
+    tipEn: "Longer range and heavier impact in a tighter blast.",
+    stats: { range: 10.2, splashRadius: 1.85, damage: 191, cooldown: 1.77 }
+  },
+  clusterShell: {
+    id: "clusterShell",
+    tower: "mortar",
+    zh: "\u788E\u96F7\u5927\u7832",
+    en: "Broad Bombard",
+    cost: 115,
+    color: 16761707,
+    tipZh: "\u5927\u7206\u5708\u8986\u84CB\u7FA4\u6575\uFF0C\u7206\u5FC3\u50B7\u5BB3\u53CA\u5C04\u7A0B\u8F03\u4F4E\u3002",
+    tipEn: "A much wider blast with lower impact damage and shorter range.",
+    stats: { range: 8.9, splashRadius: 3.05, damage: 131, cooldown: 1.56 }
+  },
+  plague: {
+    id: "plague",
+    tower: "venom",
+    zh: "\u5EE3\u7634\u6BD2\u9727",
+    en: "Plague Mist",
+    cost: 100,
+    color: 12318849,
+    tipZh: "\u6BD2\u9727\u8986\u84CB\u66F4\u5EE3\uFF0C\u524A\u5F31\u66F4\u591A\u6575\u4EBA\u5605\u6CBB\u7642\u3002",
+    tipEn: "Larger toxic clouds spread healing reduction farther.",
+    stats: { splashRadius: 2.65, poisonDps: 38, poisonSeconds: 4.3 }
+  },
+  caustic: {
+    id: "caustic",
+    tower: "venom",
+    zh: "\u8755\u9AA8\u6FC3\u6BD2",
+    en: "Caustic Venom",
+    cost: 100,
+    color: 6742921,
+    tipZh: "\u6FC3\u6BD2\u6BCF\u79D2 61 \u50B7\u5BB3\uFF0C\u7BC4\u570D\u8F03\u7D30\u3002",
+    tipEn: "61 poison damage per second in a tighter area.",
+    stats: { splashRadius: 1.45, poisonDps: 61, poisonSeconds: 4.1, damage: 43 }
+  },
+  sunLance: {
+    id: "sunLance",
+    tower: "solar",
+    zh: "\u65E5\u77DB\u7A7F\u9663",
+    en: "Sun Lance",
+    cost: 120,
+    color: 16769678,
+    tipZh: "\u5C04\u5F97\u66F4\u9060\uFF0C\u5C0D\u9996\u9818\uFF0F\u98DB\u884C\uFF0F\u91CD\u7532\u5A01\u529B\u66F4\u5F37\uFF0C\u7167\u5C04\u8F03\u6162\u3002",
+    tipEn: "Longer range and stronger vs elites, at a slower rate.",
+    stats: { range: 10.4, cooldown: 1.05, damage: 132, eliteMult: 1.63 }
+  },
+  quickSun: {
+    id: "quickSun",
+    tower: "solar",
+    zh: "\u66C9\u5149\u75BE\u5C04",
+    en: "Dawn Ray",
+    cost: 120,
+    color: 16754257,
+    tipZh: "\u5FEB\u901F\u9023\u5C04\u6E05\u524D\u6392\uFF0C\u6BCF\u675F\u5A01\u529B\u8F03\u5F31\u3002",
+    tipEn: "Very fast beams sweep the front line; lower power per ray.",
+    stats: { range: 8.8, cooldown: 0.59, damage: 100, eliteMult: 1.28 }
+  },
+  tempest: {
+    id: "tempest",
+    tower: "wind",
+    zh: "\u65B7\u6F6E\u66B4\u98A8",
+    en: "Tempest",
+    cost: 105,
+    color: 12186875,
+    tipZh: "\u5F37\u98A8\u63A8\u5F97\u66F4\u9060\u3001\u6E1B\u901F\u66F4\u91CD\uFF0C\u96C6\u4E2D\u6700\u591A 4 \u500B\u6575\u4EBA\u3002",
+    tipEn: "Shoves enemies farther and slows them harder, up to 4 targets.",
+    stats: { knockback: 2.45, slowPct: 0.38, slowDuration: 1.35, targetLimit: 4 }
+  },
+  gale: {
+    id: "gale",
+    tower: "wind",
+    zh: "\u516B\u9762\u6383\u98A8",
+    en: "Eightfold Gale",
+    cost: 105,
+    color: 7788784,
+    tipZh: "\u66F4\u5927\u7BC4\u570D\u6253\u6700\u591A 9 \u6575\uFF0C\u6BCF\u4E0B\u63A8\u529B\u8F03\u5F31\u3002",
+    tipEn: "Hits up to 9 enemies in a larger area, with a gentler shove.",
+    stats: { range: 6.35, knockback: 1.3, targetLimit: 9, damage: 64 }
+  },
+  binding: {
+    id: "binding",
+    tower: "arcane",
+    zh: "\u9577\u5370\u7981\u5492",
+    en: "Binding Sigil",
+    cost: 115,
+    color: 14334463,
+    tipZh: "\u9060\u8DDD\u5C01\u6280 4.6 \u79D2\uFF0C\u55AE\u4E0B\u50B7\u5BB3\u8F03\u4F4E\u3002",
+    tipEn: "Silences for 4.6s at longer range, with lighter damage.",
+    stats: { range: 8.2, damage: 83, silenceSeconds: 4.6 }
+  },
+  exorcism: {
+    id: "exorcism",
+    tower: "arcane",
+    zh: "\u93AE\u90AA\u91CD\u7B26",
+    en: "Exorcist Seal",
+    cost: 115,
+    color: 15640571,
+    tipZh: "\u66F4\u5FEB\u91CD\u64CA\u6F5B\u884C\u540C\u524D\u6392\uFF0C\u5C01\u6280\u6642\u9593\u8F03\u77ED\u3002",
+    tipEn: "Faster, harder strikes with a shorter silence.",
+    stats: { range: 6.9, damage: 124, cooldown: 0.82, silenceSeconds: 2.25 }
   }
 };
 var evolutionChoices = (tower) => Object.values(EVOLUTIONS).filter((evolution) => evolution.tower === tower);
+
+// src/combatRules.ts
+var TARGET_MODES = ["front", "health", "fast", "shield"];
+var nextBattleSpeed = (speed) => speed === 1 ? 2 : speed === 2 ? 3 : 1;
+var earlyWaveGold = (remaining) => Number.isFinite(remaining) ? Math.min(21, Math.max(0, Math.floor(remaining * 1.5))) : 0;
+var BEACON_SECONDS = 6;
+var BEACON_COOLDOWN = 34;
+var BEACON_RATE = 0.35;
+var bellSurcharge = (alreadyBuilt) => Math.min(60, Math.max(0, alreadyBuilt) * 20);
+function compareTargets(a, b, mode) {
+  const nearGate = a.lane === b.lane ? b.progress - a.progress : a.routeLength * (1 - a.progress) - b.routeLength * (1 - b.progress);
+  const preference = mode === "health" ? b.hp - a.hp : mode === "fast" ? b.speed - a.speed : mode === "shield" ? Number(b.shield) - Number(a.shield) : 0;
+  return preference || nearGate || a.id - b.id;
+}
+function assessStars(hp, maxHp) {
+  if (!Number.isFinite(hp) || !Number.isFinite(maxHp) || hp <= 0 || maxHp <= 0) return 0;
+  return hp >= maxHp ? 3 : hp >= Math.ceil(maxHp * 0.6) ? 2 : 1;
+}
+var STAR_KEY = "lantern-bastion:campaign-stars-v1";
+function readStageStars() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STAR_KEY) ?? "{}");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+    return Object.fromEntries(Object.entries(raw).filter(([, value]) => value === 1 || value === 2 || value === 3));
+  } catch {
+    return {};
+  }
+}
+function storeStageStars(best) {
+  try {
+    localStorage.setItem(STAR_KEY, JSON.stringify(best));
+  } catch {
+  }
+}
 
 // src/campaignUnits.ts
 var tiers = (rows) => rows.map(([name, cost, range, cooldown, damage, desc, options], i) => ({ level: i + 1, name, cost, range, cooldown, damage, desc, ...options }));
@@ -3392,7 +3628,7 @@ var EXTRA_TOWERS = {
     ["\u842C\u8831\u9752\u9F0E", 140, 6.8, 1.08, 35, "\u6BD2\u6C23\u53EF\u8986\u84CB\u9577\u968A\uFF0C\u5F37\u529B\u524A\u5F31\u91AB\u7642\u652F\u63F4\u3002", { splashRadius: 1.75, poisonDps: 39, poisonSeconds: 3.8 }]
   ]) },
   solar: { id: "solar", title: "\u66DC\u967D\u93E1", shortRole: "\u9577\u5C04\u7A0B\u5149\u675F\u30FB\u7834\u9663", counterTag: "\u98DB\u884C\u30FB\u91CD\u7532\u9996\u9818", accentColor: "#ffe5a0", tiers: tiers([
-    ["\u66DC\u967D\u9285\u9451", 105, 7.5, 1.1, 54, "\u805A\u7126\u7167\u5C04\u55AE\u4E00\u76EE\u6A19\uFF0C\u512A\u5148\u653B\u64CA\u98DB\u6575\u3001\u91CD\u7532\u540C\u9996\u9818\u3002", { eliteMult: 1.3 }],
+    ["\u66DC\u967D\u9285\u9451", 105, 7.5, 1.1, 54, "\u81EA\u52D5\u7784\u6E96\u98DB\u6575\u3001\u91CD\u7532\u540C\u9996\u9818\u4E26\u52A0\u50B7\uFF1B\u4EA6\u53EF\u624B\u52D5\u5207\u63DB\u512A\u5148\u76EE\u6A19\u3002", { eliteMult: 1.3 }],
     ["\u6D41\u91D1\u7167\u9B44\u93E1", 120, 8.3, 0.96, 76, "\u51DD\u7DF4\u5149\u675F\uFF0C\u5C0D\u9996\u9818\u8B77\u7532\u9663\u66F4\u6709\u6548\u3002", { eliteMult: 1.34 }],
     ["\u4E5D\u65E5\u795E\u93E1", 172, 9.1, 0.83, 108, "\u9060\u7A0B\u9AD8\u50B7\uFF0C\u6349\u7DCA\u9996\u9818\u7834\u9632\u6642\u96C6\u706B\u3002", { eliteMult: 1.39 }]
   ]) },
@@ -3402,7 +3638,7 @@ var EXTRA_TOWERS = {
     ["\u8FF4\u5929\u98DB\u5E61", 140, 5.45, 1.62, 59, "\u70C8\u98A8\u6253\u6563\u8ECD\u9663\uFF1B\u547D\u4E2D\u96F7\u9663\u9996\u9818\u53EF\u524A\u5F31\u885D\u92D2\u3002", { knockback: 1.7, slowPct: 0.25, slowDuration: 1.15, targetLimit: 6 }]
   ]) },
   arcane: { id: "arcane", title: "\u93AE\u9B42\u7B26\u53F0", shortRole: "\u9A45\u6563\u30FB\u63ED\u96B1", counterTag: "\u6F5B\u884C\u30FB\u6230\u9F13", accentColor: "#dcb0ff", tiers: tiers([
-    ["\u93AE\u9B42\u77F3\u53F0", 92, 5.75, 1.2, 41, "\u512A\u5148\u6253\u6F5B\u884C\u8005\u6216\u6230\u9F13\u5175\uFF1B\u63ED\u9732\u3001\u5C01\u4F4F\u6575\u8ECD\u7279\u6B8A\u80FD\u529B\u4E00\u6BB5\u6642\u9593\u3002", { silenceSeconds: 2.4 }],
+    ["\u93AE\u9B42\u77F3\u53F0", 92, 5.75, 1.2, 41, "\u81EA\u52D5\u512A\u5148\u6253\u6F5B\u884C\u8005\u6216\u6230\u9F13\u5175\uFF1B\u80FD\u63ED\u9732\u6575\u8ECD\u4E26\u77ED\u66AB\u5C01\u4F4F\u7279\u6B8A\u80FD\u529B\u3002", { silenceSeconds: 2.4 }],
     ["\u93AE\u9B42\u6CD5\u8F2A", 110, 6.25, 1.03, 63, "\u63ED\u9732\u6642\u9593\u5EF6\u9577\uFF0C\u7834\u9664\u53EC\u7FA4\u9996\u9818\u8B77\u5492\u3002", { silenceSeconds: 2.8 }],
     ["\u93AE\u9B42\u5929\u58C7", 162, 7, 0.94, 92, "\u9060\u7A0B\u9A45\u6563\uFF0C\u514B\u5236\u6F5B\u884C\u3001\u91AB\u7642\u3001\u6230\u9F13\u540C\u53EC\u7FA4\u9996\u9818\u3002", { silenceSeconds: 3.05 }]
   ]) }
@@ -8076,6 +8312,10 @@ var GameController = class {
     __publicField(this, "menuPaused", false);
     __publicField(this, "waveClock", new WaveClock());
     __publicField(this, "speed", 1);
+    __publicField(this, "beaconRemaining", 0);
+    __publicField(this, "beaconCooldown", 0);
+    __publicField(this, "runStars", 0);
+    __publicField(this, "stageStars", readStageStars());
     __publicField(this, "lowFx", false);
     __publicField(this, "kills", 0);
     __publicField(this, "selectedSocketId", null);
@@ -8094,6 +8334,7 @@ var GameController = class {
     __publicField(this, "lightningVfx", []);
     __publicField(this, "sparks", []);
     __publicField(this, "waveRouteVisual");
+    __publicField(this, "reduceMotion", window.matchMedia("(prefers-reduced-motion: reduce)"));
     __publicField(this, "rangeGroup");
     __publicField(this, "rangeFill");
     __publicField(this, "rangeFillMat");
@@ -8405,6 +8646,9 @@ var GameController = class {
     this.waveClock.clear();
     this.paused = false;
     this.speed = 1;
+    this.beaconRemaining = 0;
+    this.beaconCooldown = 0;
+    this.runStars = 0;
     this.kills = 0;
     this.coreHitFlash = 0;
     this.selectedSocketId = null;
@@ -8486,7 +8730,7 @@ var GameController = class {
   toggleSpeed() {
     this.audio.unlock();
     this.audio.play("ui");
-    this.speed = this.speed === 1 ? 2 : 1;
+    this.speed = nextBattleSpeed(this.speed);
     this.hudDirty = true;
     this.pushHud(true);
   }
@@ -8556,6 +8800,47 @@ var GameController = class {
     this.rangeGroup.visible = false;
     this.selectedRingGroup.visible = false;
   }
+  getBuildPrice(towerId) {
+    const moreBells = towerId === "bell" ? bellSurcharge([...this.towers.values()].filter((t) => t.towerId === "bell").length) : 0;
+    return TOWERS[towerId].tiers[0].cost + moreBells;
+  }
+  setTargetMode(socketId, mode) {
+    const t = this.towers.get(socketId);
+    if (this.screen !== "playing" || !t || t.towerId === "bell" || (mode === "auto" ? t.towerId !== "solar" && t.towerId !== "arcane" : !TARGET_MODES.includes(mode))) return false;
+    t.targetMode = mode;
+    this.pushHud(true);
+    return true;
+  }
+  towerRateScale(t) {
+    const bell = t.towerId !== "bell" && t.bellBuffTimer > 0 ? t.bellBuffPct : 0;
+    const beacon = t.towerId !== "bell" && this.beaconRemaining > 0 ? BEACON_RATE : 0;
+    return (t.chillTimer > 0 ? 0.75 : 1) * (1 + Math.max(bell, beacon));
+  }
+  getTowerStats(t) {
+    const spec = this.getTowerTier(t);
+    const attacksPerSecond = this.towerRateScale(t) / spec.cooldown;
+    return { dps: spec.damage * attacksPerSecond, attacksPerSecond, damage: t.damageDone.value };
+  }
+  callWaveEarly() {
+    if (this.waveClock.remaining <= 0 || this.screen !== "playing" || this.paused || this.menuPaused || this.waveActive) return false;
+    const reward = earlyWaveGold(this.waveClock.remaining);
+    const before = this.gold;
+    this.gold += reward;
+    if (this.startWave()) return true;
+    this.gold = before;
+    return false;
+  }
+  lightBeacon() {
+    if (this.screen !== "playing" || !this.waveActive || this.paused || this.menuPaused || this.beaconCooldown > 0) return false;
+    this.beaconRemaining = BEACON_SECONDS;
+    this.beaconCooldown = BEACON_COOLDOWN;
+    this.audio.unlock();
+    this.audio.play("bell");
+    const p = this.stageConfig.corePos;
+    this.spawnPulseRing(p.x, p.y + 0.18, p.z, 12, 16759668, 1.1, 0.8);
+    this.pushHud(true);
+    return true;
+  }
   getTowerAt(socketId) {
     return this.towers.get(socketId);
   }
@@ -8566,9 +8851,10 @@ var GameController = class {
     if (!sock) return false;
     const spec = TOWERS[towerId];
     const tier1 = spec.tiers[0];
-    if (this.gold < tier1.cost) return false;
+    const price = this.getBuildPrice(towerId);
+    if (this.gold < price) return false;
     this.audio.unlock();
-    this.gold -= tier1.cost;
+    this.gold -= price;
     const model = this.spawnTowerModel(socketId, towerId, 1, tier1.cost);
     this.spawnBuildBurst(sock.root.position, spec.accentColor);
     this.audio.play("build");
@@ -8600,6 +8886,8 @@ var GameController = class {
     const sock = this.world.sockets[socketId];
     sock.root.remove(existing.model);
     const upgraded = this.spawnTowerModel(socketId, existing.towerId, nextLevel, totalInvested);
+    upgraded.targetMode = existing.targetMode;
+    upgraded.damageDone = existing.damageDone;
     if (upgraded.towerId !== "bell") {
       upgraded.bellBuffTimer = prevBuffTimer;
       upgraded.bellBuffPct = prevBuffPct;
@@ -8635,7 +8923,8 @@ var GameController = class {
     const band = new THREE8.Mesh(new THREE8.TorusGeometry(0.81, 0.04, 6, 32), mat);
     band.rotation.x = Math.PI * 0.5;
     mark.add(band);
-    const tips = id === "volley" ? 3 : id === "icebind" ? 4 : id === "brittle" ? 5 : 2;
+    const split = Object.values(EVOLUTIONS).filter((option) => option.tower === existing.towerId);
+    const tips = id === "icebind" ? 4 : id === "brittle" ? 5 : id === split[0].id ? 2 : 3;
     for (let i = 0; i < tips; i++) {
       const jewel = new THREE8.Mesh(new THREE8.OctahedronGeometry(0.115), mat);
       jewel.position.set(Math.cos(i * 2 * Math.PI / tips) * 0.81, 0.04, Math.sin(i * 2 * Math.PI / tips) * 0.81);
@@ -8762,7 +9051,9 @@ var GameController = class {
       cooldownTimer: towerId === "bell" ? 0.2 : 0.15,
       chillTimer: 0,
       campaignRotor: model.getObjectByName("CampaignRotor") ?? null,
-      aimYaw: 0
+      aimYaw: 0,
+      targetMode: towerId === "solar" || towerId === "arcane" ? "auto" : "front",
+      damageDone: { value: 0 }
     };
     this.towers.set(socketId, built);
     return built;
@@ -8806,6 +9097,7 @@ var GameController = class {
     const dtVisual = Math.min(rawDt, 0.05);
     this.elapsed += dtVisual;
     this.world.update(dtVisual, this.elapsed);
+    this.waveRouteVisual.update(this.elapsed, this.lowFx || this.reduceMotion.matches);
     if (this.selectedRingGroup.visible) {
       this.selectedRingPips.rotation.y = this.elapsed * 0.9;
       const pulse = 1 + Math.sin(this.elapsed * 4.2) * 0.04;
@@ -8824,7 +9116,7 @@ var GameController = class {
     }
     if (!this.waveActive && this.waveClock.advance(rawDt)) this.startWave();
     const simDt = dtVisual * this.speed;
-    const subSteps = this.speed === 2 ? 2 : 1;
+    const subSteps = this.speed;
     const stepDt = simDt / subSteps;
     for (let s = 0; s < subSteps; s++) {
       this.stepSimulation(stepDt);
@@ -8885,6 +9177,8 @@ var GameController = class {
   }
   stepSimulation(dt) {
     if (this.waveActive) {
+      this.beaconRemaining = Math.max(0, this.beaconRemaining - dt);
+      this.beaconCooldown = Math.max(0, this.beaconCooldown - dt);
       this.waveElapsed += dt;
       while (this.pendingSpawns.length > 0 && this.pendingSpawns[0].spawnAt <= this.waveElapsed) {
         const next = this.pendingSpawns.shift();
@@ -8919,7 +9213,8 @@ var GameController = class {
         speedMult *= this.updateMistBeastSprint(e, dt);
       }
       const spec = ENEMIES[e.role];
-      const worldMove = spec.speed * speedMult * dt;
+      e.moveSpeed = spec.speed * speedMult;
+      const worldMove = e.moveSpeed * dt;
       const laneLen = this.world.getPathLength(e.lane);
       e.progress += worldMove / Math.max(0.01, laneLen);
       if (e.progress >= 1) {
@@ -9173,16 +9468,13 @@ var GameController = class {
         t.bellBuffTimer = Math.max(0, t.bellBuffTimer - dt);
         if (t.bellBuffTimer <= 0) t.bellBuffPct = 0;
       }
-      const buffScale = t.towerId !== "bell" && t.bellBuffTimer > 0 ? 1 + t.bellBuffPct : 1;
-      const chillScale = t.chillTimer > 0 ? 0.75 : 1;
-      const rateScale = chillScale * buffScale;
-      t.cooldownTimer -= dt * rateScale;
+      t.cooldownTimer -= dt * this.towerRateScale(t);
       const sock = sockets[t.socketId];
       const sockVisual = this.world.sockets[t.socketId];
       if (!sock || !sockVisual) continue;
       const spec = this.getTowerTier(t);
       if (t.towerId === "arrow") {
-        const target = this.findBestTarget(sock.x, sock.z, spec.range, "arrow");
+        const target = this.findBestTarget(sock.x, sock.z, spec.range, t);
         if (target && t.turretPivot) {
           const desiredYaw = Math.atan2(target.pos.x - sock.x, target.pos.z - sock.z);
           t.aimYaw = desiredYaw;
@@ -9190,10 +9482,10 @@ var GameController = class {
         }
         if (target && t.cooldownTimer <= 0) {
           t.cooldownTimer = spec.cooldown;
-          this.fireArrow(sock, sockVisual.deckY, target, spec, t.evolution);
+          this.fireArrow(sock, sockVisual.deckY, target, spec, t);
           if (t.evolution === "volley") {
-            const bonus = this.findTargetsInRange(sock.x, sock.z, spec.range).filter((e) => e !== target && !e.underground).sort((a, b) => b.progress - a.progress).slice(0, 2);
-            for (const foe2 of bonus) this.fireArrow(sock, sockVisual.deckY, foe2, spec, t.evolution, true);
+            const bonus = this.findTargetsInRange(sock.x, sock.z, spec.range).filter((e) => e !== target && !e.underground).sort((a, b) => this.compareEnemies(a, b, t.targetMode)).slice(0, 2);
+            for (const foe2 of bonus) this.fireArrow(sock, sockVisual.deckY, foe2, spec, t, true);
           }
         }
       } else if (t.towerId === "frost") {
@@ -9201,15 +9493,15 @@ var GameController = class {
           const targets = this.findTargetsInRange(sock.x, sock.z, spec.range);
           if (targets.length > 0) {
             t.cooldownTimer = spec.cooldown;
-            this.fireFrostPulse(sock, sockVisual.rangePreviewY, targets, spec, t.evolution);
+            this.fireFrostPulse(sock, sockVisual.rangePreviewY, targets, spec, t);
           }
         }
       } else if (t.towerId === "thunder") {
         if (t.cooldownTimer <= 0) {
-          const primary = this.findBestTarget(sock.x, sock.z, spec.range, "thunder");
+          const primary = this.findBestTarget(sock.x, sock.z, spec.range, t);
           if (primary) {
             t.cooldownTimer = spec.cooldown;
-            this.fireThunderChain(sock, sockVisual.deckY, primary, spec);
+            this.fireThunderChain(sock, sockVisual.deckY, primary, spec, t);
           }
         }
       } else if (t.towerId === "blade") {
@@ -9218,7 +9510,7 @@ var GameController = class {
           if (targets.length > 0) {
             t.cooldownTimer = spec.cooldown;
             t.bladeSurgeTimer = 0.28;
-            this.fireBladeSlash(sock, sockVisual.rangePreviewY, targets, spec);
+            this.fireBladeSlash(sock, sockVisual.rangePreviewY, targets, spec, t);
           }
         }
       } else if (t.towerId === "bell") {
@@ -9245,7 +9537,7 @@ var GameController = class {
       const stepDist = proj.speed * dt;
       if (dist <= stepDist + 0.15) {
         if (target) {
-          this.applyDamage(target, proj.damage, "arrow", proj.armorBreak, proj.armorBreakDuration);
+          this.applyDamage(target, proj.damage, "arrow", proj.armorBreak, proj.armorBreakDuration, proj.credit);
         }
         this.spawnImpactSparks(proj.lastTargetPos, 16569165, 4);
         this.scene.remove(proj.mesh);
@@ -9260,6 +9552,7 @@ var GameController = class {
     const waves = this.stageConfig.waves;
     if (this.waveActive && this.pendingSpawns.length === 0 && this.enemies.length === 0) {
       this.waveActive = false;
+      this.beaconRemaining = 0;
       const clearedDef = this.currentWave();
       if (clearedDef.clearBonus > 0) {
         this.gold += clearedDef.clearBonus;
@@ -9273,6 +9566,11 @@ var GameController = class {
       this.syncActiveLanesVisual();
       if (!this.endless && this.waveIndex >= waves.length) {
         this.screen = "victory";
+        this.runStars = assessStars(this.coreHp, this.stageConfig.maxCoreHp);
+        if (this.runStars > (this.stageStars[this.stageId] ?? 0)) {
+          this.stageStars = { ...this.stageStars, [this.stageId]: this.runStars };
+          storeStageStars(this.stageStars);
+        }
         this.completedStages = {
           ...this.completedStages,
           [this.stageId]: true
@@ -9527,6 +9825,7 @@ var GameController = class {
       weaponPivot: role === "boss" ? model.getObjectByName("WeaponPivot") ?? null : null,
       bossPhase: "march",
       bossPhaseTimer: 3.5,
+      moveSpeed: spec.speed,
       bossShieldMesh,
       bossAuraMesh,
       walkPhase: Math.random() * 6,
@@ -9551,12 +9850,13 @@ var GameController = class {
       e.poisonTick -= dt;
       if (e.poisonTick <= 0) {
         e.poisonTick += 0.5;
-        this.applyDamage(e, e.poisonDps * 0.5, "venom", 0, 0);
+        this.applyDamage(e, e.poisonDps * 0.5, "venom", 0, 0, e.poisonCredit);
         if (e.hp <= 0) return true;
       }
       if (e.poisonTimer <= 0) {
         e.poisonDps = 0;
         e.poisonTick = 0.5;
+        e.poisonCredit = void 0;
       }
     }
     e.specialPulse -= dt;
@@ -9599,7 +9899,7 @@ var GameController = class {
       this.spawnImpactSparks(target, 16752988, this.lowFx ? 2 : 8);
       for (const e of this.findTargetsInRange(target.x, target.z, s.radius)) {
         const d = Math.hypot(e.pos.x - target.x, e.pos.z - target.z);
-        this.applyDamage(e, s.damage * (1 - 0.25 * d / s.radius), "mortar", 0, 0);
+        this.applyDamage(e, s.damage * (1 - 0.25 * d / s.radius), "mortar", 0, 0, s.credit);
       }
       this.removeMortar(s);
       this.mortarShots.splice(i, 1);
@@ -9610,7 +9910,7 @@ var GameController = class {
     const tone = new THREE8.Color(TOWERS[id].accentColor).getHex();
     const origin = new THREE8.Vector3(sock.x, baseY + 1.42, sock.z);
     if (id === "wind") {
-      const crowd = this.findTargetsInRange(sock.x, sock.z, spec.range).filter((e) => !e.underground).sort((a, b) => b.progress - a.progress).slice(0, spec.targetLimit ?? 4);
+      const crowd = this.findTargetsInRange(sock.x, sock.z, spec.range).filter((e) => !e.underground).sort((a, b) => this.compareEnemies(a, b, t.targetMode)).slice(0, spec.targetLimit ?? 4);
       if (!crowd.length) return false;
       this.spawnPulseRing(sock.x, baseY + 0.14, sock.z, spec.range, tone, 0.46);
       for (const enemy of crowd) {
@@ -9621,12 +9921,12 @@ var GameController = class {
         }
         enemy.slowTimer = Math.max(enemy.slowTimer, spec.slowDuration ?? 0.8);
         enemy.slowPct = Math.max(enemy.slowPct, spec.slowPct ?? 0.17);
-        this.applyDamage(enemy, spec.damage, "wind", 0, 0);
+        this.applyDamage(enemy, spec.damage, "wind", 0, 0, t.damageDone);
       }
       this.audio.play("frost");
       return true;
     }
-    const target = this.findBestTarget(sock.x, sock.z, spec.range, id);
+    const target = this.findBestTarget(sock.x, sock.z, spec.range, t);
     if (!target) return false;
     if (t.campaignRotor && (id === "mortar" || id === "solar")) t.campaignRotor.rotation.y = Math.atan2(target.pos.x - sock.x, target.pos.z - sock.z);
     if (id === "mortar") {
@@ -9637,7 +9937,7 @@ var GameController = class {
       const mesh = new THREE8.Mesh(new THREE8.SphereGeometry(0.11, 8, 6), new THREE8.MeshBasicMaterial({ color: tone }));
       mesh.position.copy(origin);
       this.scene.add(mesh);
-      this.mortarShots.push({ mesh, origin, destination: predicted, damage: spec.damage, radius: spec.splashRadius ?? 1.8, age: 0, flight });
+      this.mortarShots.push({ mesh, origin, destination: predicted, credit: t.damageDone, damage: spec.damage, radius: spec.splashRadius ?? 1.8, age: 0, flight });
       this.audio.play("blade");
       return true;
     }
@@ -9648,9 +9948,13 @@ var GameController = class {
         this.spawnImpactSparks(target.pos.clone().add(new THREE8.Vector3(0, 0.45, 0)), tone, 3);
       }
       for (const enemy of this.findTargetsInRange(target.pos.x, target.pos.z, spec.splashRadius ?? 1.3)) {
-        enemy.poisonTimer = Math.max(enemy.poisonTimer, spec.poisonSeconds ?? 3);
-        enemy.poisonDps = Math.max(enemy.poisonDps, spec.poisonDps ?? 15);
-        this.applyDamage(enemy, spec.damage, id, 0, 0);
+        const dps = spec.poisonDps ?? 15;
+        if (enemy.poisonTimer <= 0 || dps >= enemy.poisonDps) {
+          enemy.poisonCredit = t.damageDone;
+          enemy.poisonDps = dps;
+          enemy.poisonTimer = Math.max(enemy.poisonTimer, spec.poisonSeconds ?? 3);
+        }
+        this.applyDamage(enemy, spec.damage, id, 0, 0, t.damageDone);
       }
       this.audio.play("frost");
       return true;
@@ -9661,7 +9965,7 @@ var GameController = class {
       target.chargeTimer = 0;
       this.spawnLightningArc(origin, target.pos.clone().add(new THREE8.Vector3(0, 0.75, 0)), tone);
       this.spawnPulseRing(target.pos.x, target.pos.y + 0.1, target.pos.z, 1.14, tone, 0.4, 0.78);
-      this.applyDamage(target, spec.damage * (target.role === "burrower" ? 1.26 : 1), id, 0, 0);
+      this.applyDamage(target, spec.damage * (target.role === "burrower" ? 1.26 : 1), id, 0, 0, t.damageDone);
       this.audio.play("thunder");
       return true;
     }
@@ -9669,22 +9973,32 @@ var GameController = class {
       const aim = target.pos.clone().add(new THREE8.Vector3(0, target.role === "glider" ? 1.6 : target.role === "boss" ? 1.5 : 0.81, 0));
       this.spawnSolarBeam(origin, aim, tone);
       if (!this.lowFx) this.spawnImpactSparks(aim, tone, 4);
-      this.applyDamage(target, spec.damage * (this.targetScore(target, id) > 1.49 ? spec.eliteMult ?? 1.3 : 1), id, 0, 0);
+      this.applyDamage(target, spec.damage * (this.targetScore(target, id) > 1.49 ? spec.eliteMult ?? 1.3 : 1), id, 0, 0, t.damageDone);
       this.audio.play("arrow");
       return true;
     }
     return false;
   }
-  findBestTarget(tx, tz, range, source) {
+  compareEnemies(a, b, mode) {
+    const profile = (e) => ({
+      id: e.id,
+      lane: e.lane,
+      progress: e.progress,
+      hp: e.hp,
+      routeLength: this.world.getPathLength(e.lane),
+      speed: e.stunTimer > 0 ? 0 : e.moveSpeed,
+      shield: e.armorBreakTimer <= 0 && (e.role === "shield" || e.role === "vanguard" || e.role === "mirror_shield" && e.shieldState === "braced" || e.role === "boss" && e.bossPhase === "shield")
+    });
+    return compareTargets(profile(a), profile(b), mode);
+  }
+  findBestTarget(tx, tz, range, t) {
     const r2 = range * range;
     let best = null;
     for (const e of this.enemies) {
       const dx = e.pos.x - tx;
       const dz = e.pos.z - tz;
-      if (dx * dx + dz * dz <= r2 && (!e.underground || source === "arcane")) {
-        if (!best || this.targetScore(e, source) > this.targetScore(best, source)) {
-          best = e;
-        }
+      if (e.hp > 0 && dx * dx + dz * dz <= r2 && (!e.underground || t.towerId === "arcane")) {
+        if (!best || (t.targetMode === "auto" ? this.targetScore(e, t.towerId) > this.targetScore(best, t.towerId) : this.compareEnemies(e, best, t.targetMode) < 0)) best = e;
       }
     }
     return best;
@@ -9720,9 +10034,10 @@ var GameController = class {
     }
     return list;
   }
-  fireArrow(sock, baseY, target, spec, evolution, silent = false) {
+  fireArrow(sock, baseY, target, spec, t, silent = false) {
     if (!silent) this.audio.play("arrow");
     const boltGroup = new THREE8.Group();
+    const evolution = t.evolution;
     const color2 = evolution ? EVOLUTIONS[evolution].color : spec.level === 3 ? 6809849 : 16639626;
     let boltMaterial = this.boltMaterials.get(color2);
     if (!boltMaterial) {
@@ -9745,13 +10060,15 @@ var GameController = class {
       armorBreak: spec.armorBreak ?? 0,
       armorBreakDuration: spec.armorBreakDuration ?? 2.2,
       speed: 24,
-      fromArrow: true
+      fromArrow: true,
+      credit: t.damageDone
     });
   }
-  fireFrostPulse(sock, pulseY, targets, spec, evolution) {
+  fireFrostPulse(sock, pulseY, targets, spec, t) {
+    const evolution = t.evolution;
     this.audio.play("frost");
     this.spawnPulseRing(sock.x, pulseY, sock.z, spec.range, evolution ? EVOLUTIONS[evolution].color : 6809849, 0.42);
-    const freeze = new Set(evolution === "icebind" ? targets.filter((e) => e.role !== "boss" && !e.underground).sort((a, b) => b.progress - a.progress).slice(0, 4) : []);
+    const freeze = new Set(evolution === "icebind" ? targets.filter((e) => e.role !== "boss" && !e.underground).sort((a, b) => this.compareEnemies(a, b, t.targetMode)).slice(0, 4) : []);
     for (const e of targets) {
       if (evolution && e.underground) continue;
       if (freeze.has(e)) {
@@ -9771,10 +10088,10 @@ var GameController = class {
           e.frostVulnPct = spec.frostVuln;
         }
       }
-      this.applyDamage(e, spec.damage, "frost", 0, 0);
+      this.applyDamage(e, spec.damage, "frost", 0, 0, t.damageDone);
     }
   }
-  fireThunderChain(sock, baseY, primary, spec) {
+  fireThunderChain(sock, baseY, primary, spec, t) {
     this.audio.play("thunder");
     const maxHops = spec.chainCount ?? 3;
     const falloff = spec.chainFalloff ?? 0.8;
@@ -9787,7 +10104,7 @@ var GameController = class {
       let next = null;
       let bestD2 = jumpR2;
       for (const e of this.enemies) {
-        if (hitIds.has(e.id)) continue;
+        if (hitIds.has(e.id) || e.underground) continue;
         const dx = e.pos.x - curr.pos.x;
         const dz = e.pos.z - curr.pos.z;
         const d2 = dx * dx + dz * dz;
@@ -9810,19 +10127,19 @@ var GameController = class {
       if (spec.stunDuration && e.role !== "boss") {
         e.stunTimer = Math.max(e.stunTimer, spec.stunDuration);
       }
-      this.applyDamage(e, dmg, "thunder", 0, 0);
+      this.applyDamage(e, dmg, "thunder", 0, 0, t.damageDone);
       prevPt = targetPt;
       dmg *= falloff;
     }
   }
-  fireBladeSlash(sock, pulseY, targets, spec) {
+  fireBladeSlash(sock, pulseY, targets, spec, t) {
     this.audio.play("blade");
     this.spawnPulseRing(sock.x, pulseY + 0.35, sock.z, spec.range, 16486972, 0.28, 0.72);
     const breakPct = spec.armorBreak ?? 0.25;
     const breakDur = spec.armorBreakDuration ?? 3.4;
     for (const e of targets) {
       this.spawnImpactSparks(e.pos.clone().add(new THREE8.Vector3(0, 0.5, 0)), 16486972, 3);
-      this.applyDamage(e, spec.damage, "blade", breakPct, breakDur);
+      this.applyDamage(e, spec.damage, "blade", breakPct, breakDur, t.damageDone);
     }
   }
   fireBellChime(sock, pulseY, allies, spec) {
@@ -9832,11 +10149,12 @@ var GameController = class {
     const buffDur = spec.buffDuration ?? 3.2;
     for (const other of allies) {
       if (other.towerId === "bell") continue;
-      other.bellBuffTimer = Math.max(other.bellBuffTimer, buffDur);
-      other.bellBuffPct = Math.max(other.bellBuffPct, buffPct);
+      if (other.bellBuffTimer > 0 && buffPct < other.bellBuffPct) continue;
+      other.bellBuffTimer = other.bellBuffPct === buffPct ? Math.max(other.bellBuffTimer, buffDur) : buffDur;
+      other.bellBuffPct = buffPct;
     }
   }
-  applyDamage(enemy, rawDmg, source, armorBreak, armorBreakDuration) {
+  applyDamage(enemy, rawDmg, source, armorBreak, armorBreakDuration, credit) {
     if (enemy.hp <= 0 || enemy.underground && !["arcane", "mortar", "venom"].includes(source)) return;
     if (armorBreak > 0) {
       enemy.armorBreakPct = Math.max(enemy.armorBreakPct, armorBreak);
@@ -9875,7 +10193,9 @@ var GameController = class {
         mult *= counter ? 0.83 : bossAbility ? 0.55 : 0.35;
       } else if (enemy.bossPhase === "vulnerable") mult *= bossAbility ? 1.68 : 1.5;
     }
-    enemy.hp -= rawDmg * mult;
+    const damage = rawDmg * mult;
+    if (credit) credit.value += Math.max(0, Math.min(enemy.hp, damage));
+    enemy.hp -= damage;
     enemy.hpBarGroup.visible = true;
     enemy.hitFlashTimer = 0.12;
     if (enemy.hp <= 0) {
@@ -10046,6 +10366,11 @@ var GameController = class {
       endlessBest: this.endlessBest,
       wavesDefended: this.waveIndex,
       completedStages: { ...this.completedStages },
+      stageStars: this.stageStars,
+      runStars: this.runStars,
+      beaconCooldown: this.beaconCooldown,
+      beaconRemaining: this.beaconRemaining,
+      callBonus: earlyWaveGold(this.waveClock.remaining),
       screen: this.screen,
       gold: this.gold,
       coreHp: this.coreHp,
@@ -10088,7 +10413,9 @@ var GameController = class {
       towerId: t.towerId,
       level: t.level,
       bellBuffTimer: Number(t.bellBuffTimer.toFixed(3)),
-      bellBuffPct: t.bellBuffPct
+      bellBuffPct: t.bellBuffPct,
+      targetMode: t.targetMode,
+      damageDone: t.damageDone.value
     }));
   }
   getEnemiesInfo() {
@@ -10208,6 +10535,10 @@ var HudController = class {
     __publicField(this, "waveCountdown", document.getElementById("wave-countdown"));
     __publicField(this, "waveTimeline", document.getElementById("wave-timeline"));
     __publicField(this, "btnSpeed", document.getElementById("btn-speed"));
+    __publicField(this, "btnCallWave", document.getElementById("btn-call-wave"));
+    __publicField(this, "btnBeacon", document.getElementById("btn-beacon"));
+    __publicField(this, "endStars", document.getElementById("end-stars"));
+    __publicField(this, "towerStatsLine");
     __publicField(this, "btnPause", document.getElementById("btn-pause"));
     __publicField(this, "btnGuide", document.getElementById("btn-guide"));
     __publicField(this, "btnStageSelect", document.getElementById("btn-stage-select"));
@@ -10321,6 +10652,14 @@ var HudController = class {
       else if (this.stageModalOpen) this.closeStageModal();
       else if (this.game.screen === "preview") this.game.returnToTitle();
       else if (this.game.selectedSocketId !== null) this.game.selectSocket(null);
+    });
+    this.btnCallWave.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.game.callWaveEarly();
+    });
+    this.btnBeacon.addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.game.lightBeacon();
     });
     this.btnSpeed.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -10445,7 +10784,7 @@ var HudController = class {
     }
   }
   renderStageGrids(snap) {
-    const key2 = `${snap.stageId}|${STAGE_ORDER.map((id) => Number(Boolean(snap.completedStages[id]))).join("")}`;
+    const key2 = `${snap.stageId}|${STAGE_ORDER.map((id) => `${Number(Boolean(snap.completedStages[id]))}:${snap.stageStars[id] ?? 0}`).join("|")}`;
     if (key2 === this.lastStageCardsKey && this.titleStageGrid.children.length > 0 && this.modalStageGrid.children.length > 0) {
       return;
     }
@@ -10466,7 +10805,7 @@ var HudController = class {
         card.innerHTML = `
           <img class="stage-art" src="assets/ui/${stageId}.webp" alt="" width="512" height="768" draggable="false" ${STAGE_ORDER.indexOf(stageId) > 4 ? 'loading="lazy"' : ""}>
           <span class="stage-chapter">${tr(`\u7B2C ${chapter} \u5E55`, `Chapter ${chapter}`)}</span>
-          ${cleared ? `<span class="stage-badge">\u2713 ${tr("\u5DF2\u901A\u95DC", "Cleared")}</span>` : ""}
+          ${snap.stageStars[stageId] ? `<span class="stage-badge stage-stars" aria-label="${tr("\u6700\u9AD8\u661F\u7D1A", "Best stars")} ${snap.stageStars[stageId]}/3">${"\u2605".repeat(snap.stageStars[stageId])}${"\u2606".repeat(3 - snap.stageStars[stageId])}</span>` : cleared ? `<span class="stage-badge">\u2713 ${tr("\u5DF2\u901A\u95DC", "Cleared")}</span>` : ""}
           <span class="stage-card-copy">
             <strong class="stage-card-title">${localize(cfg.title)}</strong>
             <span class="stage-card-meta">${cfg.waves.length} ${tr("\u6CE2", "waves")} \xB7 ${localize(STAGE_TERRAIN[stageId])}</span>
@@ -10540,7 +10879,16 @@ var HudController = class {
     this.waveCountdown.textContent = snap.waveActive ? "" : tr(`${Math.ceil(snap.prepRemaining)} \u79D2`, `${Math.ceil(snap.prepRemaining)}s`);
     this.waveTimeline.style.transform = `scaleX(${snap.prepDuration > 0 ? snap.prepRemaining / snap.prepDuration : 0})`;
     this.btnSpeed.textContent = `${snap.speed}\xD7`;
-    this.btnSpeed.classList.toggle("btn-active", snap.speed === 2);
+    this.btnSpeed.classList.toggle("btn-active", snap.speed > 1);
+    this.btnCallWave.hidden = !playing || snap.waveActive || snap.prepRemaining <= 0;
+    this.btnCallWave.disabled = snap.paused;
+    this.btnCallWave.textContent = tr("\u63D0\u524D\u8FCE\u6230", "Call wave") + (snap.callBonus > 0 ? ` +${snap.callBonus}\u25C8` : "");
+    this.btnBeacon.hidden = !playing;
+    this.btnBeacon.disabled = snap.paused || !snap.waveActive || snap.beaconCooldown > 0;
+    this.btnBeacon.classList.toggle("is-lit", snap.beaconRemaining > 0);
+    this.btnBeacon.textContent = snap.beaconRemaining > 0 ? tr(`\u70FD\u706B ${Math.ceil(snap.beaconRemaining)}\u79D2`, `Beacon ${Math.ceil(snap.beaconRemaining)}s`) : snap.beaconCooldown > 0 ? tr(`\u56DE\u6C23 ${Math.ceil(snap.beaconCooldown)}\u79D2`, `Beacon \xB7 ${Math.ceil(snap.beaconCooldown)}s`) : tr("\u9EDE\u70FD\u706B", "Light beacon");
+    this.btnBeacon.title = tr(`\u5168\u5834\u653B\u64CA\u5854\u653B\u901F +${BEACON_RATE * 100}%\uFF1B\u53EA\u5728\u6230\u9B25\u6642\u8A08\u6642`, `+${BEACON_RATE * 100}% attack speed for all attack towers; timers run during battles`);
+    this.btnBeacon.setAttribute("aria-label", this.btnBeacon.textContent + " \xB7 " + this.btnBeacon.title);
     this.btnPause.textContent = snap.paused ? tr("\u7E7C\u7E8C", "Resume") : tr("\u66AB\u505C", "Pause");
     this.btnPause.classList.toggle("btn-active", snap.paused);
     this.btnLowFx.textContent = snap.lowFx ? tr("\u4F4E\u7279\u6548", "Low FX") : tr("\u7279\u6548", "FX");
@@ -10593,6 +10941,11 @@ var HudController = class {
         this.endSubtitle.textContent = cfg.defeatSubtitle;
         this.endDesc.textContent = localize(cfg.defeatDesc);
       }
+      this.endStars.hidden = snap.endless || snap.screen !== "victory";
+      if (!this.endStars.hidden) {
+        this.endStars.textContent = "\u2605".repeat(snap.runStars) + "\u2606".repeat(3 - snap.runStars);
+        this.endStars.setAttribute("aria-label", tr(`\u8A55\u7D1A\uFF1A${snap.runStars}\uFF0F3 \u661F\u3002\u6EFF\u8840\u4E09\u661F\uFF0C\u516D\u6210\u8840\u6216\u4EE5\u4E0A\u5169\u661F\u3002`, `Rating: ${snap.runStars}/3 stars. Full health earns three stars, at least 60% earns two.`));
+      }
       this.endWave.textContent = snap.endless ? String(snap.wavesDefended) : `${snap.wave}/${snap.totalWaves}`;
       this.endKills.textContent = String(snap.kills);
       this.endHp.textContent = String(snap.coreHp);
@@ -10630,6 +10983,17 @@ var HudController = class {
     this.socketMenu.style.left = `${Math.round(left)}px`;
     this.socketMenu.style.top = `${Math.round(top)}px`;
   }
+  refreshTowerReadouts(t) {
+    if (!this.towerStatsLine) return;
+    const stats = this.game.getTowerStats(t);
+    const bits = [
+      t.towerId === "bell" ? tr(`\u9CF4\u9418 ${stats.attacksPerSecond.toFixed(2)}/\u79D2`, `Chimes ${stats.attacksPerSecond.toFixed(2)}/s`) : tr(`\u653B\u901F ${stats.attacksPerSecond.toFixed(2)}/\u79D2`, `Rate ${stats.attacksPerSecond.toFixed(2)}/s`),
+      `DPS ${stats.dps.toFixed(1)}`,
+      tr(`\u7D2F\u8A08\u50B7\u5BB3 ${Math.round(stats.damage)}`, `Damage dealt ${Math.round(stats.damage)}`)
+    ];
+    const out = bits.join(" \xB7 ");
+    if (this.towerStatsLine.textContent !== out) this.towerStatsLine.textContent = out;
+  }
   renderSocketMenu(snap) {
     if (snap.screen !== "playing" || snap.selectedSocketId === null || this.guideModalOpen || this.stageModalOpen) {
       this.socketMenu.classList.remove("open");
@@ -10638,10 +11002,10 @@ var HudController = class {
     }
     const socketId = snap.selectedSocketId;
     const built = this.game.getTowerAt(socketId);
-    const info = built ? this.game.getTowersInfo().find((t) => t.socketId === socketId) : void 0;
-    const buffed = Boolean(info && info.bellBuffTimer > 0);
+    const buffed = Boolean(built && built.bellBuffTimer > 0);
     const key2 = `${snap.stageId}|${socketId}|${built ? `${built.towerId}_${built.level}_${built.evolution ?? ""}_${buffed ? 1 : 0}` : "empty"}|${snap.gold}`;
     if (key2 === this.lastMenuKey && this.socketMenu.classList.contains("open")) {
+      if (built) this.refreshTowerReadouts(built);
       this.updateAnchoredMenuPosition();
       return;
     }
@@ -10652,6 +11016,7 @@ var HudController = class {
       return;
     }
     this.socketMenu.innerHTML = "";
+    this.towerStatsLine = void 0;
     const header = document.createElement("div");
     header.className = "menu-header";
     const title = document.createElement("div");
@@ -10677,16 +11042,18 @@ var HudController = class {
         const card = document.createElement("button");
         card.type = "button";
         card.className = "tower-card";
-        card.disabled = snap.gold < t1.cost;
+        const cost = this.game.getBuildPrice(tId);
+        card.disabled = snap.gold < cost;
         const statSummary = tId === "bell" ? `${tr("\u7BC4\u570D", "Radius")} ${t1.range} \u2022 ${tr("\u63D0\u901F", "Speed")} +${Math.round((t1.buffRatePct ?? 0.15) * 100)}% \u2022 ${tr("\u6301\u7E8C", "Duration")} ${t1.buffDuration}s` : tId === "blade" ? `${tr("\u5C04\u7A0B", "Range")} ${t1.range} \u2022 ${tr("\u50B7\u5BB3", "Damage")} ${t1.damage} \u2022 ${tr("\u7834\u7532", "Armor break")} +${Math.round((t1.armorBreak ?? 0.25) * 100)}%` : `${localize(spec.shortRole)} \u2022 ${tr("\u5C04\u7A0B", "Range")} ${t1.range}`;
         card.innerHTML = `
           <div class="tower-card-top">
             <span class="tower-name ${tId}"><span class="tower-symbol">${TOWER_PICTOGRAMS[tId]}</span>${localize(spec.title)}</span>
             <span class="tower-counter">${localize(spec.counterTag)}</span>
-            <span class="tower-cost">${t1.cost} ${tr("\u91D1", "gold")}</span>
+            <span class="tower-cost">${cost} ${tr("\u91D1", "gold")}</span>
           </div>
           <div class="tower-desc">${statSummary}</div>
           <div class="tower-desc">${localize(t1.desc)}</div>
+          ${cost > t1.cost ? `<div class="tower-desc">${tr(`\u91CD\u8907\u9CF4\u9418\u8CBB +${cost - t1.cost}\uFF08\u62C6\u5854\u5514\u9000\uFF09`, `Extra chime +${cost - t1.cost} (non-refundable)`)}</div>` : ""}
         `;
         card.addEventListener("mouseenter", () => this.game.previewTowerRange(socketId, tId));
         card.addEventListener("focus", () => this.game.previewTowerRange(socketId, tId));
@@ -10707,10 +11074,37 @@ var HudController = class {
       statsBox.className = "upgrade-stats";
       statsBox.innerHTML = `
         <div>${tr("\u76EE\u524D\u6027\u80FD\uFF1A", "Current stats: ")}${formatTierStatsLine(built.towerId, curTier)}</div>
-        ${buffed ? `<div style="margin-top:3px;color:#fcd34d;font-weight:700">\u{1F514} ${tr("\u9CF4\u9418\u9F13\u821E\u4E2D\uFF1A\u653B\u901F +15%", "Bell buff: +15% attack speed")}</div>` : ""}
+        ${buffed ? `<div style="margin-top:3px;color:#fcd34d;font-weight:700">\u{1F514} ${tr(`\u9CF4\u9418\u9F13\u821E\uFF1A\u653B\u901F +${Math.round(built.bellBuffPct * 100)}%`, `Bell buff: +${Math.round(built.bellBuffPct * 100)}% attack speed`)}</div>` : ""}
         <div style="margin-top:4px;color:#e2e8f0">${nextTier ? tr(`\u4E0B\u968E\u300C${localize(nextTier.name)}\u300D\uFF1A${localize(nextTier.desc)}`, `Next tier: ${localize(nextTier.name)}. ${localize(nextTier.desc)}`) : built.evolution ? tr(EVOLUTIONS[built.evolution].tipZh, EVOLUTIONS[built.evolution].tipEn) : choices.length ? tr("\u63C0\u4E00\u6B3E\u5C08\u7CBE", "Choose one evolution") : tr("\u5DF2\u9054\u6EFF\u7D1A", "Max tier")}</div>
       `;
       this.socketMenu.appendChild(statsBox);
+      this.towerStatsLine = document.createElement("div");
+      this.towerStatsLine.className = "tower-live-stats";
+      this.towerStatsLine.title = tr("DPS \u4FC2\u55AE\u4E00\u76EE\u6A19\u57FA\u790E\u76F4\u63A5\u50B7\u5BB3\uFF1B\u7D2F\u8A08\u6703\u8A08\u5BE6\u969B\u50B7\u5BB3\uFF0C\u5305\u62EC\u7206\u70B8\u540C\u6BD2\u50B7\u3002", "DPS estimates base direct damage to one target; total counts actual damage, including splash and poison.");
+      this.socketMenu.appendChild(this.towerStatsLine);
+      this.refreshTowerReadouts(built);
+      if (built.towerId !== "bell" && built.towerId !== "blade" && (built.towerId !== "frost" || built.evolution === "icebind")) {
+        const label = document.createElement("label");
+        label.className = "tower-target-mode";
+        label.htmlFor = "tower-target-mode";
+        label.append(tr("\u512A\u5148\u76EE\u6A19", "Aim first"));
+        const select = document.createElement("select");
+        select.id = "tower-target-mode";
+        const labels = {
+          front: tr("\u6700\u524D", "Front"),
+          health: tr("\u6700\u9AD8\u8840", "Highest HP"),
+          fast: tr("\u6700\u5FEB", "Fastest"),
+          shield: tr("\u7834\u76FE", "Shielded"),
+          auto: tr("\u5C08\u7CBE\u81EA\u52D5", "Specialist auto")
+        };
+        if (built.towerId === "solar" || built.towerId === "arcane") select.add(new Option(labels.auto, "auto"));
+        for (const mode of TARGET_MODES) select.add(new Option(labels[mode], mode));
+        select.value = built.targetMode;
+        select.title = tr("\u7834\u76FE\u6703\u5148\u7784\u6E96\u672A\u7834\u7532\u5605\u76FE\u5175\uFF1B\u5514\u6703\u6539\u8B8A\u5854\u5605\u50B7\u5BB3\u3002", "Shielded prioritizes intact armor; it does not change the tower\u2019s damage.");
+        select.addEventListener("change", () => this.game.setTargetMode(socketId, select.value));
+        label.append(select);
+        this.socketMenu.appendChild(label);
+      }
       if (choices.length) {
         const options = document.createElement("div");
         options.className = "tower-cards evolution-choices";
@@ -11006,6 +11400,18 @@ async function bootstrap() {
       get wave() {
         return game.waveActive ? game.waveIndex + 1 : game.waveIndex;
       },
+      get speed() {
+        return game.speed;
+      },
+      get runStars() {
+        return game.runStars;
+      },
+      get beaconCooldown() {
+        return game.beaconCooldown;
+      },
+      get beaconRemaining() {
+        return game.beaconRemaining;
+      },
       get waveActive() {
         return game.waveActive;
       },
@@ -11061,6 +11467,12 @@ async function bootstrap() {
     },
     startWave() {
       game.startWave();
+    },
+    callWaveEarly() {
+      return game.callWaveEarly();
+    },
+    setTargetMode(socketId, mode) {
+      return game.setTargetMode(socketId, mode);
     },
     buildTower(socketId, towerId) {
       return game.buildTower(socketId, towerId);

@@ -23,7 +23,12 @@ test('Endless Snow scales safely and includes a single boss every fifth wave', (
 test('both evolutions have different battle roles, fixed price per base tower and bilingual copy', () => {
   assert.deepEqual(evolutionChoices('arrow').map(x=>x.id),['siege','volley']);
   assert.deepEqual(evolutionChoices('frost').map(x=>x.id),['icebind','brittle']);
-  assert.equal(evolutionChoices('bell').length,0);
+  for (const id of ['arrow','frost','thunder','blade','bell','mortar','venom','solar','wind','arcane']) {
+    const pair = evolutionChoices(id);
+    assert.equal(pair.length,2,id);
+    assert.equal(pair[0].cost,pair[1].cost,id);
+    assert.notDeepEqual(pair[0].stats,pair[1].stats,id);
+  }
   assert.ok(EVOLUTIONS.siege.stats.range>EVOLUTIONS.volley.stats.range);
   assert.equal(EVOLUTIONS.volley.stats.armorBreak,0);
   assert.equal(EVOLUTIONS.brittle.stats.frostVuln,.45);

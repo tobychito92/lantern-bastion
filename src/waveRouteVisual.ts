@@ -31,6 +31,9 @@ export class WaveRouteVisual {
   private readonly familiar = material(0xffda84, 0.78);
   private readonly firstTime = material(0xffaa59, 0.97);
   private readonly air = material(0xded4ff, 0.97);
+  private readonly pipGeometry = new THREE.CircleGeometry(.13, 9).rotateX(-Math.PI / 2);
+  private readonly pipMaterials = [material(0x8de8ff, .87), material(0xff9d66, .89)] as const;
+  private readonly pips: { mesh: THREE.Mesh; lane: ApproachPreview['lane']; offset: number }[] = [];
   private readonly pos = new THREE.Vector3();
   private readonly tan = new THREE.Vector3();
   private world: StageWorld | undefined;
@@ -47,6 +50,7 @@ export class WaveRouteVisual {
       this.world = world;
       this.key = key;
       this.root.clear();
+      this.pips.length = 0;
       for (const route of routes) {
         const length = world.getPathLength(route.lane);
         const count = route.ground ? Math.min(8, Math.max(4, Math.floor(length * 0.24))) : 0;
@@ -71,12 +75,36 @@ export class WaveRouteVisual {
           this.root.add(edge, mark);
         };
         for (let i = 0; i < count; i++) marker(1.1 + i * 1.46, false, 0);
+        const map = key.split(':', 1)[0];
+        if (route.ground && (routes.length > 1 || map === 'mirror_lake' || map === 'plum_pass')) {
+          for (let i = 0; i < 8; i++) {
+            const pip = new THREE.Mesh(this.pipGeometry, this.pipMaterials[route.lane]);
+            pip.name = 'Approach light';
+            pip.renderOrder = 8;
+            this.root.add(pip);
+            this.pips.push({ mesh: pip, lane: route.lane, offset: (i+.35)/8 });
+          }
+        }
         if (route.gliders) {
           for (let i = 0; i < 3; i++) marker(1.7 + i * 2.45, true, route.ground ? 0.68 : 0);
         }
       }
     }
     this.root.visible = this.root.children.length > 0;
+    this.update(0, true);
+  }
+
+  update(elapsed: number, lowFx: boolean): void {
+    if (!this.root.visible || !this.world || !this.pips.length) return;
+    // Lead lights travel along the exact sampled battle routes; low FX/reduced-motion leave a static preview.
+    const drift = lowFx ? 0 : elapsed * .145;
+    for (const { mesh, lane, offset } of this.pips) {
+      const phase = (drift + offset) % 1;
+      this.world.samplePath(.025 + phase*.66, lane, this.pos, this.tan);
+      mesh.position.copy(this.pos);
+      mesh.position.y += .185;
+      mesh.scale.setScalar(Math.min(1, phase*11, (1-phase)*11));
+    }
   }
 
   hide(): void {

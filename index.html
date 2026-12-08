@@ -6,7 +6,7 @@
   <meta name="pillowfort:mobile-ready">
   <title>風雪燈城 — Lantern Bastion</title>
   <script type="importmap">{"imports": {"three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/"}}</script>
-  <link rel="stylesheet" href="ui.css?v=lantern-locales">
+  <link rel="stylesheet" href="ui.css?v=lantern-bastion-command">
 </head>
 <body>
   <div id="game-root">
@@ -44,11 +44,15 @@
         </div>
       </div>
 
+      <div class="wave-control-row">
       <div class="wave-status" id="wave-status" aria-label="自動波次" data-en-aria="Automatic waves">
         <span class="wave-signal" aria-hidden="true"></span>
         <span id="wave-status-copy" role="status"></span>
         <strong id="wave-countdown"></strong>
         <span class="wave-timeline" id="wave-timeline" aria-hidden="true"></span>
+      </div>
+      <button class="btn interactive wave-action" id="btn-call-wave" type="button" hidden>提前迎戰</button>
+      <button class="btn interactive wave-action beacon-action" id="btn-beacon" type="button">點烽火</button>
       </div>
       <div class="boss-bar-wrap" id="boss-bar">
         <div class="boss-header">
@@ -142,6 +146,7 @@
         <h1 class="game-title" id="end-title">風雪凱旋</h1>
         <div class="game-subtitle" id="end-subtitle">VICTORY</div>
         <p class="modal-desc" id="end-desc"></p>
+        <div class="result-stars" id="end-stars" role="img" hidden></div>
         <div class="modal-summary">
           <div class="summary-cell">
             <div class="s-k"><span data-en="Waves defended">抵禦波次</span></div>
@@ -165,6 +170,6 @@
     </div>
   </div>
 
-  <script type="module" src="dist/bundle.js?v=lantern-endless-evolutions"></script>
+  <script type="module" src="dist/bundle.js?v=lantern-bastion-command"></script>
 </body>
 </html>

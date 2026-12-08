@@ -1,3 +1,4 @@
+import type { BattleSpeed, StageStars, TargetMode } from './combatRules';
 export type GameScreen = 'title' | 'preview' | 'playing' | 'gameover' | 'victory';
 export type BaseStageId = 'snow_bastion' | 'mirror_lake' | 'plum_pass';
 export type NewStageId = 'jade_bamboo' | 'iron_forge' | 'cloud_temple' | 'salt_marsh' | 'sunken_ruins' | 'scarlet_city' | 'storm_citadel';
@@ -131,6 +132,11 @@ export interface HudSnapshot {
   stageId: StageId;
   stageTitle: string;
   completedStages: CompletedStagesMap;
+  stageStars: Partial<Record<StageId, StageStars>>;
+  runStars: StageStars;
+  beaconCooldown: number;
+  beaconRemaining: number;
+  callBonus: number;
   screen: GameScreen;
   gold: number;
   coreHp: number;
@@ -149,7 +155,7 @@ export interface HudSnapshot {
   waveCounterTower?: TowerId;
   waveCounterLabel?: string;
   paused: boolean;
-  speed: 1 | 2;
+  speed: BattleSpeed;
   lowFx: boolean;
   kills: number;
   selectedSocketId: number | null;
@@ -170,6 +176,8 @@ export interface DebugTowerInfo {
   level: 1 | 2 | 3;
   bellBuffTimer: number;
   bellBuffPct: number;
+  targetMode: TargetMode;
+  damageDone: number;
 }
 
 export interface DebugEnemyInfo {
@@ -202,6 +210,10 @@ export interface GameHandle {
     endlessBest: number;
     wave: number;
     waveActive: boolean;
+    speed: BattleSpeed;
+    runStars: StageStars;
+    beaconCooldown: number;
+    beaconRemaining: number;
     prepRemaining: number;
     upcomingApproaches: ReturnType<typeof import("./waveRoutes").getApproachPreview>;
     lowFx: boolean;
@@ -218,6 +230,8 @@ export interface GameHandle {
   startEndless(): void;
   selectStage(stageId: StageId): void;
   startWave(): void;
+  callWaveEarly(): boolean;
+  setTargetMode(socketId: number, mode: TargetMode): boolean;
   buildTower(socketId: number, towerId: TowerId): boolean;
   upgradeTower(socketId: number): boolean;
   evolveTower(socketId: number, evolution: import("./evolutions").EvolutionId): boolean;
