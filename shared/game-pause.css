@@ -1,0 +1,60 @@
+:root{
+ --arcade-ink:#19182e;--arcade-paper:#fff8e7;--arcade-accent:#ffc95b;--arcade-shadow:#3f3156;
+}
+[data-arcade-pause] {
+ display:inline-grid!important; place-items:center; flex:0 0 44px!important; order:99; box-sizing:border-box;
+ inline-size:44px!important;min-inline-size:44px!important;block-size:44px!important;min-block-size:44px!important;
+ padding:0!important;border:2px solid var(--arcade-ink)!important;border-radius:15px!important;
+ background:var(--arcade-accent)!important;color:var(--arcade-ink)!important;box-shadow:0 3px 0 var(--arcade-shadow)!important;
+ font-size:0!important;line-height:0!important;text-shadow:none!important;gap:0!important;
+ cursor:pointer;touch-action:manipulation;pointer-events:auto;
+}
+[data-arcade-pause][hidden]{display:none!important}
+[data-arcade-pause]>*{display:none!important}
+[data-arcade-pause]::before,.arcade-pause-emblem::before {
+ content:"";display:block;width:15px;height:17px;
+ background:linear-gradient(90deg,currentColor 0 35%,transparent 35% 65%,currentColor 65%);
+ border-radius:2px;pointer-events:none;
+}
+[data-arcade-pause]::after{content:none!important}
+[data-arcade-pause]:hover,[data-arcade-resume]:hover{filter:brightness(1.09)}
+[data-arcade-pause]:focus-visible,[data-arcade-resume]:focus-visible{outline:3px solid #58b8ff!important;outline-offset:3px}
+[data-arcade-panel],.arcade-pause-dialog{
+ border:2px solid var(--arcade-ink)!important;border-radius:22px!important;
+ box-shadow:0 6px 0 var(--arcade-shadow),0 15px 36px #15122655!important;
+}
+[data-arcade-panel] button{min-height:44px}
+[data-arcade-resume]{
+ min-height:44px!important;border:2px solid var(--arcade-ink)!important;border-radius:14px!important;
+ padding:8px 18px!important;background:var(--arcade-accent)!important;color:var(--arcade-ink)!important;
+ font-weight:800!important;box-shadow:0 3px 0 var(--arcade-shadow)!important;
+}
+.arcade-pause-dialog{
+ color:var(--arcade-ink);background:var(--arcade-paper);text-align:center;
+ padding:24px;max-width:calc(100vw - 32px);width:300px;box-sizing:border-box;
+ font-family:system-ui,sans-serif;
+}
+.arcade-pause-dialog::backdrop{background:#171328b0}
+.arcade-pause-dialog h2{font:800 23px/1.2 system-ui,sans-serif;margin:12px 0 18px}
+.arcade-pause-dialog button{font:inherit;width:100%;cursor:pointer}
+.arcade-pause-emblem{display:grid;place-items:center;width:48px;height:48px;background:var(--arcade-accent);border:2px solid var(--arcade-ink);border-radius:16px;margin:auto}
+:root[data-arcade-game=duel] .mast [data-arcade-pause]{justify-self:end;margin-inline-start:6px}
+:root[data-arcade-game=lantern] #ui-layer [data-arcade-pause]{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right))}
+:root[data-arcade-game=lantern] .hud-top{box-sizing:border-box;padding-inline-end:52px}
+:root[data-arcade-game=parking] .hud-top{right:max(10px,env(safe-area-inset-right))}
+
+:root[data-arcade-game=scrap] #btn-pause{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:2}
+:root[data-arcade-game=scrap] .hud-right{margin-inline-end:50px}
+/* Give the pause target a reserved safe-area slot, independent of count labels or translations. */
+:root:is([data-arcade-game=yokai],[data-arcade-game=post],[data-arcade-game=bar],[data-arcade-game=duel],[data-arcade-game=marble],[data-arcade-game=parking],[data-arcade-game=bubble],[data-arcade-game=cafe]) [data-arcade-pause]{
+ position:fixed;inset-block-start:max(8px,env(safe-area-inset-top));inset-inline-end:max(8px,env(safe-area-inset-right));z-index:30;
+}
+:root[data-arcade-game=yokai] #hud-top,
+:root[data-arcade-game=bubble] .hud-top,
+:root[data-arcade-game=bar] .hud-top,
+:root[data-arcade-game=cafe] .hud-top,
+:root[data-arcade-game=marble] #hud,
+:root[data-arcade-game=duel] .mast{box-sizing:border-box;padding-inline-end:max(56px,calc(env(safe-area-inset-right) + 52px))}
+:root[data-arcade-game=parking] .hud-top{right:max(58px,calc(env(safe-area-inset-right) + 52px))}
+:root[data-arcade-game=post] #screen-hud{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(50px,1fr);padding-inline-end:max(56px,calc(env(safe-area-inset-right) + 52px))}
+:root[data-arcade-game=post] .compass-card{max-width:100%;min-width:0}

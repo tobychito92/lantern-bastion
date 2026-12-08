@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html data-arcade-game="lantern" lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -7,6 +7,7 @@
   <title>風雪燈城 — Lantern Bastion</title>
   <script type="importmap">{"imports": {"three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/"}}</script>
   <link rel="stylesheet" href="ui.css?v=lantern-bastion-command">
+  <link rel="stylesheet" href="./shared/game-pause.css?v=1">
 </head>
 <body>
   <div id="game-root">
@@ -171,5 +172,6 @@
   </div>
 
   <script type="module" src="dist/bundle.js?v=lantern-bastion-command"></script>
+  <script type="module" src="./shared/game-pause.mjs?v=1"></script>
 </body>
 </html>
